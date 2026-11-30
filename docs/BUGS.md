@@ -1,0 +1,192 @@
+# Buggar och avvikelser
+
+Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de analyserats och hur de rättats. ID:n (`AV-xx`) är desamma som i [MANUAL_TESTS.md](MANUAL_TESTS.md), testplan och testkod.
+
+## Så här används loggen
+
+1. Ny avvikelse → nästa lediga `AV-xx`, lägg till i översikten och skriv en post nedan.
+2. **Felanalys:** ange var felet ligger: *Kod*, *Test*, *Testdata*, *Miljö/konfiguration* eller *Krav saknas* (regeln är inte beslutad).
+3. **TDD-rättning:** skriv först ett test som visar felet (rött), rätta sedan (grönt). Ange testets namn under *Regressionstest*.
+4. Uppdatera status och berörda testfall i [MANUAL_TESTS.md](MANUAL_TESTS.md).
+
+**Status:** 🔴 Öppen · 🟡 Väntar på beslut · 🟢 Åtgärdad · ⚪ Accepterad (ingen åtgärd)
+**Allvarlighet:** Hög (fel affärsresultat/säkerhet) · Medel (fel svar, men ingen dataskada) · Låg (kosmetiskt/ovanligt)
+
+## Översikt
+
+| ID | Titel | Allvarlighet | Felanalys | Status |
+| --- | --- | --- | --- | --- |
+| [AV-01](#av-01) | Felaktig JSON/datum ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
+| [AV-02](#av-02) | För stort budbelopp ger 500 | Medel | Kod | 🔴 Öppen |
+| [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | 🟡 Väntar på beslut |
+| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
+| [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
+| [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
+
+---
+
+## AV-01
+
+**Felaktig JSON, tom body eller ogiltigt datumformat ger 500 i stället för 400**
+
+| | |
+| --- | --- |
+| Status | 🟢 Åtgärdad 2026-11-30 |
+| Hittad | 2026-11-29, utforskande testning (TC-10, TC-11, TC-13, TC-14) |
+| Allvarlighet | Medel: klienten får "serverfel" fast det är klientens anrop som är fel; riktiga serverfel drunknar bland klientfel |
+| Felanalys | **Kod** |
+
+**Reproducera:** `POST /api/users` med body `{"email":"x@example.test",}` (avslutande kommatecken).
+**Förväntat:** 400 Bad Request. **Faktiskt:** 500 Internal Server Error.
+
+**Orsak:** När JSON inte kan tolkas kastar minimal API ett `BadHttpRequestException` (statuskod 400). `app.UseExceptionHandler()` i `Program.cs` fångade alla undantag och svarade alltid 500. Serverloggen visade: `BadHttpRequestException: Failed to read parameter "CreateUserDto data" from the request body as JSON`.
+
+**Rättning:** `Program.cs`, undantagshanteraren behåller statuskoden för klientfel:
+
+```csharp
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = ex => ex is BadHttpRequestException bad
+        ? bad.StatusCode
+        : StatusCodes.Status500InternalServerError
+});
+```
+
+Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace; bara statuskoden skiljer sig.
+
+**Regressionstest:** `InvalidRequestTests.Register_WithMalformedJson_Returns400` (API-test).
+**Verifiering:** Testet var rött före rättningen (`Expected: BadRequest, Actual: InternalServerError`) och grönt efter. TC-10, TC-11, TC-13 och TC-14 kördes om manuellt 2026-11-30 och gav 400.
+
+**Kvar att undersöka:** Ramverket kastar troligen bara undantaget i miljön *Development* (`throwOnBadRequest` syns i stacktracen). I *Production* svarar det sannolikt redan 400 utan undantag. Ej verifierat: kör startkoden (före rättningen) med `ASPNETCORE_ENVIRONMENT=Production`.
+
+---
+
+## AV-02
+
+**För stort budbelopp ger 500**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen |
+| Hittad | 2026-11-29, utforskande testning (TC-16), gränsvärdesanalys |
+| Allvarlighet | Medel |
+| Felanalys | **Kod**: valideringen saknar övre gräns |
+
+**Reproducera:** Inloggad, `POST /api/auctions/1/bids` med `{"amount":99999999999999}`.
+**Förväntat:** 400. **Faktiskt:** 500.
+
+**Orsak:** Kolumnen `bids.amount` är `DECIMAL(12,2)` (max 9 999 999 999,99). `BidRules.Validate` kontrollerar bara antal decimaler, så beloppet når databasen och MySQL kastar `MySqlException`.
+
+**Föreslagen rättning:** Övre gräns i `BidRules`. Ska *inte* lösas i undantagshanteraren: 500 är rätt skyddsnät om valideringen någon gång missar.
+**Föreslagna tester:** Enhetstest av `BidRules` med gränsvärdena `9999999999.99` (godkänt) och `10000000000.00` (nekas). Integrationstest som visar att det högsta tillåtna beloppet faktiskt går att spara.
+
+---
+
+## AV-03
+
+**Belopp som sträng (`"100"`) accepteras**
+
+| | |
+| --- | --- |
+| Status | 🟡 Väntar på beslut |
+| Hittad | 2026-11-29, utforskande testning (TC-17) |
+| Allvarlighet | Låg |
+| Felanalys | **Krav saknas** |
+
+**Orsak:** ASP.NET Core använder `JsonSerializerDefaults.Web`, där `NumberHandling = AllowReadingFromString`.
+**Beslut som behövs:** Acceptera och dokumentera i kraven, eller stäng av `AllowReadingFromString` (`ConfigureHttpJsonOptions`) så att endast JSON-tal godkänns.
+
+---
+
+## AV-04
+
+**Säljaren kan buda på sin egen auktion**
+
+| | |
+| --- | --- |
+| Status | 🟡 Väntar på beslut |
+| Hittad | 2026-11-29, utforskande testning (TC-18) |
+| Allvarlighet | Hög: säljaren kan driva upp priset (shill bidding) |
+| Felanalys | **Krav saknas**: ingen regel och ingen kontroll |
+
+**Beslut som behövs:** Regel i kravdokumentet. Förslag: säljaren får inte buda på egen auktion → 403 eller 400.
+**Föreslagen rättning:** Kontroll i budlogiken (kräver auktionens `SellerId`). Enhetstest med mockat repository + API-test.
+
+---
+
+## AV-05
+
+**Bud behöver inte vara högre än nuvarande högsta bud**
+
+| | |
+| --- | --- |
+| Status | 🟡 Väntar på beslut |
+| Hittad | 2026-11-29, utforskande testning (TC-19) |
+| Allvarlighet | Hög: lika bud gör vinnaren oklar |
+| Felanalys | **Krav saknas**: `BidRules` validerar bara decimaler |
+
+**Observation:** Två bud på 100 accepterades på samma auktion.
+**Beslut som behövs:** Giltigt första bud (≥ startpris?), minsta höjning (fast belopp eller procent?), vad som gäller vid lika bud.
+**Föreslagen rättning:** Regler i `BidRules`, enhetstester med gränsvärden (högsta bud, högsta bud + minsta höjning − 0,01, högsta bud + minsta höjning). Samtidiga bud kräver integrationstest mot riktig databas.
+
+---
+
+## AV-06
+
+**Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen |
+| Hittad | 2026-11-30, av misstag: API:et startades i *Production*, där user-secrets inte läses in |
+| Allvarlighet | Låg lokalt, Medel vid driftsättning |
+| Felanalys | **Kod** (felet utlöstes av **miljön**) |
+
+**Observation:** Appen startade utan problem och `GET /` svarade, men inloggning gav 500. Loggen: `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase` i `UserRepository`-konstruktorn.
+**Risk:** En felkonfigurerad driftsättning ser frisk ut tills någon anropar en endpoint som använder databasen. En enkel hälsokontroll mot `/` i pipelinen skulle inte upptäcka felet.
+**Föreslagen rättning:** Kontrollera anslutningssträngen i `Program.cs` vid start (fail fast), och/eller en hälsoendpoint som verifierar databasanslutningen och används vid verifiering av deployment.
+
+---
+
+## AV-07
+
+**Ej inloggad användare får 400 i stället för 401 vid felaktig body**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen |
+| Hittad | 2026-11-30, omtest av TC-13/TC-14 utan inloggning |
+| Allvarlighet | Låg |
+| Felanalys | **Kod** |
+
+**Reproducera:** Utan inloggning, `POST /api/auctions` med `{"name":"X","endTime":"imorgon"}`.
+**Förväntat:** 401 (inloggning kontrolleras först). **Faktiskt:** 400.
+**Orsak:** Body tolkas av ramverket innan endpointens sessionskontroll körs.
+**Bedömning:** Liten informationsläcka (oinloggad får veta hur indata valideras). Rättas naturligast om inloggningskontrollen flyttas till ett endpoint-filter eller en auktoriseringspolicy som körs före modellbindning.
+
+---
+
+## AV-08
+
+**Testprojektets filer följde med i API-projektets bygge**
+
+| | |
+| --- | --- |
+| Status | 🟢 Åtgärdad 2026-11-30 |
+| Hittad | 2026-11-30, när testprojektet byggdes |
+| Allvarlighet | Medel: bygget gick sönder |
+| Felanalys | **Miljö/konfiguration**: instruktion från AI var ofullständig |
+
+**Observation:** `error MSB3030: Could not copy the file "...\bin\Debug\net10.0\tests\SimpleAuctions.Tests.Api\bin\Debug\net10.0\tests\..."`, alltså allt djupare nästlade mappar.
+**Orsak:** `SimpleAuctions.csproj` ligger i repots rot och inkluderar automatiskt alla filer i undermappar. AI-förslaget `<Compile Remove="tests/**" />` uteslöt bara `.cs`-filer; testprojektets `.json`-filer i `bin/obj` kopierades in i API-projektets utdata vid varje bygge.
+**Rättning:** I `SimpleAuctions.csproj`:
+
+```xml
+<DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+```
+
+Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig borttagning).
+**Verifiering:** `dotnet test tests/SimpleAuctions.Tests.Api` bygger och går igenom.
+**Lärdom:** AI-genererade instruktioner måste verifieras genom att faktiskt köras. Felet syntes först vid andra bygget.
