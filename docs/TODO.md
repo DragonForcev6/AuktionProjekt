@@ -10,8 +10,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Minsta höjning och första bud (AV-05):** Startpris, minsta höjning (belopp eller procent), lika bud.
 - [ ] **Domän och auktionstyp:** Vilka produkter, och vilken auktionstyp (t.ex. engelsk med anti-sniping)?
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (grenarna `main`, `av-01-felhantering` och `av-02-budgranser` uppladdade 2026-11-30).
-- [ ] **Bjud in gruppmedlemmar:** En inbjuden, en kvar (Settings → Collaborators).
-- [ ] **Skydda `main` och granskningsregler:** Alla ska granska varandras ändringar. Förslag till regel för `main` (Settings → Rules → Rulesets, eller Branches):
+- [x] **Bjud in gruppmedlemmar:** Alla inbjudna (2026-11-30).
+- [x] **Skydda `main` och granskningsregler:** Alla ska granska varandras ändringar. Förslag till regel för `main` (Settings → Rules → Rulesets, eller Branches):
   - Ingen pushar direkt till `main`; alla ändringar går via pull request från en egen gren.
   - Minst **1 godkännande** från någon annan än författaren. (2 godkännanden kan blockera arbetet när någon är borta.)
   - Nya commits efter godkännandet kräver nytt godkännande ("Dismiss stale approvals").
