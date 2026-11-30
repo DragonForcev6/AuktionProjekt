@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps: 
+      - uses: actions/checkout@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Bygg API
+        run: dotnet build SimpleAuctions.csproj --configuration Release
+
+      - name: Enhetstester
+        run: dotnet test tests/SimpleAuctions.Tests.Unit --configuration Release --logger trx --results-directory TestResults
+
+      - name: API-tester
+        run: dotnet test tests/SimpleAuctions.Tests.Api --configuration Release --logger trx --results-directory TestResults
+
+      - name: Spara testresultat
+        if: always()    # även när tester misslyckas, det är då de behövs mest
+        uses: actions/upload-artifact@v4
+        with:
+          name: testresultat
+          path: TestResults/*.trx
