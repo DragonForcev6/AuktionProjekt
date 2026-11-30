@@ -2,10 +2,18 @@ namespace SimpleAuctions.Rules;
 
 public static class BidRules
 {
+    // matchar Decimal(12,2) i bids.amount
+    public const decimal MaxAmount = 9_999_999_999.99m; 
     public static string? Validate(decimal amount)
     {
         if (decimal.Round(amount, 2) != amount)
             return "Amount must have at most two decimal places.";
+        
+        if (amount > MaxAmount)
+        {
+            return $"Amount must not exceed {MaxAmount}."; 
+        }
+       
         return null;
     }
 }

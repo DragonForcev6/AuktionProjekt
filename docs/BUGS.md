@@ -17,13 +17,14 @@ Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de
 | ID | Titel | Allvarlighet | Felanalys | Status |
 | --- | --- | --- | --- | --- |
 | [AV-01](#av-01) | Felaktig JSON/datum ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
-| [AV-02](#av-02) | För stort budbelopp ger 500 | Medel | Kod | 🔴 Öppen |
+| [AV-02](#av-02) | För stort budbelopp ger 500 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | 🟡 Väntar på beslut |
 | [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🟡 Väntar på beslut |
 | [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🟡 Väntar på beslut |
 | [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
+| [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🟡 Väntar på beslut |
 
 ---
 
@@ -69,7 +70,7 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen |
+| Status | 🟢 Åtgärdad 2026-11-30 |
 | Hittad | 2026-11-29, utforskande testning (TC-16), gränsvärdesanalys |
 | Allvarlighet | Medel |
 | Felanalys | **Kod**: valideringen saknar övre gräns |
@@ -79,8 +80,14 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 **Orsak:** Kolumnen `bids.amount` är `DECIMAL(12,2)` (max 9 999 999 999,99). `BidRules.Validate` kontrollerar bara antal decimaler, så beloppet når databasen och MySQL kastar `MySqlException`.
 
-**Föreslagen rättning:** Övre gräns i `BidRules`. Ska *inte* lösas i undantagshanteraren: 500 är rätt skyddsnät om valideringen någon gång missar.
-**Föreslagna tester:** Enhetstest av `BidRules` med gränsvärdena `9999999999.99` (godkänt) och `10000000000.00` (nekas). Integrationstest som visar att det högsta tillåtna beloppet faktiskt går att spara.
+**Rättning:** `Rules/BidRules.cs`, konstanten `MaxAmount = 9_999_999_999.99m` och kontrollen `amount > MaxAmount` → felmeddelande, som endpointen gör om till 400. Löses medvetet *inte* i undantagshanteraren: 500 är rätt skyddsnät om valideringen någon gång missar.
+
+**Regressionstest:** `BidRulesTests.Validate_AmountAboveMax_ReturnsError` (`10000000000.00`, `99999999999999`) och `BidRulesTests.Validate_AmountWithinLimits_ReturnsNull` (`9999999999.99`, `0.01`), enhetstester.
+**Verifiering:** Enhetstesterna var röda före rättningen (`Assert.NotNull() Failure: Value is null`, 2 av 4) och gröna efter (4 av 4). Manuellt mot API:et 2026-11-30: TC-16 och TC-22 gav 400, TC-23 (`9999999999.99`) gav 201 och sparades i databasen.
+
+**Kvarvarande risk:** Gränsen finns på två ställen: `BidRules.MaxAmount` och `DECIMAL(12,2)` i `Database/script.sql`. Ändras det ena men inte det andra kommer felet tillbaka. Ett automatiserat integrationstest som sparar `MaxAmount` mot riktig databas saknas än (TC-23 gjordes manuellt).
+
+**Felsökning under rättningen:** Testet kompilerade först inte (`SystemColors.Globalization`): autokomplettering i editorn hade valt `SystemColors` i stället för `System` och lagt till `using System.Drawing;`. Felanalys: **Test**, inte kod.
 
 ---
 
@@ -190,3 +197,21 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig borttagning).
 **Verifiering:** `dotnet test tests/SimpleAuctions.Tests.Api` bygger och går igenom.
 **Lärdom:** AI-genererade instruktioner måste verifieras genom att faktiskt köras. Felet syntes först vid andra bygget.
+
+---
+
+## AV-09
+
+**Bud på 0 eller negativt belopp accepteras**
+
+| | |
+| --- | --- |
+| Status | 🟡 Väntar på beslut |
+| Hittad | 2026-11-30, kodgranskning av `BidRules` under arbetet med AV-02; bekräftad manuellt (TC-24, TC-25) |
+| Allvarlighet | Hög: ett negativt bud sparas och kan påverka pris och vinnare |
+| Felanalys | **Krav saknas**: ingen undre gräns i `BidRules` |
+
+**Reproducera:** Inloggad, `POST /api/auctions/{id}/bids` med `{"amount":0}` eller `{"amount":-50}`.
+**Faktiskt:** 201, budet sparas.
+**Beslut som behövs:** Förslag: ett bud måste vara större än 0. (Blir sannolikt en del av regeln för första bud/startpris, AV-05.)
+**Föreslagen rättning:** Testet `Validate_AmountZeroOrNegative_ReturnsError` med `0`, `-0.01` och `-50` (rött), sedan undre gräns i `BidRules` (grönt). Se [TODO.md](TODO.md).
