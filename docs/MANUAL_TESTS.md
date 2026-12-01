@@ -37,7 +37,7 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-13 | Inloggad | `POST /api/auctions` `endTime: "2026-12-31 12:00"` | 400 | 500 | 🔁 AV-01 |
 | TC-14 | Inloggad | `POST /api/auctions` `endTime: "imorgon"` | 400 | 500 | 🔁 AV-01 |
 | TC-15 | Inloggad, auktion finns | Bud `{"amount":100.555}` (3 decimaler) | 400 | 400 | ✅ |
-| TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` (> DECIMAL(12,2)) | 400 | 500 | ❌ AV-02 |
+| TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` (> DECIMAL(12,2)) | 400 | 500 | 🔁 AV-02 |
 | TC-17 | Inloggad, auktion finns | Bud `{"amount":"100"}` (sträng) | Regel ej beslutad | 201 | ⚠️ AV-03 |
 | TC-18 | Inloggad som säljare | Bud på egen auktion | Regel ej beslutad | 201 | ⚠️ AV-04 |
 | TC-19 | Högsta bud 100 | Nytt bud `{"amount":100}` | Regel ej beslutad | 201 | ⚠️ AV-05 |
@@ -56,7 +56,25 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-20 | Användaren finns inte | `POST /api/auth/login` `{"email":"finnsinte@example.test","password":"x"}` | 401 | 401 | ✅ |
 | TC-21 | API startat utan anslutningssträng (miljö *Production*) | `POST /api/auth/login` med giltig body | Appen ska inte starta / tydligt fel | 500 vid anrop; appen startade utan varning | ❌ AV-06 |
 
-**Kommentar:** TC-13 och TC-14 kördes utan inloggning i session 2. Att svaret blev 400 (inte 500) bekräftar rättningen av AV-01, men visar också att body valideras före inloggningskontrollen (AV-07). TC-13/TC-14 bör även köras om *inloggad*.
+## Session 3: Omtest efter rättning av AV-02, gränsvärden för budbelopp (2026-11-30)
+
+**Syfte:** Verifiera rättningen av AV-02 genom hela kedjan endpoint → `BidRules` → databas, och pröva undre gräns.
+**Teknik:** Gränsvärdesanalys kring `MaxAmount` (9 999 999 999,99) och kring 0.
+**Version:** `BidRules` med `MaxAmount`. Ny testanvändare och auktion skapades för sessionen.
+
+| ID | Förutsättning | Steg / testdata | Förväntat | Faktiskt (session 3) | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` | 400 | 400 | ✅ |
+| TC-22 | Inloggad, auktion finns | Bud `{"amount":10000000000.00}` (max + 0,01) | 400 | 400 | ✅ |
+| TC-23 | Inloggad, auktion finns | Bud `{"amount":9999999999.99}` (exakt max) | 201, sparas i databasen | 201 | ✅ |
+| TC-24 | Inloggad, auktion finns | Bud `{"amount":0}` | Regel ej beslutad (förslag: 400) | 201, sparat | ⚠️ AV-09 |
+| TC-25 | Inloggad, auktion finns | Bud `{"amount":-50}` | Regel ej beslutad (förslag: 400) | 201, sparat | ⚠️ AV-09 |
+
+**Kommentar:** TC-23 visar att gränsen i `BidRules` och kolumnen `DECIMAL(12,2)` stämmer överens just nu. Bör automatiseras som integrationstest, eftersom gränsen finns på två ställen.
+
+---
+
+**Kommentar session 2:** TC-13 och TC-14 kördes utan inloggning i session 2. Att svaret blev 400 (inte 500) bekräftar rättningen av AV-01, men visar också att body valideras före inloggningskontrollen (AV-07). TC-13/TC-14 bör även köras om *inloggad*.
 
 ## Kandidater för automatisering
 
@@ -65,8 +83,9 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-10 | API-test | Felet ligger i HTTP-pipelinen och syns bara på API-nivå | ✅ `InvalidRequestTests.Register_WithMalformedJson_Returns400` |
 | TC-11, TC-13, TC-14 | API-test (regression AV-01) | Samma orsak som TC-10, andra indata. Lämpligt som `[Theory]` | Ej påbörjat |
 | TC-01–TC-09, TC-20 | API-test | Statuskoder, session, inloggning/utloggning | Ej påbörjat |
-| TC-15, TC-16, TC-18, TC-19 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | Ej påbörjat |
-| TC-16 | Integrationstest | Samspelet mellan regel och databasens kolumngräns | Ej påbörjat |
+| TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | ✅ `BidRulesTests` (4 fall) |
+| TC-15, TC-18, TC-19, TC-24, TC-25 | Enhetstest (`BidRules`) | Regellogik; TC-18/19/24/25 väntar på regelbeslut | Ej påbörjat |
+| TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | Ej påbörjat |
 | TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | Ej påbörjat |
 
 ## Vad den manuella testningen tillförde
