@@ -41,6 +41,9 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 - PR #2 (AV-02): Sandras godkännanden avfärdades automatiskt ("The merge-base changed after approval") eftersom grenen låg efter `main` efter att PR #1 slagits ihop. Löst genom att uppdatera grenen mot `main`; därefter godkänd och ihopslagen. Lärdom: uppdatera grenen mot `main` innan granskning begärs.
 - Sandras granskning hittade två fel som testerna missat: AV-10 (felmeddelandet beror på serverns kultur) och AV-11 (CI installerade aldrig .NET 10). AV-11 rättat i PR #3 och verifierat i Actions-loggen.
 - Testade REST Client och Postman i VS Code för manuella API-anrop (`api.http`).
+- Skrev kravdokumentet [REQUIREMENTS.md](../REQUIREMENTS.md) utifrån gruppens beslut. Jämförelsen mot koden gav två nya avvikelser: AV-12 (bud efter sluttiden tas emot) och AV-13 (`ended` räknar sluttiden som avslutad).
+- Byggde integrationstestprojektet med Testcontainers (MySQL 8.4) och skrev testet för TC-23. Feländring av kolumnen till `DECIMAL(11,2)` gav rött test; återställd gav grönt. Det visar att testet faktiskt fångar en avvikelse mellan C#-gränsen och databasen.
+- Granskade Peters PR #4 (registrering med användarnamn): `INSERT` använder kolumnen `username` som inte finns i `script.sql`, och valideringsregeln anropas inte. CI var ändå grön eftersom inget test berör det nya.
 
 ## AI-stöd och kontroll
 

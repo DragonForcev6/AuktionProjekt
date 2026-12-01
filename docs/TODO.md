@@ -2,13 +2,24 @@
 
 Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs upp i [BUGS.md](BUGS.md).
 
+**AV-xx = Avvikelse nr xx**: ett fel eller oväntat beteende. Samma nummer används i BUGS.md, MANUAL_TESTS.md, testkod och commit-meddelanden.
+
+## Beslutat, ska implementeras (TDD)
+
+- [ ] **AV-09, minsta bud är 1 kr (beslut 2026-12-01):** Auktionen startar utan pris; första och alla följande bud måste vara minst 1 kr (i praktiken startpris 1 kr, se AV-05). **Kvar att bestämma:** hela kronor (A) eller ören tillåtna (B)?
+  - **Beslut: ören tillåtna (B).** Testa `0.99`, `0`, `-1` → nekas; `1.00` → godkänns. Kommentaren "minsta giltiga belopp" vid `0.01` i `BidRulesTests` ska ändras.
+  - Skriv testerna i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` först (rött), sedan regeln i `BidRules` (grönt). Skriv in regeln i kravdokumentet.
+- [ ] **AV-04, säljaren får inte buda på egen auktion (beslut 2026-12-01):** Svaret ska vara **403 Forbidden** (anropet är giltigt men användaren saknar rätt). Enhetstest med testdubbel för auktionens säljare + API-test.
+
 ## Väntar på gruppbeslut
 
-- [ ] **Bud på noll eller negativt belopp (AV-09, bekräftad 2026-11-30 i TC-24/TC-25):** API:et sparar bud på `0` och `-50`. Bestäm regeln (förslag: ett bud måste vara större än 0) och skriv sedan testet `Validate_AmountZeroOrNegative_ReturnsError` i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` med `0`, `-0.01` och `-50` innan regeln implementeras (TDD).
-- [ ] **Belopp som sträng (AV-03):** Acceptera `"100"` eller kräva JSON-tal?
-- [ ] **Bud på egen auktion (AV-04):** Förslag: säljaren får inte buda → 403 eller 400.
+- [ ] **Belopp som sträng (AV-03):** Acceptera `"100"` eller kräva JSON-tal? (Peter undersöker.)
 - [ ] **Minsta höjning och första bud (AV-05):** Startpris, minsta höjning (belopp eller procent), lika bud.
-- [ ] **Domän och auktionstyp:** Vilka produkter, och vilken auktionstyp (t.ex. engelsk med anti-sniping)?
+- [x] **Auktionstyp: Engelsk auktion (stigande)** (beslut 2026-12-01). Budgivarna höjer öppet; högsta giltiga bud vinner när tiden går ut. Ingen köp nu eller förlängning (anti-sniping).
+- [x] **Kravdokument:** [REQUIREMENTS.md](REQUIREMENTS.md) med auktionstyp, regler, gränsfall och beslutslogg (utkast 2026-12-01). Gruppen granskar.
+- [ ] **AV-12, bud efter sluttiden tas emot:** Verifiera manuellt, sedan integrationstest (rött) och kontroll i `BidRepository` (grönt).
+- [ ] **AV-13, `ended` ska vara `>` sluttiden, inte `>=`:** Enhetstester med fejkad klocka för gränsfallet exakt vid sluttiden.
+- [ ] **Produkter:** Mockdata, påhittade produkter enligt uppgiften. Välj kategori(er) för testdatan.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (grenarna `main`, `av-01-felhantering` och `av-02-budgranser` uppladdade 2026-11-30).
 - [x] **Bjud in gruppmedlemmar:** Alla inbjudna (2026-11-30).
 - [x] **Skydda `main` och granskningsregler:** Alla ska granska varandras ändringar. Förslag till regel för `main` (Settings → Rules → Rulesets, eller Branches):
@@ -24,8 +35,9 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Kräv grön pipeline för merge:** Lägg till *Require status checks to pass* (`build-and-test`) i rulesetet för `main`.
 - [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
 
-- [ ] **Integrationstest för TC-23:** Spara ett bud på `BidRules.MaxAmount` mot en riktig testdatabas (gränsen finns både i C# och i `DECIMAL(12,2)`).
-- [ ] **AV-10:** Felmeddelandet i `BidRules` ska formateras kulturoberoende (test med `sv-SE` först).
+- [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på `BidRules.MaxAmount` i MySQL (Testcontainers). Grönt; feländring till `DECIMAL(11,2)` gav rött (2026-12-01).
+- [ ] **Integrationstester i CI:** Nytt steg i `ci.yml` (`ubuntu-latest` har Docker).
+- [ ] **AV-10 (Sandra):** Felmeddelandet i `BidRules` ska formateras kulturoberoende (test med `sv-SE` först).
 - [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
 - [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
 
