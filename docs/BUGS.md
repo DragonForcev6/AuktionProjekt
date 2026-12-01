@@ -1,6 +1,6 @@
 # Buggar och avvikelser
 
-Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de analyserats och hur de rättats. ID:n (`AV-xx`) är desamma som i [MANUAL_TESTS.md](MANUAL_TESTS.md), testplan och testkod.
+Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de analyserats och hur de rättats. **AV-xx = Avvikelse nr xx.** ID:n är desamma som i [MANUAL_TESTS.md](MANUAL_TESTS.md), testplan, testkod och commit-meddelanden.
 
 ## Så här används loggen
 
@@ -27,6 +27,8 @@ Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🟡 Väntar på beslut |
 | [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🔴 Öppen |
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
+| [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🔴 Öppen |
+| [AV-13](#av-13) | Auktionen räknas som avslutad redan vid sluttiden, i strid med regeln | Låg | Kod | 🔴 Öppen |
 
 ---
 
@@ -252,4 +254,38 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Orsak:** Steget `setup-dotnet` föll bort när filen skrevs; inställningen blev kvar under fel steg.
 **Rättning:** Eget steg `- uses: actions/setup-dotnet@v4` med `dotnet-version: 10.0.x` efter checkout (commit `ecb2e01`).
 **Verifiering:** Körningen på `ecb2e01` blev grön och innehåller steget *Run actions/setup-dotnet@v4*; varningen är borta.
-**Lärdom:** En grön pipeline betyder att kontrollerna gick igenom, inte att kontrollerna är rätt konfigurerade. Felet syntes bara som en varning och hittades vid granskning, inte av något test. Pipelinens konfiguration behöver granskas som annan kod.
+**Lärdom:** En grön pipeline betyder att kontrollerna gick igenom, inte att kontrollerna är rätt konfigurerade.
+
+---
+
+## AV-12
+
+**Bud tas emot efter att auktionen har avslutats**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen (hittad i kod, ej verifierad mot API) |
+| Hittad | 2026-12-01, kodgranskning vid arbetet med kravdokumentet (regel R-07) |
+| Allvarlighet | Hög: en avslutad auktion kan få ny vinnare i efterhand |
+| Felanalys | **Kod** |
+
+**Observation:** `BidRepository.Create` kontrollerar bara att auktionen finns, aldrig `end_time`. `GET /api/auctions/{id}` kan alltså visa `ended: true` och en vinnare, men ett nytt högre bud tas ändå emot och ändrar vinnaren.
+**Verifiera manuellt:** Skapa en auktion med sluttid om 1–2 minuter, vänta tills den passerats, lägg ett bud. Förväntat 400; troligt faktiskt 201.
+**Föreslagen rättning (TDD):** Integrationstest som lägger bud på en auktion med `end_time` i dåtid (sätts direkt i testdatan) → ska nekas (rött). Kontroll av sluttiden i `BidRepository.Create`, med serverns tid (grönt). Tidskontrollen bör kunna testas med en fejkad klocka (`TimeProvider`) så att gränsfallet "exakt vid sluttiden" går att testa på enhetsnivå.
+
+---
+
+## AV-13
+
+**Auktionen räknas som avslutad redan vid sluttiden, i strid med regeln**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen |
+| Hittad | 2026-12-01, kodgranskning mot beslutet "bud exakt vid sluttiden gäller" ([REQUIREMENTS.md](REQUIREMENTS.md)) |
+| Allvarlighet | Låg: gäller bara exakt sluttidpunkt |
+| Felanalys | **Kod** (koden skrevs innan regeln beslutades) |
+
+**Observation:** `AuctionEndpoints.cs` sätter `ended = DateTimeOffset.UtcNow >= auction.EndTime`. Enligt regeln är auktionen öppen *till och med* sluttiden och ska räknas som avslutad först när tiden är *efter* sluttiden (`>`).
+**Föreslagen rättning:** Samla regeln "är auktionen avslutad?" på ett ställe (används både för status och vid budkontroll i AV-12), med enhetstester för `endTime − 1 µs`, `endTime` och `endTime + 1 µs` med fejkad klocka.
+**Exempel på parallella källor till sanning:** Beslutet i kravdokumentet och koden säger olika saker. Upptäcktes när kraven skrevs ner, inte av något test. Felet syntes bara som en varning och hittades vid granskning, inte av något test. Pipelinens konfiguration behöver granskas som annan kod.
