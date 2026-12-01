@@ -25,6 +25,8 @@ Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🔴 Öppen |
+| [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 
 ---
 
@@ -215,3 +217,39 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Faktiskt:** 201, budet sparas.
 **Beslut som behövs:** Förslag: ett bud måste vara större än 0. (Blir sannolikt en del av regeln för första bud/startpris, AV-05.)
 **Föreslagen rättning:** Testet `Validate_AmountZeroOrNegative_ReturnsError` med `0`, `-0.01` och `-50` (rött), sedan undre gräns i `BidRules` (grönt). Se [TODO.md](TODO.md).
+
+---
+
+## AV-10
+
+**Felmeddelandet för maxbelopp beror på serverns språkinställning**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen |
+| Hittad | 2026-12-01, kodgranskning av PR #2 (Sandra) |
+| Allvarlighet | Låg: fel text, inte fel beslut |
+| Felanalys | **Kod**, utlöses av **miljön** |
+
+**Observation:** `BidRules` skapar meddelandet med `$"Amount must not exceed {MaxAmount}."`. Stränginterpolering använder serverns kultur, så en svensk dator svarar `9999999999,99` medan en server med engelsk eller invariant kultur (t.ex. en Linux-container i molnet) svarar `9999999999.99`. Samma anrop ger alltså olika svar i olika miljöer.
+**Varför testerna missade det:** Enhetstesterna kontrollerar bara att ett fel returneras (`Assert.NotNull`), inte felmeddelandets text.
+**Föreslagen rättning (TDD):** Test som sätter `CultureInfo.CurrentCulture` till `sv-SE` och kontrollerar att meddelandet innehåller `9999999999.99` (rött), sedan `MaxAmount.ToString(CultureInfo.InvariantCulture)` i `BidRules` (grönt).
+
+---
+
+## AV-11
+
+**CI installerade aldrig .NET 10 men blev ändå grön**
+
+| | |
+| --- | --- |
+| Status | 🟢 Åtgärdad 2026-12-01 |
+| Hittad | 2026-12-01, kodgranskning av PR #3 (Sandra) |
+| Allvarlighet | Medel: pipelinen kunde börja fallera, eller testa mot fel version, när GitHub uppdaterar sina servrar |
+| Felanalys | **Miljö/konfiguration** |
+
+**Observation:** I `.github/workflows/ci.yml` låg `dotnet-version: 10.0.x` under `actions/checkout@v4` i stället för under ett eget `actions/setup-dotnet@v4`-steg. Checkout ignorerar okända inställningar och gav bara varningen *"Unexpected input(s) 'dotnet-version'"*. Pipelinen använde den .NET-version som råkade vara förinstallerad på GitHubs server.
+**Orsak:** Steget `setup-dotnet` föll bort när filen skrevs; inställningen blev kvar under fel steg.
+**Rättning:** Eget steg `- uses: actions/setup-dotnet@v4` med `dotnet-version: 10.0.x` efter checkout (commit `ecb2e01`).
+**Verifiering:** Körningen på `ecb2e01` blev grön och innehåller steget *Run actions/setup-dotnet@v4*; varningen är borta.
+**Lärdom:** En grön pipeline betyder att kontrollerna gick igenom, inte att kontrollerna är rätt konfigurerade. Felet syntes bara som en varning och hittades vid granskning, inte av något test. Pipelinens konfiguration behöver granskas som annan kod.

@@ -85,6 +85,35 @@ Samma format används för registrering och inloggning.
 { "name": "En gammal synt", "endTime": "2030-01-01T12:00:00Z" }
 ```
 
+## Tester
+
+| Projekt | Nivå | Kräver databas |
+| --- | --- | --- |
+| `tests/SimpleAuctions.Tests.Unit` | Enhetstester av regler, t.ex. `BidRules` | Nej |
+| `tests/SimpleAuctions.Tests.Api` | API-tester via `WebApplicationFactory` (statuskoder, felhantering) | Nej |
+
+Kör från projektmappen (testprojekten anges med sökväg eftersom `SimpleAuctions.csproj` ligger i roten):
+
+```bash
+dotnet test tests/SimpleAuctions.Tests.Unit
+dotnet test tests/SimpleAuctions.Tests.Api
+```
+
+Integrationstester mot en separat testdatabas är ännu inte tillagda (se `docs/TODO.md`).
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) bygger API:et och kör enhets- och API-testerna vid varje pull request och push till `main`. Testresultaten (`.trx`) sparas som artefakten `testresultat` på körningen. Se `docs/PIPELINE.md`.
+
+## Projektdokumentation
+
+| Fil | Innehåll |
+| --- | --- |
+| `docs/MANUAL_TESTS.md` | Testmanus och resultat från utforskande testning |
+| `docs/BUGS.md` | Buggar och avvikelser (`AV-xx`) med felanalys och rättning |
+| `docs/PIPELINE.md` | CI/CD-flödets kontroller |
+| `docs/TODO.md` | Gruppbeslut och återstående uppgifter |
+
 ## Avgränsning
 
 Sessionsinloggningen följer kursens pedagogiska exempel med `HttpContext.Session`. Lösenord hashats med ASP.NET Cores `PasswordHasher`, och hash returneras aldrig till klienten. Sessioner finns i processens minne, försvinner vid omstart och delas inte mellan instanser. Produktionsläge kräver HTTPS för cookien. Produktionsautentisering, sessionsrotation, CSRF-skydd och inloggningsbegränsning behöver behandlas före verklig användning. 

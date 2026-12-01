@@ -10,8 +10,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Minsta höjning och första bud (AV-05):** Startpris, minsta höjning (belopp eller procent), lika bud.
 - [ ] **Domän och auktionstyp:** Vilka produkter, och vilken auktionstyp (t.ex. engelsk med anti-sniping)?
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (grenarna `main`, `av-01-felhantering` och `av-02-budgranser` uppladdade 2026-11-30).
-- [ ] **Bjud in gruppmedlemmar:** En inbjuden, en kvar (Settings → Collaborators).
-- [ ] **Skydda `main` och granskningsregler:** Alla ska granska varandras ändringar. Förslag till regel för `main` (Settings → Rules → Rulesets, eller Branches):
+- [x] **Bjud in gruppmedlemmar:** Alla inbjudna (2026-11-30).
+- [x] **Skydda `main` och granskningsregler:** Alla ska granska varandras ändringar. Förslag till regel för `main` (Settings → Rules → Rulesets, eller Branches):
   - Ingen pushar direkt till `main`; alla ändringar går via pull request från en egen gren.
   - Minst **1 godkännande** från någon annan än författaren. (2 godkännanden kan blockera arbetet när någon är borta.)
   - Nya commits efter godkännandet kräver nytt godkännande ("Dismiss stale approvals").
@@ -20,7 +20,12 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 ## Kan göras utan gruppbeslut
 
+- [ ] **Avsiktlig feländring i CI:** Ändra t.ex. `BidRules.MaxAmount`, visa att pipelinen blir röd, ändra tillbaka. Spara skärmdump.
+- [ ] **Kräv grön pipeline för merge:** Lägg till *Require status checks to pass* (`build-and-test`) i rulesetet för `main`.
+- [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
+
 - [ ] **Integrationstest för TC-23:** Spara ett bud på `BidRules.MaxAmount` mot en riktig testdatabas (gränsen finns både i C# och i `DECIMAL(12,2)`).
+- [ ] **AV-10:** Felmeddelandet i `BidRules` ska formateras kulturoberoende (test med `sv-SE` först).
 - [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
 - [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
 
@@ -28,3 +33,4 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 - [x] **AV-01, felaktig JSON gav 500:** Rättad med API-test (2026-11-30).
 - [x] **AV-02, maxbelopp:** Enhetstester i `BidRulesTests` och rättning i `BidRules` (2026-11-30).
+- [x] **CI-pipeline version 1:** Bygg, enhetstester, API-tester och testresultat som artefakt. Första körningen grön (2026-11-30).
