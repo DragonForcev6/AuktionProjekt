@@ -25,6 +25,7 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
 
 - [ ] **Integrationstest för TC-23:** Spara ett bud på `BidRules.MaxAmount` mot en riktig testdatabas (gränsen finns både i C# och i `DECIMAL(12,2)`).
+- [ ] **AV-10:** Felmeddelandet i `BidRules` ska formateras kulturoberoende (test med `sv-SE` först).
 - [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
 - [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
 

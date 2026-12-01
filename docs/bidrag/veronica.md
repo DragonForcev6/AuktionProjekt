@@ -36,6 +36,12 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 **Säkerhet**
 - Två lokala kopior av databasskriptet innehöll `CREATE USER` med ett riktigt lösenord. De committades aldrig och raderades. Lärdom: lösenord hör hemma i user-secrets/miljövariabler, aldrig i filer i repot.
 
+## 2026-12-01: Granskning och rättningar
+
+- PR #2 (AV-02): Sandras godkännanden avfärdades automatiskt ("The merge-base changed after approval") eftersom grenen låg efter `main` efter att PR #1 slagits ihop. Löst genom att uppdatera grenen mot `main`; därefter godkänd och ihopslagen. Lärdom: uppdatera grenen mot `main` innan granskning begärs.
+- Sandras granskning hittade två fel som testerna missat: AV-10 (felmeddelandet beror på serverns kultur) och AV-11 (CI installerade aldrig .NET 10). AV-11 rättat i PR #3 och verifierat i Actions-loggen.
+- Testade REST Client och Postman i VS Code för manuella API-anrop (`api.http`).
+
 ## AI-stöd och kontroll
 
 - AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.

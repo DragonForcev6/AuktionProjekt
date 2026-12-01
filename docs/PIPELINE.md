@@ -28,7 +28,8 @@ Push till andra grenar (t.ex. `veronica-features`) startar inte pipelinen. Öppn
 
 | Datum | Händelse | Resultat |
 | --- | --- | --- |
-| 2026-11-30 | Första körningen, PR från `veronica-features` | ✅ Grön |
+| 2026-11-30 | Första körningen, PR från `veronica-features` | ✅ Grön, men .NET installerades aldrig (AV-11) |
+| 2026-12-01 | Rättning efter granskning: eget `setup-dotnet`-steg (`ecb2e01`) | ✅ Grön, .NET 10 installeras |
 
 ## Planerat
 
