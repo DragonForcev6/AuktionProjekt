@@ -6,9 +6,8 @@ namespace SimpleAuctions.Tests.Integration;
 //Startar en MySql - container en gång per 
 // testklass och skapar tabellerna med script.sql.
 public class MySqlFixture : IAsyncLifetime
-{
+{   // Skapar containern
     private readonly MySqlContainer container = new MySqlBuilder("mysql:8.4")
-        
         .WithDatabase("simple_auctions")
         .Build();
 
