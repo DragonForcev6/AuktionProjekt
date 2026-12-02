@@ -1,27 +1,29 @@
-using System.Net.Mail;
 namespace SimpleAuctions.Rules;
 
 public static class UserRegistrationRules
 {
-    public static bool IsValid(string username, string email, string password)
+    public static string? Validate(string username, string email, string password)
     {
         if (string.IsNullOrEmpty(username)
-            || username.Length > 30
+            || username.Length > 50
             || username.Any(char.IsWhiteSpace))
-            return false;
+            return "Username must be between 1 and 50 characters and contain no spaces.";
 
-        if (string.IsNullOrEmpty(email)
-            || email.Length > 254)
-            return false;
+        if (email.Length > 254)
+            return "Email must not exceed 254 characters.";
 
-        if (!MailAddress.TryCreate(email, out var address)
-            || address.Address != email)
-            return false;
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out var address))
+            return "Invalid email format.";
 
-        if (string.IsNullOrWhiteSpace(password)
-            || password.Length > 128)
-            return false;
+        if (address.Address != email)
+            return "Email format is invalid.";
 
-        return true;
+        if (string.IsNullOrWhiteSpace(password))
+            return "Password is required.";
+
+        if (password.Length > 128)
+            return "Password must not exceed 128 characters.";
+
+        return null;
     }
 }

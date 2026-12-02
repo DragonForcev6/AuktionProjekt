@@ -26,3 +26,12 @@ CREATE TABLE IF NOT EXISTS bids (
     FOREIGN KEY (auction_id) REFERENCES auctions(id),
     INDEX auction_amount (auction_id, amount)
 ) ENGINE=InnoDB;
+
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NULL UNIQUE,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE
+);

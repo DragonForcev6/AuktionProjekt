@@ -1,9 +1,10 @@
-using System.Net.Mail;
+
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Rules;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -18,53 +19,18 @@ public static class UserEndpoints
         {
             string username = data.Username?.Trim() ?? "";
             string email = data.Email?.Trim().ToLowerInvariant() ?? "";
-           if (email.Length > 254)
-{
-    return Results.BadRequest(new
-    {
-        message = "Email must not exceed 254 characters."
-    });
-}
+            string? validationError =
+            UserRegistrationRules.Validate(username, email, data.Password);
 
-if (!MailAddress.TryCreate(email, out var address))
+                    if (validationError is not null)
+            {
+                    return Results.BadRequest(new
 {
-    return Results.BadRequest(new
-    {
-        message = "Invalid email format."
-    });
-}
-
-if (address.Address != email)
-{
-    return Results.BadRequest(new
-    {
-        message = "Email format is invalid."
-    });
-}
-
-if (string.IsNullOrWhiteSpace(data.Password))
-{
-    return Results.BadRequest(new
-    {
-        message = "Password is required."
-    });
-}
-
-if (data.Password.Length > 128)
-{
-    return Results.BadRequest(new
-    {
-        message = "Password must not exceed 128 characters."
-    });
-}
+                    message = validationError
+});
+            }
                 
-                if (username.Length is 0 or > 50 || username.Any(char.IsWhiteSpace))
-             {
-                return Results.BadRequest(new
-                    {
-                        message = "Username must be between 1 and 50 characters and contain no spaces."
-                });
-                }
+        
                 var user = new User(0, email, "", username, false);
                 string hash = hasher.HashPassword(user,data.Password);
             try
@@ -78,9 +44,9 @@ if (data.Password.Length > 128)
             catch (MySqlException ex) when (ex.Number == 1062)
             {
             return Results.Conflict(new
-            {
+        {
         message = "Email or username is already registered."
-            });
+        });
             }
 
             
