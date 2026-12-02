@@ -34,6 +34,10 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Avsiktlig feländring i CI:** Ändra t.ex. `BidRules.MaxAmount`, visa att pipelinen blir röd, ändra tillbaka. Spara skärmdump.
 - [ ] **Kräv grön pipeline för merge:** Lägg till *Require status checks to pass* (`build-and-test`) i rulesetet för `main`.
 - [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
+- [x] **Postman-samling:** `postman/` med 16 anrop och 24 kontroller (registrering, inloggning, auktion, bud). Körs i CI med Newman, jobbet `api-postman` (2026-12-02).
+- [ ] **Postman vid driftsättning:** Kör samma samling mot molnadressen som verifiering (`--env-var baseUrl=...`).
+- [ ] **Postman när AV-04 är rättad:** Lägg till ett anrop där säljaren budar på egen auktion → 403.
+- [x] **GitHub-issues:** Öppna avvikelser upplagda som issues #10–#17 (2026-12-02).
 
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på `BidRules.MaxAmount` i MySQL (Testcontainers). Grönt; feländring till `DECIMAL(11,2)` gav rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (`ubuntu-latest` har Docker). Grönt på PR #5 (2026-12-02).

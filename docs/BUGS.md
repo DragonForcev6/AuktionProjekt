@@ -14,17 +14,19 @@ Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de
 
 ## Översikt
 
+Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://github.com/DragonForcev6/AuktionProjekt/issues) (#10–#17, skapade 2026-12-02). Skriv `Fixes #nr` i PR-texten så stängs issuen när PR:en slås ihop.
+
 | ID | Titel | Allvarlighet | Felanalys | Status |
 | --- | --- | --- | --- | --- |
 | [AV-01](#av-01) | Felaktig JSON/datum ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-02](#av-02) | För stort budbelopp ger 500 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | 🟡 Väntar på beslut |
-| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🟡 Väntar på beslut |
 | [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
-| [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🟢 Åtgärdad |
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🔴 Öppen |
@@ -117,8 +119,8 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
-| Hittad | 2026-11-29, utforskande testning (TC-18) |
+| Status | 🔴 Öppen. Regel beslutad 2026-12-01: 403 Forbidden (R-05). Issue #11 |
+| Hittad | 2026-11-29, utforskande testning (TC-18). Syntes igen 2026-12-02 i Postman: säljarens bud gav 201 |
 | Allvarlighet | Hög: säljaren kan driva upp priset (shill bidding) |
 | Felanalys | **Krav saknas**: ingen regel och ingen kontroll |
 
@@ -210,7 +212,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
+| Status | 🔴 Öppen. Regel beslutad 2026-12-01: minst 1,00 kr, ören tillåtna (R-04). Issue #15 |
 | Hittad | 2026-11-30, kodgranskning av `BidRules` under arbetet med AV-02; bekräftad manuellt (TC-24, TC-25) |
 | Allvarlighet | Hög: ett negativt bud sparas och kan påverka pris och vinnare |
 | Felanalys | **Krav saknas**: ingen undre gräns i `BidRules` |

@@ -1,6 +1,6 @@
 # Bidrag: Veronica
 
-Logg över mitt arbete i projektet, som underlag för individuell rapport och redovisning. Arbetet finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features` och `integrationstester`. Nya grenar namnges `veronica-feature/<ämne>`.
+Logg över mitt arbete i projektet, som underlag för individuell rapport och redovisning. Arbetet finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features`, `integrationstester` och `veronica-feature/postman`. Nya grenar namnges `veronica-feature/<ämne>`.
 
 ## 2026-11-29: Uppstart och utforskande testning
 
@@ -58,6 +58,35 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 | CI-steget för integrationstester låg efter "Spara testresultat" | CI | Granskning av `ci.yml` | Pipelinen hade gått, men resultatfilen hade inte kommit med i artefakten. Ordningen på stegen spelar roll. |
 
 Slutsats: kompilatorn fångar syntax och metodnamn, men fel i text (konfigurationsnycklar, SQL) syns först när koden körs. Därför behövs både tester som faktiskt körs och granskning.
+
+## 2026-12-02: Granskningar, issues och Postman
+
+**Granskning och samarbete**
+- Sandras granskning av min PR #5 hittade fyra dokumentationsfel (en mening flyttad till fel avvikelse, PIPELINE.md och TODO.md som motsade PR:en). Rättade och PR:en slogs ihop.
+- Granskade Sandras PR #7 (AV-10): godkänd. Rättningen och TDD-ordningen (test i egen commit före rättning) var rätt; en oanvänd `using` noterades till senare.
+- Granskade Peters PR #6 och #8 (registrering). Första versionerna saknade kolumnen `username` i `script.sql`, vilket gav 500 för alla utom honom. Verifierade den slutliga versionen med ett tillfälligt integrationstest mot riktig MySQL: registreringen fungerar och dubbletter stoppas av `UNIQUE`. Kvar: `GET /api/users/{id}` visar `username: null`.
+- Gruppen önskade att granskningskommentarer skrivs med egna ord; AI används för att hitta fynden, inte för att skriva kommentaren.
+- Lade upp de åtta öppna avvikelserna som GitHub-issues (#10–#17) med etiketterna `bug` och `beslut behövs`.
+
+**Postman-samling och CI**
+- Byggde en Postman-samling med 16 anrop: registrering (201, 409, 400), inloggning (401, 200), auktion (201, 400 för passerad sluttid), utloggning (204 och kontroll att sessionen är borta, 401), bud (401 utan inloggning, 201, 400 över maxbelopp, 400 med tre decimaler) och kontroll av auktionens pris och status.
+- Två konton, en säljare och en köpare, så att samlingen fortsätter fungera när AV-04 rättas. Unika e-postadresser och användarnamn med `Date.now()` så att samlingen kan köras flera gånger.
+- AV-04 syntes i praktiken: säljarens bud på egen auktion gav 201.
+- Lade in samlingen i CI som eget jobb (`api-postman`): MySQL som service-container, API:et startas i bakgrunden och Newman kör samlingen.
+
+**Felsökning av Postman-testerna**
+
+| Fel | Följd | Lärdom |
+| --- | --- | --- |
+| Fel environment valt (`{{baseUrl}}` hittades inte) | "getaddrinfo ENOTFOUND" | Kontrollera att rätt environment är aktivt |
+| `/bids` saknades i URL:en | 405 Method Not Allowed | 405 betyder att adressen finns men inte med den metoden |
+| Kommatecken saknades i bodyn (anrop 04) | 400, men för trasig JSON, inte ogiltig e-post. Testet var grönt av fel anledning | Ett grönt test bevisar inget om det kan bli grönt av fel orsak; kontrollera även felmeddelandet |
+| Tester låg under *Pre-request* i stället för *Post-response* (02, 06, 11) | Testerna kördes aldrig mot svaret | Kontrollera att varje test faktiskt syns i Test Results |
+| Syntaxfel i ett skript (anrop 12) | Hela skriptet stoppades, även statustestet | Ett skrivfel kan tysta flera tester |
+
+Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rättning kördes bara 18 kontroller).
+
+**Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
 ## AI-stöd och kontroll
 

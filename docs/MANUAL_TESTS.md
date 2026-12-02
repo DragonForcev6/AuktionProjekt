@@ -82,7 +82,8 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | --- | --- | --- | --- |
 | TC-10 | API-test | Felet ligger i HTTP-pipelinen och syns bara på API-nivå | ✅ `InvalidRequestTests.Register_WithMalformedJson_Returns400` |
 | TC-11, TC-13, TC-14 | API-test (regression AV-01) | Samma orsak som TC-10, andra indata. Lämpligt som `[Theory]` | Ej påbörjat |
-| TC-01–TC-09, TC-20 | API-test | Statuskoder, session, inloggning/utloggning | Ej påbörjat |
+| TC-01–TC-09, TC-20 | API-test (Postman/Newman) | Statuskoder, session, inloggning/utloggning | ✅ `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller), körs i CI-jobbet `api-postman` (2026-12-02) |
+| TC-15, TC-16 via API | API-test (Postman/Newman) | Tre decimaler och över maxbelopp ger 400 genom hela kedjan | ✅ Anrop 13 och 14 i Postman-samlingen |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | ✅ `BidRulesTests` (4 fall) |
 | TC-15, TC-18, TC-19, TC-24, TC-25 | Enhetstest (`BidRules`) | Regellogik; TC-18/19/24/25 väntar på regelbeslut | Ej påbörjat |
 | TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | ✅ `BidRepositoryTests` (Testcontainers, MySQL 8.4). Feländring till `DECIMAL(11,2)` gav rött test (2026-12-01) |
