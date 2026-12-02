@@ -25,7 +25,6 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
 
 - [ ] **Integrationstest för TC-23:** Spara ett bud på `BidRules.MaxAmount` mot en riktig testdatabas (gränsen finns både i C# och i `DECIMAL(12,2)`).
-- [ ] **AV-10:** Felmeddelandet i `BidRules` ska formateras kulturoberoende (test med `sv-SE` först).
 - [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
 - [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
 
@@ -34,3 +33,4 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [x] **AV-01, felaktig JSON gav 500:** Rättad med API-test (2026-11-30).
 - [x] **AV-02, maxbelopp:** Enhetstester i `BidRulesTests` och rättning i `BidRules` (2026-11-30).
 - [x] **CI-pipeline version 1:** Bygg, enhetstester, API-tester och testresultat som artefakt. Första körningen grön (2026-11-30).
+- [x] **AV-10, felmeddelandet berodde på språkinställningen:** Enhetstest med `sv-SE` (rött), rättning med `InvariantCulture` (grönt) (2026-12-02).

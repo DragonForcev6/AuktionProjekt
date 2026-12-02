@@ -25,7 +25,7 @@ Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🟡 Väntar på beslut |
-| [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🔴 Öppen |
+| [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🟢 Åtgärdad |
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 
 ---
@@ -226,14 +226,17 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen |
+| Status | 🟢 Åtgärdad 2026-12-02 |
 | Hittad | 2026-12-01, kodgranskning av PR #2 (Sandra) |
 | Allvarlighet | Låg: fel text, inte fel beslut |
 | Felanalys | **Kod**, utlöses av **miljön** |
 
-**Observation:** `BidRules` skapar meddelandet med `$"Amount must not exceed {MaxAmount}."`. Stränginterpolering använder serverns kultur, så en svensk dator svarar `9999999999,99` medan en server med engelsk eller invariant kultur (t.ex. en Linux-container i molnet) svarar `9999999999.99`. Samma anrop ger alltså olika svar i olika miljöer.
-**Varför testerna missade det:** Enhetstesterna kontrollerar bara att ett fel returneras (`Assert.NotNull`), inte felmeddelandets text.
-**Föreslagen rättning (TDD):** Test som sätter `CultureInfo.CurrentCulture` till `sv-SE` och kontrollerar att meddelandet innehåller `9999999999.99` (rött), sedan `MaxAmount.ToString(CultureInfo.InvariantCulture)` i `BidRules` (grönt).
+**Observation:** `BidRules` skapade meddelandet med `$"Amount must not exceed {MaxAmount}."`. Stränginterpolering använder serverns kultur, så en svensk dator svarade `9999999999,99` medan en server med engelsk eller invariant kultur (t.ex. en Linux-container i molnet) svarade `9999999999.99`. Samma anrop gav alltså olika svar i olika miljöer.
+**Varför testerna missade det:** Enhetstesterna kontrollerade bara att ett fel returneras (`Assert.NotNull`), inte felmeddelandets text.
+
+**Rättning:** `Rules/BidRules.cs` formaterar nu beloppet med `MaxAmount.ToString(CultureInfo.InvariantCulture)`.
+**Regressionstest:** `BidRulesTests.Validate_AmountAboveMax_MessageIsCultureInvariant` (enhetstest). Sätter kulturen till "sv-SE" och kontrollerar att meddelandet innehåller `9999999999.99`.
+**Verifiering:** Testet var rött före rättningen (1 av 5 misslyckades: `String: "Amount must not exceed 9999999999,99."`, `Not found: "9999999999.99"`) och grönt efter (5 av 5). Testet och rättningen ligger i separata commits.
 
 ---
 
