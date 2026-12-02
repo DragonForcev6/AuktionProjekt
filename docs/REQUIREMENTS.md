@@ -22,6 +22,7 @@ Varor och användare i testdata är påhittade (mockdata).
 | R-06 | Ett nytt bud måste vara **högre än nuvarande högsta bud**, med minsta höjning ❓. | ❓ | AV-05; TC-19 |
 | R-07 | Bud tas emot till och med sluttiden; bud efter sluttiden nekas. | 🔨 | AV-12, AV-13 |
 | R-08 | Budets tid sätts av servern (UTC), inte av klienten. | ✅ | Kod: `BidRepository` |
+| R-09 | Beloppet får skickas **både som JSON-tal och som text**: `100` och `"100"` godkänns. Samma regler (R-02–R-06) gäller efter tolkningen, så `"10.555"` nekas precis som `10.555`. | ✅ (beteendet finns redan) | AV-03; TC-17 |
 
 ## Gränsfall
 
@@ -47,7 +48,6 @@ Varor och användare i testdata är påhittade (mockdata).
 ## Öppna frågor
 
 - **R-06 minsta höjning:** Fast belopp (t.ex. 5 kr) eller procent? (AV-05)
-- **Belopp som sträng:** Acceptera `"100"` eller kräva JSON-tal? (AV-03, Peter undersöker)
 - **Samtidiga bud:** Hur kontroll + sparande görs atomärt (transaktion med radlås).
 - **Admin:** Vilka åtgärder, och hur blir en användare admin?
 
@@ -59,3 +59,4 @@ Varor och användare i testdata är påhittade (mockdata).
 | 2026-12-01 | Minsta bud 1,00 kr; decimaler (högst två) tillåtna. |
 | 2026-12-01 | Säljaren får inte buda på egen auktion (403). |
 | 2026-12-01 | Lika bud: det först lagda gäller. Ett enda bud vinner. Bud exakt vid sluttiden gäller. |
+| 2026-12-02 | Belopp får skickas både som tal och som text (`100` och `"100"`), R-09. AV-03 accepteras utan kodändring. |

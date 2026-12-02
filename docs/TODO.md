@@ -15,7 +15,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 ## Väntar på gruppbeslut
 
-- [ ] **Belopp som sträng (AV-03):** Acceptera `"100"` eller kräva JSON-tal? (Peter undersöker.)
+- [x] **Belopp som sträng (AV-03):** Beslut 2026-12-02: båda formaten godkänns (R-09). Ingen kodändring.
+  - [ ] Lås beslutet med test: Postman-anrop med `{"amount": "150"}` → 201 och `{"amount": "10.555"}` → 400.
 - [ ] **Minsta höjning och första bud (AV-05):** Startpris, minsta höjning (belopp eller procent), lika bud.
 - [x] **Auktionstyp: Engelsk auktion (stigande)** (beslut 2026-12-01). Budgivarna höjer öppet; högsta giltiga bud vinner när tiden går ut. Ingen köp nu eller förlängning (anti-sniping).
 - [x] **Kravdokument:** [REQUIREMENTS.md](REQUIREMENTS.md) med auktionstyp, regler, gränsfall och beslutslogg (utkast 2026-12-01). Gruppen granskar.

@@ -20,7 +20,7 @@ Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://git
 | --- | --- | --- | --- | --- |
 | [AV-01](#av-01) | Felaktig JSON/datum ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-02](#av-02) | För stort budbelopp ger 500 | Medel | Kod | 🟢 Åtgärdad |
-| [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | 🟡 Väntar på beslut |
+| [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | ⚪ Accepterad (R-09) |
 | [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🟡 Väntar på beslut |
 | [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
@@ -103,13 +103,15 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
+| Status | ⚪ Accepterad 2026-12-02 (gruppbeslut, regel R-09). Issue #10 stängd |
 | Hittad | 2026-11-29, utforskande testning (TC-17) |
 | Allvarlighet | Låg |
 | Felanalys | **Krav saknas** |
 
 **Orsak:** ASP.NET Core använder `JsonSerializerDefaults.Web`, där `NumberHandling = AllowReadingFromString`.
 **Beslut som behövs:** Acceptera och dokumentera i kraven, eller stäng av `AllowReadingFromString` (`ConfigureHttpJsonOptions`) så att endast JSON-tal godkänns.
+**Beslut (2026-12-02):** Båda formaten godkänns. Beteendet är nu en regel (R-09 i [REQUIREMENTS.md](REQUIREMENTS.md)), inte ett fel. Ingen kodändring.
+**Kvar:** Ett test som låser beslutet, så att ingen av misstag stänger av `AllowReadingFromString`: Postman-anrop med `{"amount": "150"}` → 201, och `{"amount": "10.555"}` → 400.
 
 ---
 

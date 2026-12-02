@@ -38,7 +38,7 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-14 | Inloggad | `POST /api/auctions` `endTime: "imorgon"` | 400 | 500 | 🔁 AV-01 |
 | TC-15 | Inloggad, auktion finns | Bud `{"amount":100.555}` (3 decimaler) | 400 | 400 | ✅ |
 | TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` (> DECIMAL(12,2)) | 400 | 500 | 🔁 AV-02 |
-| TC-17 | Inloggad, auktion finns | Bud `{"amount":"100"}` (sträng) | Regel ej beslutad | 201 | ⚠️ AV-03 |
+| TC-17 | Inloggad, auktion finns | Bud `{"amount":"100"}` (sträng) | 201 (R-09, beslut 2026-12-02) | 201 | ✅ AV-03 accepterad |
 | TC-18 | Inloggad som säljare | Bud på egen auktion | Regel ej beslutad | 201 | ⚠️ AV-04 |
 | TC-19 | Högsta bud 100 | Nytt bud `{"amount":100}` | Regel ej beslutad | 201 | ⚠️ AV-05 |
 
