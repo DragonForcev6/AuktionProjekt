@@ -4,6 +4,7 @@ USE simple_auctions;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NULL UNIQUE,
     email VARCHAR(254) NOT NULL UNIQUE,
     password_hash VARCHAR(512) NOT NULL
 ) ENGINE=InnoDB;
@@ -26,3 +27,5 @@ CREATE TABLE IF NOT EXISTS bids (
     FOREIGN KEY (auction_id) REFERENCES auctions(id),
     INDEX auction_amount (auction_id, amount)
 ) ENGINE=InnoDB;
+
+

@@ -1,3 +1,6 @@
 namespace SimpleAuctions.DTOs;
 
-public record CreateUserDto(string Email, string Password);
+public record CreateUserDto(
+    string Username,
+    string Email,
+    string Password);
