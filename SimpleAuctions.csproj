@@ -4,6 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>simple-auctions-local-development</UserSecretsId>
+    <!-- Testprojekten ligger i undermappen tests/ och ska inte ingå i API-projektet -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
