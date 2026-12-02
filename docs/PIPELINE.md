@@ -35,7 +35,7 @@ Push till andra grenar (t.ex. `veronica-features`) startar inte pipelinen. Öppn
 
 - [ ] Avsiktlig feländring som visar att pipelinen blir röd (t.ex. ändra `BidRules.MaxAmount`)
 - [ ] Kräva grön pipeline för merge till `main` (Rulesets → *Require status checks to pass*)
-- [ ] Integrationstester med MySQL (Testcontainers) och känd, återställbar testdata. Testprojektet finns (`tests/SimpleAuctions.Tests.Integration`); steget i `ci.yml` återstår.
+- [x] Integrationstester med MySQL (Testcontainers) och känd, återställbar testdata: eget steg i `ci.yml` (`tests/SimpleAuctions.Tests.Integration`), grönt på PR #5.
 - [ ] Statisk kodanalys (CodeQL eller .NET-analysatorer)
 - [ ] Dependency gate: stoppa vid sårbara NuGet-paket (`dotnet list package --vulnerable`), med uttalad regel för vilka fynd som blockerar
 - [ ] Driftsättning till molntjänst efter godkända kontroller, secrets i GitHub Secrets

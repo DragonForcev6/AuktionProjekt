@@ -6,10 +6,12 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 ## Beslutat, ska implementeras (TDD)
 
-- [ ] **AV-09, minsta bud är 1 kr (beslut 2026-12-01):** Auktionen startar utan pris; första och alla följande bud måste vara minst 1 kr (i praktiken startpris 1 kr, se AV-05). **Kvar att bestämma:** hela kronor (A) eller ören tillåtna (B)?
+- [ ] **AV-09, minsta bud är 1 kr (beslut 2026-12-01):** Auktionen startar utan pris; första och alla följande bud måste vara minst 1 kr (i praktiken startpris 1 kr, se AV-05).
   - **Beslut: ören tillåtna (B).** Testa `0.99`, `0`, `-1` → nekas; `1.00` → godkänns. Kommentaren "minsta giltiga belopp" vid `0.01` i `BidRulesTests` ska ändras.
   - Skriv testerna i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` först (rött), sedan regeln i `BidRules` (grönt). Skriv in regeln i kravdokumentet.
 - [ ] **AV-04, säljaren får inte buda på egen auktion (beslut 2026-12-01):** Svaret ska vara **403 Forbidden** (anropet är giltigt men användaren saknar rätt). Enhetstest med testdubbel för auktionens säljare + API-test.
+- [ ] **AV-12, bud efter sluttiden ska nekas (beslut 2026-12-01, R-07):** Verifiera manuellt, sedan integrationstest (rött) och kontroll i `BidRepository` (grönt).
+- [ ] **AV-13, `ended` ska vara `>` sluttiden, inte `>=` (beslut 2026-12-01, R-07):** Enhetstester med fejkad klocka för gränsfallet exakt vid sluttiden.
 
 ## Väntar på gruppbeslut
 
@@ -17,8 +19,6 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [ ] **Minsta höjning och första bud (AV-05):** Startpris, minsta höjning (belopp eller procent), lika bud.
 - [x] **Auktionstyp: Engelsk auktion (stigande)** (beslut 2026-12-01). Budgivarna höjer öppet; högsta giltiga bud vinner när tiden går ut. Ingen köp nu eller förlängning (anti-sniping).
 - [x] **Kravdokument:** [REQUIREMENTS.md](REQUIREMENTS.md) med auktionstyp, regler, gränsfall och beslutslogg (utkast 2026-12-01). Gruppen granskar.
-- [ ] **AV-12, bud efter sluttiden tas emot:** Verifiera manuellt, sedan integrationstest (rött) och kontroll i `BidRepository` (grönt).
-- [ ] **AV-13, `ended` ska vara `>` sluttiden, inte `>=`:** Enhetstester med fejkad klocka för gränsfallet exakt vid sluttiden.
 - [ ] **Produkter:** Mockdata, påhittade produkter enligt uppgiften. Välj kategori(er) för testdatan.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (grenarna `main`, `av-01-felhantering` och `av-02-budgranser` uppladdade 2026-11-30).
 - [x] **Bjud in gruppmedlemmar:** Alla inbjudna (2026-11-30).

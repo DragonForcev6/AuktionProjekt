@@ -257,7 +257,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Orsak:** Steget `setup-dotnet` föll bort när filen skrevs; inställningen blev kvar under fel steg.
 **Rättning:** Eget steg `- uses: actions/setup-dotnet@v4` med `dotnet-version: 10.0.x` efter checkout (commit `ecb2e01`).
 **Verifiering:** Körningen på `ecb2e01` blev grön och innehåller steget *Run actions/setup-dotnet@v4*; varningen är borta.
-**Lärdom:** En grön pipeline betyder att kontrollerna gick igenom, inte att kontrollerna är rätt konfigurerade.
+**Lärdom:** En grön pipeline betyder att kontrollerna gick igenom, inte att kontrollerna är rätt konfigurerade. Felet syntes bara som en varning och hittades vid granskning, inte av något test. Pipelinens konfiguration behöver granskas som annan kod.
 
 ---
 
@@ -291,4 +291,4 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 **Observation:** `AuctionEndpoints.cs` sätter `ended = DateTimeOffset.UtcNow >= auction.EndTime`. Enligt regeln är auktionen öppen *till och med* sluttiden och ska räknas som avslutad först när tiden är *efter* sluttiden (`>`).
 **Föreslagen rättning:** Samla regeln "är auktionen avslutad?" på ett ställe (används både för status och vid budkontroll i AV-12), med enhetstester för `endTime − 1 µs`, `endTime` och `endTime + 1 µs` med fejkad klocka.
-**Exempel på parallella källor till sanning:** Beslutet i kravdokumentet och koden säger olika saker. Upptäcktes när kraven skrevs ner, inte av något test. Felet syntes bara som en varning och hittades vid granskning, inte av något test. Pipelinens konfiguration behöver granskas som annan kod.
+**Exempel på parallella källor till sanning:** Beslutet i kravdokumentet och koden säger olika saker. Upptäcktes när kraven skrevs ner, inte av något test.
