@@ -1,6 +1,6 @@
 # Bidrag: Veronica
 
-Logg över mitt arbete i projektet, som underlag för individuell rapport och redovisning. Arbetet finns på grenarna `av-01-felhantering`, `av-02-budgranser` och `veronica-features`.
+Logg över mitt arbete i projektet, som underlag för individuell rapport och redovisning. Arbetet finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features` och `integrationstester`. Nya grenar namnges `veronica-feature/<ämne>`.
 
 ## 2026-11-29: Uppstart och utforskande testning
 
@@ -43,7 +43,21 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 - Testade REST Client och Postman i VS Code för manuella API-anrop (`api.http`).
 - Skrev kravdokumentet [REQUIREMENTS.md](../REQUIREMENTS.md) utifrån gruppens beslut. Jämförelsen mot koden gav två nya avvikelser: AV-12 (bud efter sluttiden tas emot) och AV-13 (`ended` räknar sluttiden som avslutad).
 - Byggde integrationstestprojektet med Testcontainers (MySQL 8.4) och skrev testet för TC-23. Feländring av kolumnen till `DECIMAL(11,2)` gav rött test; återställd gav grönt. Det visar att testet faktiskt fångar en avvikelse mellan C#-gränsen och databasen.
-- Granskade Peters PR #4 (registrering med användarnamn): `INSERT` använder kolumnen `username` som inte finns i `script.sql`, och valideringsregeln anropas inte. CI var ändå grön eftersom inget test berör det nya.
+- Granskade Peters PR #4 (registrering med användarnamn): `INSERT` använder kolumnen `username` som inte finns i `script.sql`, och valideringsregeln anropas inte. CI var ändå grön eftersom inget test berör det nya. Peter stängde PR:en för att göra om den.
+
+**Felsökning av integrationstesterna: vem upptäckte felet?**
+
+| Fel | Typ | Upptäcktes av | Lärdom |
+| --- | --- | --- | --- |
+| Bygget kunde inte skriva `SimpleAuctions.exe` ("file is locked by SimpleAuctions") | Miljö | Bygget | API:et körde fortfarande i bakgrunden och låste filen. Stäng `dotnet run` (Ctrl+C) innan testerna byggs. |
+| Ofullständig rad `Path.Combine(AppContext.))` i `MySqlFixture` | Test | Kompilatorn (CS1001) | Syntaxfel stoppas direkt. |
+| `DisposeAsynk` i stället för `DisposeAsync` | Test | Kompilatorn | Gränssnittet `IAsyncLifetime` kräver exakt metodnamn, så stavfel upptäcks. |
+| Nyckeln `"ConnectionString:AuctionDatabase"` (saknade **s**) | Test | Granskning innan körning | Text inom citattecken kontrolleras inte av kompilatorn. Testet hade kraschat först vid körning ("Missing ConnectionStrings:AuctionDatabase"). Egenskapen `db.ConnectionString` heter däremot rätt utan s. |
+| `RestAsynk` i stället för `ResetAsync` | Test (läsbarhet) | Granskning | Kompilerade eftersom det var felstavat likadant på båda ställena. Bytt namn med F2 (byter alla förekomster). |
+| `new MySqlBuilder()` utan image | Test | Kompilatorvarning (CS0618) | Föråldrat API i Testcontainers; ändrat till `new MySqlBuilder("mysql:8.4")`. |
+| CI-steget för integrationstester låg efter "Spara testresultat" | CI | Granskning av `ci.yml` | Pipelinen hade gått, men resultatfilen hade inte kommit med i artefakten. Ordningen på stegen spelar roll. |
+
+Slutsats: kompilatorn fångar syntax och metodnamn, men fel i text (konfigurationsnycklar, SQL) syns först när koden körs. Därför behövs både tester som faktiskt körs och granskning.
 
 ## AI-stöd och kontroll
 
