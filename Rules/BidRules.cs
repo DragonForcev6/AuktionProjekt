@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SimpleAuctions.Rules;
 
 public static class BidRules
@@ -11,7 +13,7 @@ public static class BidRules
         
         if (amount > MaxAmount)
         {
-            return $"Amount must not exceed {MaxAmount}."; 
+            return $"Amount must not exceed {MaxAmount.ToString(CultureInfo.InvariantCulture)}."; 
         }
        
         return null;
