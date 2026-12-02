@@ -1,5 +1,6 @@
 ﻿using SimpleAuctions.Rules;
 using System.Globalization;
+using System.Runtime.Intrinsics.Arm;
 
 namespace SimpleAuctions.Tests.Unit;
 
@@ -20,5 +21,24 @@ public class BidRulesTests
     public void Validate_AmountAboveMax_ReturnsError(string amount)
     {
         Assert.NotNull(BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture)));
+    }
+
+    [Fact] // AV-10
+    public void Validate_AmountAboveMax_MessageIsCultureInvariant()
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("sv-SE");
+
+            var error = BidRules.Validate(10_000_000_000.00m);
+
+            Assert.NotNull (error);
+            Assert.Contains("9999999999.99", error);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }
