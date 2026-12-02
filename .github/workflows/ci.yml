@@ -28,6 +28,9 @@ jobs:
       - name: API-tester
         run: dotnet test tests/SimpleAuctions.Tests.Api --configuration Release --logger trx --results-directory TestResults
 
+      - name: Integrationstester (MySQL i Docker via Testcontainers)
+        run: dotnet test tests/SimpleAuctions.Tests.Integration --configuration Release --logger trx --results-directory TestResults
+
       - name: Spara testresultat
         if: always()    # även när tester misslyckas, det är då de behövs mest
         uses: actions/upload-artifact@v4

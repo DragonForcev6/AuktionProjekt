@@ -91,15 +91,17 @@ Samma format används för registrering och inloggning.
 | --- | --- | --- |
 | `tests/SimpleAuctions.Tests.Unit` | Enhetstester av regler, t.ex. `BidRules` | Nej |
 | `tests/SimpleAuctions.Tests.Api` | API-tester via `WebApplicationFactory` (statuskoder, felhantering) | Nej |
+| `tests/SimpleAuctions.Tests.Integration` | Repositories mot riktig MySQL 8.4 i Docker (Testcontainers) | Ja, Docker Desktop måste vara igång |
 
 Kör från projektmappen (testprojekten anges med sökväg eftersom `SimpleAuctions.csproj` ligger i roten):
 
 ```bash
 dotnet test tests/SimpleAuctions.Tests.Unit
 dotnet test tests/SimpleAuctions.Tests.Api
+dotnet test tests/SimpleAuctions.Tests.Integration
 ```
 
-Integrationstester mot en separat testdatabas är ännu inte tillagda (se `docs/TODO.md`).
+Integrationstesterna startar en egen MySQL-container, kör `Database/script.sql` och återställer känd testdata före varje test. De rör aldrig den lokala utvecklingsdatabasen.
 
 ## CI
 
@@ -109,6 +111,7 @@ GitHub Actions (`.github/workflows/ci.yml`) bygger API:et och kör enhets- och A
 
 | Fil | Innehåll |
 | --- | --- |
+| `docs/REQUIREMENTS.md` | Auktionsregler, gränsfall och beslutslogg |
 | `docs/MANUAL_TESTS.md` | Testmanus och resultat från utforskande testning |
 | `docs/BUGS.md` | Buggar och avvikelser (`AV-xx`) med felanalys och rättning |
 | `docs/PIPELINE.md` | CI/CD-flödets kontroller |

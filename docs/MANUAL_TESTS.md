@@ -85,7 +85,7 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-01–TC-09, TC-20 | API-test | Statuskoder, session, inloggning/utloggning | Ej påbörjat |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | ✅ `BidRulesTests` (4 fall) |
 | TC-15, TC-18, TC-19, TC-24, TC-25 | Enhetstest (`BidRules`) | Regellogik; TC-18/19/24/25 väntar på regelbeslut | Ej påbörjat |
-| TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | Ej påbörjat |
+| TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | ✅ `BidRepositoryTests` (Testcontainers, MySQL 8.4). Feländring till `DECIMAL(11,2)` gav rött test (2026-12-01) |
 | TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | Ej påbörjat |
 
 ## Vad den manuella testningen tillförde
