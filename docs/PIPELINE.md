@@ -48,6 +48,8 @@ Jobbet `api-postman` körs efter `build-and-test` (`needs:`), alltså bara när 
 | --- | --- | --- |
 | 2026-11-30 | Första körningen, PR från `veronica-features` | ✅ Grön, men .NET installerades aldrig (AV-11) |
 | 2026-12-01 | Rättning efter granskning: eget `setup-dotnet`-steg (`ecb2e01`) | ✅ Grön, .NET 10 installeras |
+| 2026-12-02 | Integrationstester (Testcontainers) i CI, PR #5 | ✅ Grön |
+| 2026-12-02 | Nytt jobb `api-postman`, PR #19 | ✅ Grön: 16 anrop, 24 kontroller, 0 fel (`build-and-test` 1 min, `api-postman` 1 min) |
 
 ## Planerat
 
