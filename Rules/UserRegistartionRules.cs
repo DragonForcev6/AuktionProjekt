@@ -1,7 +1,7 @@
 using System.Net.Mail;
 namespace SimpleAuctions.Rules;
 
-public static class UserRegistartionRules
+public static class UserRegistrationRules
 {
     public static bool IsValid(string username, string email, string password)
     {
@@ -11,7 +11,7 @@ public static class UserRegistartionRules
             return false;
 
         if (string.IsNullOrEmpty(email)
-            || email.Length > 30)
+            || email.Length > 254)
             return false;
 
         if (!MailAddress.TryCreate(email, out var address)

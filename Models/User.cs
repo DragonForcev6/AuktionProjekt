@@ -3,4 +3,6 @@ public record User(
     string Email,
     string PasswordHash,
     string? Username = null,
-    bool IsAdmin = false);
+    bool IsAdmin = false
+);
+   

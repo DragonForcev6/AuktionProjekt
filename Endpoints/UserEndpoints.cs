@@ -10,7 +10,7 @@ namespace SimpleAuctions.Endpoints;
 public static class UserEndpoints
 {
     public static void MapUserEndpoints(this WebApplication app)
-    {
+             {
         app.MapPost("/api/users", async (
         CreateUserDto data,
         UserRepository repository,
@@ -18,9 +18,53 @@ public static class UserEndpoints
         {
             string username = data.Username?.Trim() ?? "";
             string email = data.Email?.Trim().ToLowerInvariant() ?? "";
-            if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email
-                || string.IsNullOrWhiteSpace(data.Password) || data.Password.Length > 128)
-                return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
+           if (email.Length > 254)
+{
+    return Results.BadRequest(new
+    {
+        message = "Email must not exceed 254 characters."
+    });
+}
+
+if (!MailAddress.TryCreate(email, out var address))
+{
+    return Results.BadRequest(new
+    {
+        message = "Invalid email format."
+    });
+}
+
+if (address.Address != email)
+{
+    return Results.BadRequest(new
+    {
+        message = "Email format is invalid."
+    });
+}
+
+if (string.IsNullOrWhiteSpace(data.Password))
+{
+    return Results.BadRequest(new
+    {
+        message = "Password is required."
+    });
+}
+
+if (data.Password.Length > 128)
+{
+    return Results.BadRequest(new
+    {
+        message = "Password must not exceed 128 characters."
+    });
+}
+                
+                if (username.Length is 0 or > 50 || username.Any(char.IsWhiteSpace))
+             {
+                return Results.BadRequest(new
+                    {
+                        message = "Username must be between 1 and 50 characters and contain no spaces."
+                });
+                }
                 var user = new User(0, email, "", username, false);
                 string hash = hasher.HashPassword(user,data.Password);
             try
@@ -33,9 +77,14 @@ public static class UserEndpoints
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                return Results.Conflict(new { message = "Email is already registered." });
+            return Results.Conflict(new
+            {
+        message = "Email or username is already registered."
+            });
             }
-        });
+
+            
+});
         // Endast egen användare; inga lösenordshashar i API-svaren.
         app.MapGet("/api/users/{id:int}", async (
     int id,
