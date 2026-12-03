@@ -8,7 +8,7 @@ Regler för auktionstjänsten. Reglerna beslutas och skrivs här **innan** de im
 
 **Engelsk auktion (stigande).** Budgivarna höjer öppet. Högsta giltiga bud vinner när tiden går ut, och slutpriset är vinnarens bud. Köp nu och förlängning (anti-sniping) ingår inte.
 
-Varor och användare i testdata är påhittade (mockdata).
+Varor och användare i testdata är påhittade (mockdata). **Produktkategori: köksredskap** (beslut 2026-12-03), t.ex. "Gjutjärnsgryta 4 l", "Kockkniv 20 cm", "Kaffekvarn manuell".
 
 ## Regler för bud
 
@@ -17,9 +17,9 @@ Varor och användare i testdata är påhittade (mockdata).
 | R-01 | Endast inloggade användare får lägga bud. | ✅ | TC-05 (manuell) |
 | R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRules` |
 | R-03 | Belopp får vara högst **9 999 999 999,99** (ryms i `DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
-| R-04 | Minsta bud är **1,00 kr**. Auktionen startar utan pris; första budet måste vara minst 1,00. | 🔨 | AV-09; TC-24, TC-25 |
+| R-04 | Startpriset är **0 kr**. Ett bud på 0 eller negativt belopp nekas. Första budet räknas som en höjning från startpriset och måste därför vara minst **0,50 kr** (ersätter 1 kr-regeln från 2026-12-01). | 🔨 | AV-09; TC-24, TC-25 |
 | R-05 | Säljaren får **inte** buda på sin egen auktion. Svar: **403 Forbidden**. | 🔨 | AV-04; TC-18 |
-| R-06 | Ett nytt bud måste vara **högre än nuvarande högsta bud**, med minsta höjning ❓. | ❓ | AV-05; TC-19 |
+| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande högsta bud**. Högsta bud 100 → nästa bud minst 100,50; 100,49 och lika bud (100) nekas. | 🔨 | AV-05; TC-19 |
 | R-07 | Bud tas emot till och med sluttiden; bud efter sluttiden nekas. | 🔨 | AV-12, AV-13 |
 | R-08 | Budets tid sätts av servern (UTC), inte av klienten. | ✅ | Kod: `BidRepository` |
 | R-09 | Beloppet får skickas **både som JSON-tal och som text**: `100` och `"100"` godkänns. Samma regler (R-02–R-06) gäller efter tolkningen, så `"10.555"` nekas precis som `10.555`. | ✅ (beteendet finns redan) | AV-03; TC-17 |
@@ -47,7 +47,6 @@ Varor och användare i testdata är påhittade (mockdata).
 
 ## Öppna frågor
 
-- **R-06 minsta höjning:** Fast belopp (t.ex. 5 kr) eller procent? (AV-05)
 - **Samtidiga bud:** Hur kontroll + sparande görs atomärt (transaktion med radlås).
 - **Admin:** Vilka åtgärder, och hur blir en användare admin?
 
@@ -60,3 +59,5 @@ Varor och användare i testdata är påhittade (mockdata).
 | 2026-12-01 | Säljaren får inte buda på egen auktion (403). |
 | 2026-12-01 | Lika bud: det först lagda gäller. Ett enda bud vinner. Bud exakt vid sluttiden gäller. |
 | 2026-12-02 | Belopp får skickas både som tal och som text (`100` och `"100"`), R-09. AV-03 accepteras utan kodändring. |
+| 2026-12-03 | Startpris 0 kr, bud på 0 eller negativt nekas. Minsta höjning 0,50 kr, även för första budet (minst 0,50). Ersätter 1 kr-regeln (R-04, R-06). |
+| 2026-12-03 | Mockdata: produktkategori köksredskap. |
