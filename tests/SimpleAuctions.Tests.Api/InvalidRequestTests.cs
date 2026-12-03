@@ -3,7 +3,6 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-
 namespace SimpleAuctions.Tests.Api;
 
 public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
@@ -23,10 +22,9 @@ public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
             b.UseEnvironment("Testing");
             b.UseSetting("ConnectionStrings:AuctionDatabase", "Server=none;");
         }).CreateClient();
-            
     }
 
-    [Fact] // Av-01, TC-10
+    [Fact] // AV-01, TC-10
     public async Task Register_WithMalformedJson_Returns400()
     {
         var body = new StringContent("{\"email\":\"x@example.test\",}",
@@ -37,8 +35,7 @@ public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // AV-06: appen ska vägra starta utan anslutningssträng
-    [Fact]
+    [Fact] // AV-06, TC-21: appen ska vägra starta utan anslutningssträng
     public void App_WithoutConnectionString_FailsAtStartup()
     {
         var app = factory.WithWebHostBuilder(b =>
@@ -50,5 +47,4 @@ public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
         var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
         Assert.Contains("ConnectionStrings:AuctionDatabase", ex.ToString());
     }
-
 }
