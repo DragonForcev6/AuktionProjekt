@@ -224,7 +224,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Faktiskt:** 201, budet sparas.
 **Beslut som behövs:** Förslag: ett bud måste vara större än 0. (Blir sannolikt en del av regeln för första bud/startpris, AV-05.)
 **Beslut (2026-12-03):** Startpris 0; bud på 0 eller negativt nekas; första budet minst 0,50 (= startpris + minsta höjning, se AV-05).
-**Föreslagen rättning:** Testet `Validate_AmountZeroOrNegative_ReturnsError` med `0`, `-0.01` och `-50`, plus gränsvärdena `0.49` (nekas) och `0.50` (godkänns) (rött), sedan undre gräns i `BidRules` (grönt). Se [TODO.md](TODO.md).
+**Föreslagen rättning:** Enhetstester i `BidRulesTests` utan tidigare bud: `-1`, `0` och `0.49` nekas, `0.50` godkänns (rött), sedan undre gräns i `BidRules` (grönt). Samma gränsvärden som i [TODO.md](TODO.md).
 
 ---
 

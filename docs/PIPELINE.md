@@ -40,7 +40,7 @@ Jobbet `api-postman` körs efter `build-and-test` (`needs:`), alltså bara när 
 
 **Säkerhet:** Jobben har bara läsbehörighet till repot (`permissions: contents: read`), enligt principen om minsta möjliga behörighet.
 
-**Granska resultat:** I pull requesten → *Details* vid `CI / build-and-test`, eller fliken *Actions* → körningen → *Artifacts* → `testresultat`.
+**Granska resultat:** I pull requesten → *Details* vid `CI / build-and-test` eller `CI / API-test med Postman (Newman)`, eller fliken *Actions* → körningen → *Artifacts*: `testresultat` (enhets-, API- och integrationstester, `.trx`) och `postman-resultat` (`newman.xml` och `api.log`).
 
 ## Resultat
 

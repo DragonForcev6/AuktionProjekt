@@ -7,7 +7,7 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 ## Beslutat, ska implementeras (TDD)
 
 - [ ] **AV-09 och AV-05, minsta bud och minsta höjning (beslut 2026-12-03, ersätter 1 kr-regeln):** Startpris 0 kr. Varje bud måste vara minst 0,50 kr högre än nuvarande högsta bud; första budet räknas från 0, alltså minst 0,50. Ören tillåtna (högst två decimaler). R-04, R-06.
-  - Gränsvärden utan tidigare bud: `0.49`, `0`, `-1` → nekas; `0.50` → godkänns.
+  - Gränsvärden utan tidigare bud: `-1`, `0`, `0.49` → nekas; `0.50` → godkänns.
   - Gränsvärden med högsta bud 100: `100.00` (lika), `100.49` → nekas; `100.50` → godkänns.
   - Kommentaren "minsta giltiga belopp" vid `0.01` i `BidRulesTests` ska ändras (0,01 är inte längre giltigt).
   - Skriv testerna i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` först (rött), sedan regeln i `BidRules` (grönt). Regeln behöver veta nuvarande högsta bud, t.ex. `Validate(amount, highestBid)`.
