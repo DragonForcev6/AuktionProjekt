@@ -33,7 +33,8 @@ public class MySqlFixture : IAsyncLifetime
                 (1, 'seller@example.test', 'not-a-real-hash'),
                 (2, 'buyer@example.test',  'not-a-real-hash');
             INSERT INTO auctions (id, name, end_time, seller_id) VALUES
-                (1, 'Testauktion', '2030-01-01 12:00:00', 1);
+                (1, 'Testauktion', '2030-01-01 12:00:00', 1),
+                (2, 'Avslutad auktion', '2020-01-01 12:00:00', 1);
             """, connection);
         await command.ExecuteNonQueryAsync();
     }
