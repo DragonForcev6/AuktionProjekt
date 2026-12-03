@@ -88,6 +88,12 @@ Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rätt
 
 **Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
+## 2026-12-03: Pipeline, grön pipeline krävs och dependency gate
+
+- Rulesetet för `main` kräver nu att båda CI-jobben är gröna innan merge (*Require status checks to pass*).
+- Grenen `veronica-feature/dependency-gate`: nytt steg i `build-and-test` som stoppar vid sårbara NuGet-paket med allvarlighet High/Critical. Moderate/Low visas men stoppar inte. Regeln och motiveringen står i [PIPELINE.md](../PIPELINE.md).
+- Verifierade gaten åt båda hållen: utan ändring grönt, med ett tillfälligt tillagt sårbart paket (`System.Text.Json 8.0.4`) rött. En kontroll som aldrig har setts bli röd bevisar inte att den fungerar.
+
 ## AI-stöd och kontroll
 
 - AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.
