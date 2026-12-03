@@ -56,6 +56,8 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-20 | Användaren finns inte | `POST /api/auth/login` `{"email":"finnsinte@example.test","password":"x"}` | 401 | 401 | ✅ |
 | TC-21 | API startat utan anslutningssträng (miljö *Production*) | `POST /api/auth/login` med giltig body | Appen ska inte starta / tydligt fel | 500 vid anrop; appen startade utan varning | ❌ AV-06 |
 
+**Omtest TC-21 (2026-12-03, efter rättning av AV-06):** API:et startat i *Production* utan anslutningssträng avbryts direkt med `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase.` ✅
+
 ## Session 3: Omtest efter rättning av AV-02, gränsvärden för budbelopp (2026-11-30)
 
 **Syfte:** Verifiera rättningen av AV-02 genom hela kedjan endpoint → `BidRules` → databas, och pröva undre gräns.
@@ -81,6 +83,7 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | Testfall | Nivå | Motivering | Status |
 | --- | --- | --- | --- |
 | TC-10 | API-test | Felet ligger i HTTP-pipelinen och syns bara på API-nivå | ✅ `InvalidRequestTests.Register_WithMalformedJson_Returns400` |
+| TC-21 | API-test | Att appen inte startar med saknad konfiguration syns först när hela appen byggs upp | ✅ `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (2026-12-03) |
 | TC-11, TC-13, TC-14 | API-test (regression AV-01) | Samma orsak som TC-10, andra indata. Lämpligt som `[Theory]` | Ej påbörjat |
 | TC-01–TC-09, TC-20 | API-test (Postman/Newman) | Statuskoder, session, inloggning/utloggning | ✅ `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller), körs i CI-jobbet `api-postman` (2026-12-02) |
 | TC-15, TC-16 via API | API-test (Postman/Newman) | Tre decimaler och över maxbelopp ger 400 genom hela kedjan | ✅ Anrop 13 och 14 i Postman-samlingen |

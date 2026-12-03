@@ -88,6 +88,15 @@ Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rätt
 
 **Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
+## 2026-12-03: AV-06, fail fast
+
+- Grenen `veronica-feature/av-06-fail-fast`, issue #13.
+- Skrev API-testet `App_WithoutConnectionString_FailsAtStartup`: appen startas med tom anslutningssträng och starten ska misslyckas. Rött ("No exception was thrown"), committat för sig.
+- Rättning i `Program.cs`: appen stoppar direkt om `ConnectionStrings:AuctionDatabase` saknas. Grönt.
+- Feländring: ett ändrat felmeddelande gav rött, så testet kontrollerar även orsaken. Omtest av TC-21 i *Production*: appen stoppar direkt.
+- Hittade ett dolt fel i mitt eget AV-01-test: nyckeln var felstavad med mellanslag. Det märktes inte lokalt eftersom user-secrets fyllde i den riktiga nyckeln, men det hade gett rött i CI efter rättningen. Testklassen körs nu i miljön `Testing`, som i CI.
+- Lärdom: ett test som är grönt lokalt kan bero på lokal konfiguration. Testerna bör köras i samma miljö som i CI.
+
 ## AI-stöd och kontroll
 
 - AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.

@@ -23,7 +23,7 @@ Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://git
 | [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | ⚪ Accepterad (R-09) |
 | [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
-| [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
+| [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🟢 Åtgärdad |
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
@@ -155,7 +155,7 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen |
+| Status | 🟢 Åtgärdad 2026-12-03 (issue #13) |
 | Hittad | 2026-11-30, av misstag: API:et startades i *Production*, där user-secrets inte läses in |
 | Allvarlighet | Låg lokalt, Medel vid driftsättning |
 | Felanalys | **Kod** (felet utlöstes av **miljön**) |
@@ -163,6 +163,24 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 **Observation:** Appen startade utan problem och `GET /` svarade, men inloggning gav 500. Loggen: `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase` i `UserRepository`-konstruktorn.
 **Risk:** En felkonfigurerad driftsättning ser frisk ut tills någon anropar en endpoint som använder databasen. En enkel hälsokontroll mot `/` i pipelinen skulle inte upptäcka felet.
 **Föreslagen rättning:** Kontrollera anslutningssträngen i `Program.cs` vid start (fail fast), och/eller en hälsoendpoint som verifierar databasanslutningen och används vid verifiering av deployment.
+
+**Rättning:** `Program.cs` kontrollerar anslutningssträngen direkt efter `CreateBuilder` och stoppar appen om den saknas eller är tom (fail fast):
+
+```csharp
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuctionDatabase")))
+    throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
+```
+
+**Regressionstest:** `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (API-test). Startar appen med tom anslutningssträng och kontrollerar att starten misslyckas och att felet nämner `ConnectionStrings:AuctionDatabase`.
+
+**Verifiering:**
+- TDD: testet var rött före rättningen ("No exception was thrown") och grönt efter. Rött test och rättning ligger i separata commits.
+- Feländring: med felmeddelandet ändrat till "Missing database." blev testet rött ("Sub-string not found"); återställt gav grönt. Testet kontrollerar alltså även *varför* appen stoppar.
+- Omtest TC-21: API:et startat i *Production* utan anslutningssträng avbryts direkt med `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase.` och lyssnar aldrig på någon port.
+
+**Följdändring i testerna:** AV-01-testet i samma klass hade nyckeln felstavad (`"ConnectionStrings: AuctionDatabase"`, med mellanslag). Lokalt märktes det inte, eftersom user-secrets fyllde i den riktiga nyckeln. I CI finns inga user-secrets, så efter rättningen hade AV-01-testet blivit rött där. Klassen körs nu i miljön `Testing` (inga user-secrets, som i CI) och nyckeln är rättad.
+
+**Kvar:** Fail fast fångar bara att strängen *saknas*, inte att den är fel (fel lösenord, databasen nere). Det kräver en hälsoendpoint som testar databasanslutningen vid verifiering efter driftsättning, se [PIPELINE.md](PIPELINE.md).
 
 ---
 
