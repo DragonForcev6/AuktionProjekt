@@ -30,6 +30,20 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 
 app.UseSession();
+
+// AV-07: kolla inloggning innan bodyn läses, så att den som inte är
+// inloggad får 401 och inte 400 för en felaktig body.
+app.Use(async (context, next) =>
+{
+    if (context.GetEndpoint()?.Metadata.GetMetadata<RequiresLogin>() is not null
+        && context.Session.GetInt32("UserId") is null)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+    await next();
+});
+
 app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
 app.MapUserEndpoints();
 app.MapAuthEndpoints();

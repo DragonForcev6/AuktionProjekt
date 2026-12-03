@@ -24,7 +24,7 @@ Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://git
 | [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
-| [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
+| [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🟢 Åtgärdad |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🟢 Åtgärdad |
@@ -172,7 +172,7 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen |
+| Status | 🟢 Åtgärdad 2026-12-03 (issue #14) |
 | Hittad | 2026-11-30, omtest av TC-13/TC-14 utan inloggning |
 | Allvarlighet | Låg |
 | Felanalys | **Kod** |
@@ -181,6 +181,23 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 **Förväntat:** 401 (inloggning kontrolleras först). **Faktiskt:** 400.
 **Orsak:** Body tolkas av ramverket innan endpointens sessionskontroll körs.
 **Bedömning:** Liten informationsläcka (oinloggad får veta hur indata valideras). Rättas naturligast om inloggningskontrollen flyttas till ett endpoint-filter eller en auktoriseringspolicy som körs före modellbindning.
+
+**Rättning:** Ett endpoint-filter räcker inte, eftersom filter körs *efter* att bodyn har lästs. I stället:
+- `Endpoints/RequiresLogin.cs`: en markering (metadata) för endpoints som kräver inloggning.
+- `POST /api/auctions` och `POST /api/auctions/{id}/bids` har fått `.WithMetadata(new RequiresLogin())`.
+- `Program.cs`: ett middleware direkt efter `UseSession()` svarar 401 om endpointen har markeringen och ingen är inloggad. Bodyn läses aldrig.
+
+Kontrollerna `if (... is null) return Results.Unauthorized();` i endpoints ligger kvar som extra skydd.
+
+**Regressionstest:** `LoginOrderTests.Post_NotLoggedIn_WithInvalidBody_Returns401` (API-test, `[Theory]` med tre fall): ogiltigt datum ("imorgon", TC-14), trasig JSON och ett belopp som inte är ett tal.
+
+**Verifiering:**
+- TDD: alla tre fallen röda före rättningen (`Expected: Unauthorized, Actual: BadRequest`), gröna efter. Rött test och rättning i separata commits.
+- Feländring: utan markeringen på bud-endpointen blev just budfallet rött.
+- Omtest mot körande API: TC-13 och TC-14 utan inloggning ger 401. `GET /api/auctions` och `GET /api/auctions/1/bids` ger fortfarande 200 utan inloggning.
+- Inloggade anrop (skapa auktion, lägga bud) kontrolleras av Postman-samlingen i CI.
+
+**Lucka:** Under feländringen fick GET-endpointen för bud av misstag markeringen. Inget automatiskt test märkte det; det upptäcktes i diffen. Ett test som visar att läsning *inte* kräver inloggning saknas (behöver databas, passar i Postman-samlingen).
 
 ---
 

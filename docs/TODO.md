@@ -48,7 +48,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (`ubuntu-latest` har Docker). Grönt på PR #5 (2026-12-02).
 - [ ] **Ta bort oanvänd `using System.Runtime.Intrinsics.Arm;`** i `BidRulesTests.cs` (från granskning av PR #7). Görs ihop med AV-09.
 - [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
-- [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
+- [x] **AV-07:** Inloggning kontrolleras före bodyn (401 före 400). API-test, middleware i `Program.cs`, omtest (2026-12-03, issue #14).
+- [ ] **Postman: läsning utan inloggning.** Lägg till anrop som visar att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning (lucka från AV-07).
 
 ## Klart
 

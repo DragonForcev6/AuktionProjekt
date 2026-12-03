@@ -21,6 +21,6 @@ public static class BidEndpoints
             if (!result.Found) return Results.NotFound();
             if (result.Error is not null) return Results.BadRequest(new { message = result.Error });
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
-        });
+        }).WithMetadata(new RequiresLogin());
     }
 }

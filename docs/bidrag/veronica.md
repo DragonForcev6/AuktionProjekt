@@ -88,6 +88,18 @@ Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rätt
 
 **Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
+## 2026-12-03: AV-07, 401 före 400
+
+Om man inte var inloggad och skickade en trasig body fick man 400 i stället för 401. Det beror på att .NET läser bodyn innan koden i endpointen körs, så inloggningskollen hanns aldrig med.
+
+Jag skrev testet `LoginOrderTests` med tre fall: ett datum som "imorgon", trasig JSON och ett bud som inte är ett tal. Alla tre blev röda (`Expected: Unauthorized, Actual: BadRequest`), och jag committade testet för sig.
+
+Rättningen blev ett middleware i `Program.cs` som kollar inloggningen innan bodyn läses, plus en markering (`RequiresLogin`) på de två POST-endpoints som kräver inloggning. Efter det var alla fyra API-tester gröna. När markeringen togs bort från bud-endpointen blev budfallet rött igen, så testet fångar det.
+
+Två saker jag lärde mig:
+- VS Code gjorde om `Encoding.UTF8` till `Encoding, Utf8` och lade till en `using` jag inte hade skrivit. Felet låg i mitt test, inte i koden. Nu kollar jag förslagslistan och raderna överst i filen.
+- När feländringen skulle återställas hamnade markeringen av misstag även på GET-endpointen för bud. Inget test märkte det; det syntes bara i diffen. Det saknas alltså ett test som visar att man *kan* läsa utan att vara inloggad. Det står nu i TODO.
+
 ## AI-stöd och kontroll
 
 - AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.
