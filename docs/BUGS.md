@@ -29,7 +29,7 @@ Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://git
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🟢 Åtgärdad |
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
-| [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🔴 Öppen |
+| [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🟢 Åtgärdad |
 | [AV-13](#av-13) | Auktionen räknas som avslutad redan vid sluttiden, i strid med regeln | Låg | Kod | 🔴 Öppen |
 
 ---
@@ -273,7 +273,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen, verifierad mot API 2026-12-03 (TC-26, TC-27). Issue #16 (Veronica) |
+| Status | 🟢 Åtgärdad 2026-12-03 (Veronica). Issue #16 |
 | Hittad | 2026-12-01, kodgranskning vid arbetet med kravdokumentet (regel R-07) |
 | Allvarlighet | Hög: en avslutad auktion kan få ny vinnare i efterhand |
 | Felanalys | **Kod** |
@@ -282,6 +282,16 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Verifiera manuellt:** Skapa en auktion med sluttid om 1–2 minuter, vänta tills den passerats, lägg ett bud. Förväntat 400; troligt faktiskt 201.
 **Verifierat 2026-12-03 (TC-26, TC-27):** Auktion med sluttid om 30 s via Postman. Efter sluttiden gav köparens bud **201** och sparades; `GET /api/auctions/{id}` visade `ended: true` med budet medräknat.
 **Föreslagen rättning (TDD):** Integrationstest som lägger bud på en auktion med `end_time` i dåtid (sätts direkt i testdatan) → ska nekas (rött). Kontroll av sluttiden i `BidRepository.Create`, med serverns tid (grönt). Tidskontrollen bör kunna testas med en fejkad klocka (`TimeProvider`) så att gränsfallet "exakt vid sluttiden" går att testa på enhetsnivå.
+
+**Rättning:** `BidRepository.Create` hämtar `end_time` i stället för bara `id` och nekar budet med `"Auction has ended."` (400) om serverns tid är **efter** sluttiden (`>`, så ett bud exakt vid sluttiden gäller enligt R-07). Samma tidpunkt används för kontrollen och som budets tid.
+**Regressionstest:** `BidRepositoryTests.Create_BidAfterEndTime_IsRejected` (integrationstest). Testdatan har en auktion (id 2) med `end_time` 2020, något API:et inte tillåter men databasen gör. Testet kontrollerar felmeddelandet och att inget bud sparades.
+**Verifiering:**
+- Rött före rättningen (`Assert.NotNull() Failure: Value is null`), grönt efter. Test och rättning i separata commits.
+- Ett första rättningsförsök hämtade fortfarande `id`; då gav även giltiga auktioner "Auction not found". AV-12-testet blev grönt av fel anledning, men TC-23-testet blev rött och avslöjade felet. Testet kontrollerar därför nu exakt felmeddelande, inte bara att ett fel finns.
+- Feländring: kontrollen avstängd → testet rött (`Expected: "Auction has ended."`, `Actual: null`); återställd → grönt.
+- Omtest mot API (TC-26, TC-27): bud före sluttiden 201, bud efter sluttiden 400 `"Auction has ended."`, `currentPrice` oförändrat.
+
+**Kvar (AV-13, Peter):** Gränsfallet exakt vid sluttiden testas inte här, eftersom tiden inte går att styra i ett integrationstest. `ended` i `AuctionEndpoints` använder fortfarande `>=`, så just exakt vid sluttiden säger status "avslutad" men budet tas emot.
 
 ---
 

@@ -32,7 +32,7 @@ Varor och användare i testdata är påhittade (mockdata). **Produktkategori: k�
 | **Inga bud** | Auktionen avslutas utan vinnare; `winnerId` och `currentPrice` är `null`. | ✅ (TC-06 visar `null` före bud) |
 | **Ett enda bud** | Det budet vinner, och slutpriset är budets belopp. | 🔨 (testas när R-04 är klar) |
 | **Bud exakt vid sluttiden** | **Gäller.** Ett bud med servertid lika med `endTime` är giltigt. Auktionen räknas som avslutad först när tiden är **efter** `endTime`. | 🔨 (AV-13) |
-| **Bud efter sluttiden** | Nekas. | 🔨 (AV-12) |
+| **Bud efter sluttiden** | Nekas med 400 `"Auction has ended."`. | ✅ (AV-12, `BidRepositoryTests`) |
 | **Samtidiga bud** | Två bud som kommer nästan samtidigt får inte båda godkännas som "högsta" om de inte är högre än varandra. Kräver att kontroll och sparande sker atomärt i databasen. | ❓ |
 
 **Tidsprecision:** Tider lagras i UTC med mikrosekunder (`DATETIME(6)`). "Först" avgörs av serverns tid; vid exakt samma tid avgör budets id (lägst id först).

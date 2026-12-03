@@ -82,10 +82,12 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 
 | ID | Förutsättning | Steg / testdata | Förväntat | Faktiskt (session 4) | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-26 | Auktion med sluttid om 30 s; köpare inloggad | Vänta tills sluttiden passerat, bud `{"amount":100}` | 400, budet nekas (R-07) | 201, budet sparat | ❌ AV-12 |
-| TC-27 | Samma auktion efter TC-26 | `GET /api/auctions/{id}` | `ended: true`, inget bud efter sluttiden | 200, `ended: true` och budet från TC-26 räknas med | ❌ AV-12 |
+| TC-26 | Auktion med sluttid om 30 s; köpare inloggad | Vänta tills sluttiden passerat, bud `{"amount":100}` | 400, budet nekas (R-07) | 201, budet sparat. Omtest: 400 | ✅ AV-12 rättad |
+| TC-27 | Samma auktion efter TC-26 | `GET /api/auctions/{id}` | `ended: true`, inget bud efter sluttiden | 200, `ended: true` och budet från TC-26 räknas med. Omtest: budet efter sluttiden räknas inte | ✅ AV-12 rättad |
 
-**Kommentar:** Auktionen visas som avslutad men tar ändå emot bud, så vinnare och slutpris kan ändras i efterhand. Automatiseras som integrationstest i `BidRepositoryTests` (auktion med `end_time` i dåtid i testdatan), eftersom tiden inte går att styra i ett API-test.
+**Omtest efter rättning (2026-12-03):** Auktion med sluttid om 4 s. Bud före sluttiden → 201; bud efter sluttiden → **400** `"Auction has ended."`; `GET` visar `ended: true` och `currentPrice` 100 (budet efter sluttiden räknas inte). TC-26 och TC-27 ✅.
+
+**Kommentar:** Före rättningen visades auktionen som avslutad men tog ändå emot bud, så vinnare och slutpris kunde ändras i efterhand. Automatiseras som integrationstest i `BidRepositoryTests` (auktion med `end_time` i dåtid i testdatan), eftersom tiden inte går att styra i ett API-test.
 
 ---
 
@@ -101,6 +103,7 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-15, TC-16 via API | API-test (Postman/Newman) | Tre decimaler och över maxbelopp ger 400 genom hela kedjan | ✅ Anrop 13 och 14 i Postman-samlingen |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | ✅ `BidRulesTests` (4 fall) |
 | TC-15, TC-18, TC-19, TC-24, TC-25 | Enhetstest (`BidRules`) | Regellogik; alla regler beslutade (TC-18: 2026-12-01, TC-19/24/25: 2026-12-03). TC-18 (403) kräver även API-test | Ej påbörjat |
+| TC-26 | Integrationstest | Bud efter sluttiden; tiden går inte att styra i API-test, men en avslutad auktion kan läggas direkt i testdatan | ✅ `BidRepositoryTests.Create_BidAfterEndTime_IsRejected`. Feländring gav rött (2026-12-03) |
 | TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | ✅ `BidRepositoryTests` (Testcontainers, MySQL 8.4). Feländring till `DECIMAL(11,2)` gav rött test (2026-12-01) |
 | TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | Ej påbörjat |
 

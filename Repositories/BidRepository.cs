@@ -31,19 +31,26 @@ public class BidRepository(IConfiguration configuration)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+
+        // Samma tidpunkt används för sluttidskontrollen och som budets tid
+        var now = DateTimeOffset.UtcNow;
+
         await using (var command = new MySqlCommand(
-            "SELECT id FROM auctions WHERE id = @id;", connection))
+            "SELECT end_time FROM auctions WHERE id = @id;", connection))
         {
             command.Parameters.AddWithValue("@id", auctionId);
-            if (await command.ExecuteScalarAsync() is null)
+            if (await command.ExecuteScalarAsync() is not DateTime endTime)
                 return (null, "Auction not found.", false);
+
+            // AV-12, R-07: bud tas emot till och med sluttiden, inte efter
+            if (now.UtcDateTime > endTime)
+                return (null, "Auction has ended.", true);
         }
 
         string? error = BidRules.Validate(amount);
         if (error is not null)
             return (null, error, true);
 
-        var now = DateTimeOffset.UtcNow;
         await using var insert = new MySqlCommand("""
             INSERT INTO bids (amount, time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);

@@ -13,7 +13,6 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
   - Skriv testerna i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` först (rött), sedan regeln i `BidRules` (grönt). Regeln behöver veta nuvarande högsta bud, t.ex. `Validate(amount, highestBid)`.
   - Postman: anrop 12 (100) och 15 (`currentPrice` 100) fungerar fortfarande; lägg gärna till ett bud på 100,49 → 400.
 - [ ] **AV-04, säljaren får inte buda på egen auktion (beslut 2026-12-01):** Svaret ska vara **403 Forbidden** (anropet är giltigt men användaren saknar rätt). Enhetstest med testdubbel för auktionens säljare + API-test.
-- [ ] **AV-12, bud efter sluttiden ska nekas (beslut 2026-12-01, R-07):** Verifiera manuellt, sedan integrationstest (rött) och kontroll i `BidRepository` (grönt).
 - [ ] **AV-13, `ended` ska vara `>` sluttiden, inte `>=` (beslut 2026-12-01, R-07):** Enhetstester med fejkad klocka för gränsfallet exakt vid sluttiden.
 
 ## Väntar på gruppbeslut
@@ -56,3 +55,4 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [x] **AV-02, maxbelopp:** Enhetstester i `BidRulesTests` och rättning i `BidRules` (2026-11-30).
 - [x] **CI-pipeline version 1:** Bygg, enhetstester, API-tester och testresultat som artefakt. Första körningen grön (2026-11-30).
 - [x] **AV-10, felmeddelandet berodde på språkinställningen:** Enhetstest med `sv-SE` (rött), rättning med `InvariantCulture` (grönt) (2026-12-02).
+- [x] **AV-12, bud efter sluttiden:** Verifierad manuellt (TC-26), integrationstest (rött), kontroll av `end_time` i `BidRepository` (grönt), feländring och omtest mot API (2026-12-03).

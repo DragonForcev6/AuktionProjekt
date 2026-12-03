@@ -88,6 +88,22 @@ Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rätt
 
 **Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
+## 2026-12-03: Gruppbeslut och AV-12 med TDD
+
+**Beslut och samordning**
+- Dokumenterade gruppens beslut: belopp som tal och text (AV-03, R-09), startpris 0 och minsta höjning 0,50 (AV-05/AV-09, R-04/R-06), produktkategori köksredskap.
+- Upptäckte att Sandra redan tagit AV-09 (issue #15) när jag skulle börja på den. Eftersom AV-05 och AV-09 ändrar samma kod tar Sandra båda; jag tog AV-12 (#16). Lärdom: tilldela sig issuen innan man börjar.
+- PR #19 (Postman) godkänd och ihopslagen. Sandras småanmärkningar rättades på nästa gren i stället för att avfärda hennes godkännande.
+
+**AV-12, bud efter sluttiden (TDD)**
+1. **Manuell verifiering (TC-26, TC-27):** auktion med sluttid om 30 s i Postman; bud efter sluttiden gav 201 och räknades trots `ended: true`.
+2. **Rött:** integrationstestet `Create_BidAfterEndTime_IsRejected` med en avslutad auktion (2020) direkt i testdatan. Första körningen föll på "Duplicate entry '1'": båda testauktionerna hade fått id 1.
+3. **Grönt:** kontroll av `end_time` i `BidRepository.Create`. Första försöket hämtade fortfarande `id`, vilket gav "Auction not found" för alla auktioner. AV-12-testet blev grönt av fel anledning, men TC-23-testet blev rött och avslöjade det. Testet kontrollerar nu exakt felmeddelande.
+4. **Feländring:** kontrollen avstängd → rött; återställd → grönt.
+5. **Omtest mot API:** bud före sluttid 201, efter sluttid 400 `"Auction has ended."`.
+
+Lärdom: flera tester tillsammans skyddar mot att ett enskilt test blir grönt av fel orsak.
+
 ## AI-stöd och kontroll
 
 - AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.

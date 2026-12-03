@@ -42,7 +42,7 @@ public class BidRepositoryTests : IClassFixture<MySqlFixture>, IAsyncLifetime
     {
        var result = await bids.Create(auctionId: 2, 100, buyerId: 2);
 
-        Assert.NotNull(result.Error);
+        Assert.Equal("Auction has ended.", result.Error);
         Assert.Empty(await bids.GetByAuction(2)); 
     }
 }
