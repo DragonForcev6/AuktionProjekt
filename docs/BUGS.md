@@ -273,13 +273,14 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen (hittad i kod, ej verifierad mot API) |
+| Status | 🔴 Öppen, verifierad mot API 2026-12-03 (TC-26, TC-27). Issue #16 (Veronica) |
 | Hittad | 2026-12-01, kodgranskning vid arbetet med kravdokumentet (regel R-07) |
 | Allvarlighet | Hög: en avslutad auktion kan få ny vinnare i efterhand |
 | Felanalys | **Kod** |
 
 **Observation:** `BidRepository.Create` kontrollerar bara att auktionen finns, aldrig `end_time`. `GET /api/auctions/{id}` kan alltså visa `ended: true` och en vinnare, men ett nytt högre bud tas ändå emot och ändrar vinnaren.
 **Verifiera manuellt:** Skapa en auktion med sluttid om 1–2 minuter, vänta tills den passerats, lägg ett bud. Förväntat 400; troligt faktiskt 201.
+**Verifierat 2026-12-03 (TC-26, TC-27):** Auktion med sluttid om 30 s via Postman. Efter sluttiden gav köparens bud **201** och sparades; `GET /api/auctions/{id}` visade `ended: true` med budet medräknat.
 **Föreslagen rättning (TDD):** Integrationstest som lägger bud på en auktion med `end_time` i dåtid (sätts direkt i testdatan) → ska nekas (rött). Kontroll av sluttiden i `BidRepository.Create`, med serverns tid (grönt). Tidskontrollen bör kunna testas med en fejkad klocka (`TimeProvider`) så att gränsfallet "exakt vid sluttiden" går att testa på enhetsnivå.
 
 ---

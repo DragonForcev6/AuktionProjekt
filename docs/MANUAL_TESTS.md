@@ -74,6 +74,21 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 
 ---
 
+## Session 4: Bud efter sluttiden (2026-12-03)
+
+**Syfte:** Verifiera AV-12, som hittades vid kodgranskning men aldrig provats mot API:et.
+**Teknik:** Tillståndsövergång (auktion öppen → avslutad). Postman-samlingen med anrop 07 tillfälligt ändrat till sluttid om 30 sekunder.
+**Version:** `main` efter PR #8 (registrering med användarnamn).
+
+| ID | Förutsättning | Steg / testdata | Förväntat | Faktiskt (session 4) | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-26 | Auktion med sluttid om 30 s; köpare inloggad | Vänta tills sluttiden passerat, bud `{"amount":100}` | 400, budet nekas (R-07) | 201, budet sparat | ❌ AV-12 |
+| TC-27 | Samma auktion efter TC-26 | `GET /api/auctions/{id}` | `ended: true`, inget bud efter sluttiden | 200, `ended: true` och budet från TC-26 räknas med | ❌ AV-12 |
+
+**Kommentar:** Auktionen visas som avslutad men tar ändå emot bud, så vinnare och slutpris kan ändras i efterhand. Automatiseras som integrationstest i `BidRepositoryTests` (auktion med `end_time` i dåtid i testdatan), eftersom tiden inte går att styra i ett API-test.
+
+---
+
 **Kommentar session 2:** TC-13 och TC-14 kördes utan inloggning i session 2. Att svaret blev 400 (inte 500) bekräftar rättningen av AV-01, men visar också att body valideras före inloggningskontrollen (AV-07). TC-13/TC-14 bör även köras om *inloggad*.
 
 ## Kandidater för automatisering
