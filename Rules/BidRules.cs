@@ -5,7 +5,7 @@ namespace SimpleAuctions.Rules;
 public static class BidRules
 {
     // R-04: startpris 0 kr, första budet måste vara minst 0,50 kr
-    public const decimal MinAmount = 0.50m;
+    public const decimal MinAmount = 0.40m; // AVSIKTLIGT FEL, demo av röd pipeline
 
     // matchar Decimal(12,2) i bids.amount
     public const decimal MaxAmount = 9_999_999_999.99m; 
