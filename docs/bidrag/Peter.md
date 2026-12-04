@@ -1,3 +1,6 @@
+# Test Documentation
+
+
 ### User registration
 ---
 
@@ -55,6 +58,7 @@ giving us:
 
 
 ### QA conslusion
+-------------------------------
 Positive return `201`
 The initial was documented rather than omitted
 
@@ -80,6 +84,7 @@ and sends us a 409 conflict if true:
 
 
 Throw an exception if the username is to long
+```c#
 {
     "message": "Username must be between 1 and 50 characters and contain no spaces."
 }
@@ -88,7 +93,7 @@ We dont allow duplicates
   {
         message = "Email or username is already registered."
         };
-
+```
 
 The request is failing with a `409` Conflict because the username or email is already registered.
 
@@ -129,7 +134,7 @@ When adding code to the main code on this particular setup and my environment th
 
 
 
-# Test Documentation
+
 
 ## AV-12 and AV-13
 
@@ -149,7 +154,7 @@ have already ended.
     passed.
 -   `BidEndpoints` checks the auction status before attempting to create
     a bid.
--   An ended auction returns **HTTP 409 Conflict**.
+-   An ended auction returns **HTTP 409 Conflict**
 -   An active auction can accept a bid.
 
 ### Test 1 --- Bid on an active auction
