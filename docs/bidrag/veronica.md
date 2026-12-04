@@ -88,6 +88,17 @@ Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rätt
 
 **Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
+## 2026-12-03: AV-06, appen ska inte starta utan databas
+
+AV-06 (issue #13) hittade jag av en slump när jag startade API:et i fel miljö. Appen startade utan anslutningssträng och såg frisk ut, men gav 500 först när någon anropade databasen.
+
+- Jag skrev API-testet `App_WithoutConnectionString_FailsAtStartup`, som startar appen med tom anslutningssträng och förväntar sig att starten misslyckas. Det blev rött ("No exception was thrown"), och jag committade det för sig.
+- Sedan lade jag till en kontroll i `Program.cs` som stoppar appen direkt om `ConnectionStrings:AuctionDatabase` saknas. Då blev testet grönt.
+- Jag ändrade felmeddelandet tillfälligt och testet blev rött, så det kontrollerar även *varför* starten misslyckas. Jag testade också TC-21 igen i *Production*: nu stoppar appen direkt.
+- På vägen hittade jag ett dolt fel i mitt eget AV-01-test: nyckeln var felstavad med ett mellanslag. Det märktes inte lokalt, eftersom user-secrets fyllde i den riktiga nyckeln, men efter rättningen hade testet blivit rött i CI. Nu körs testklassen i miljön `Testing`, precis som i CI.
+
+**Lärdom:** ett test som är grönt hos mig kan bero på min lokala konfiguration. Testerna bör köras i samma miljö som i CI.
+
 ## 2026-12-03: AV-07, 401 före 400
 
 Om man inte var inloggad och skickade en trasig body fick man 400 i stället för 401. Det beror på att .NET läser bodyn innan koden i endpointen körs, så inloggningskollen hanns aldrig med.

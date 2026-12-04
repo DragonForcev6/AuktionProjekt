@@ -23,7 +23,7 @@ Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://git
 | [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | ⚪ Accepterad (R-09) |
 | [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
-| [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
+| [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🟢 Åtgärdad |
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🟢 Åtgärdad |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
@@ -155,7 +155,7 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen |
+| Status | 🟢 Åtgärdad 2026-12-03 (issue #13) |
 | Hittad | 2026-11-30, av misstag: API:et startades i *Production*, där user-secrets inte läses in |
 | Allvarlighet | Låg lokalt, Medel vid driftsättning |
 | Felanalys | **Kod** (felet utlöstes av **miljön**) |
@@ -163,6 +163,24 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 **Observation:** Appen startade utan problem och `GET /` svarade, men inloggning gav 500. Loggen: `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase` i `UserRepository`-konstruktorn.
 **Risk:** En felkonfigurerad driftsättning ser frisk ut tills någon anropar en endpoint som använder databasen. En enkel hälsokontroll mot `/` i pipelinen skulle inte upptäcka felet.
 **Föreslagen rättning:** Kontrollera anslutningssträngen i `Program.cs` vid start (fail fast), och/eller en hälsoendpoint som verifierar databasanslutningen och används vid verifiering av deployment.
+
+**Rättning:** `Program.cs` kontrollerar anslutningssträngen direkt efter `CreateBuilder` och stoppar appen om den saknas eller är tom (fail fast):
+
+```csharp
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuctionDatabase")))
+    throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
+```
+
+**Regressionstest:** `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (API-test). Startar appen med tom anslutningssträng och kontrollerar att starten misslyckas och att felet nämner `ConnectionStrings:AuctionDatabase`.
+
+**Verifiering:**
+- TDD: testet var rött före rättningen ("No exception was thrown") och grönt efter. Rött test och rättning ligger i separata commits.
+- Feländring: med felmeddelandet ändrat till "Missing database." blev testet rött ("Sub-string not found"); återställt gav grönt. Testet kontrollerar alltså även *varför* appen stoppar.
+- Omtest TC-21: API:et startat i *Production* utan anslutningssträng avbryts direkt med `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase.` och lyssnar aldrig på någon port.
+
+**Följdändring i testerna:** AV-01-testet i samma klass hade nyckeln felstavad (`"ConnectionStrings: AuctionDatabase"`, med mellanslag). Lokalt märktes det inte, eftersom user-secrets fyllde i den riktiga nyckeln. I CI finns inga user-secrets, så efter rättningen hade AV-01-testet blivit rött där. Klassen körs nu i miljön `Testing` (inga user-secrets, som i CI) och nyckeln är rättad.
+
+**Kvar:** Fail fast fångar bara att strängen *saknas*, inte att den är fel (fel lösenord, databasen nere). Det kräver en hälsoendpoint som testar databasanslutningen vid verifiering efter driftsättning, se [PIPELINE.md](PIPELINE.md).
 
 ---
 
@@ -232,16 +250,19 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Regel beslutad 2026-12-03: bud > 0 och första bud minst 0,50 kr (R-04, ersätter 1 kr-beslutet från 2026-12-01). Issue #15 |
+| Status | 🟢 Åtgärdad 2026-12-03 (R-04). Issue #15 |
 | Hittad | 2026-11-30, kodgranskning av `BidRules` under arbetet med AV-02; bekräftad manuellt (TC-24, TC-25) |
 | Allvarlighet | Hög: ett negativt bud sparas och kan påverka pris och vinnare |
 | Felanalys | **Krav saknas**: ingen undre gräns i `BidRules` |
 
 **Reproducera:** Inloggad, `POST /api/auctions/{id}/bids` med `{"amount":0}` eller `{"amount":-50}`.
-**Faktiskt:** 201, budet sparas.
-**Beslut som behövs:** Förslag: ett bud måste vara större än 0. (Blir sannolikt en del av regeln för första bud/startpris, AV-05.)
+**Faktiskt (före rättning):** 201, budet sparas.
 **Beslut (2026-12-03):** Startpris 0; bud på 0 eller negativt nekas; första budet minst 0,50 (= startpris + minsta höjning, se AV-05).
-**Föreslagen rättning:** Testet `Validate_AmountZeroOrNegative_ReturnsError` med `0`, `-0.01` och `-50`, plus gränsvärdena `0.49` (nekas) och `0.50` (godkänns) (rött), sedan undre gräns i `BidRules` (grönt). Se [TODO.md](TODO.md).
+
+**Rättning:** `Rules/BidRules.cs`, ny konstant `MinAmount = 0.50m` och kontrollen `amount < MinAmount`- felmeddelande (400). Meddelandet formateras med `InvariantCulture`, som efter AV-10.
+**Regressionstest:** `BidRulesTest.Validate_AmountBelowMinimum_ReturnsError`med `0.49` (precis under gränsen), `0`och `-1`. `Validate_AmountWithinLimits_ReturnsNull` testar nu `0.50` i stället för `0.01`, som inte längre är giltigt. 
+**Verifiering:** Rött före rättning (3 av 8 misslyckades: `Assert.NotNull() Failure: Value is Null`), grönt efter (8 av 8). Testet och rättningen ligger i separata commits.
+**Kvar:** Regeln att varje bud måste vara minst 0,50 kr över nuvarande högsta bud (R-06) Rättas i [AV-05](#av-05).
 
 ---
 

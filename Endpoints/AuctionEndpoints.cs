@@ -14,7 +14,7 @@ public static class AuctionEndpoints
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
             var history = await bids.GetByAuction(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
+            bool ended = DateTimeOffset.UtcNow > auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
