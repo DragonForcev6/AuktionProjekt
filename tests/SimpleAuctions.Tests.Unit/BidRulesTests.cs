@@ -1,6 +1,5 @@
 ﻿using SimpleAuctions.Rules;
 using System.Globalization;
-using System.Runtime.Intrinsics.Arm;
 
 namespace SimpleAuctions.Tests.Unit;
 
@@ -8,8 +7,8 @@ public class BidRulesTests
 {
     // Gränsvärden kring Decimal(12,2): max 9 999 999 999,99
     [Theory]
-    [InlineData("9999999999.99")] // pricis på gränsen giltigt
-    [InlineData("0.01")] // minsta giltiga belopp
+    [InlineData("9999999999.99")] // precis på gränsen giltigt
+    [InlineData("0.50")] // minsta giltiga första bud (R-04)
     public void Validate_AmountWithinLimits_ReturnsNull(string amount)
     {
         Assert.Null(BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture)));
@@ -19,6 +18,15 @@ public class BidRulesTests
     [InlineData("10000000000.00")]  // precis över gränsen
     [InlineData("99999999999999")]  // värdet från TC-16
     public void Validate_AmountAboveMax_ReturnsError(string amount)
+    {
+        Assert.NotNull(BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture)));
+    }
+
+    [Theory] // AV-09, R-04: första budet måste vara minst 0,50 kr
+    [InlineData("0.49")] // precis under gränsen
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void Validate_AmountBelowMinimum_ReturnsError(string amount)
     {
         Assert.NotNull(BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture)));
     }
