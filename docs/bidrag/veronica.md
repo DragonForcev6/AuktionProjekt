@@ -124,11 +124,35 @@ Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av
 
 **Strul på vägen:** När jag skulle lägga till regeln fick jag meddelandet "This ruleset does not target any resources". Jag hade råkat börja skapa ett nytt, tomt ruleset i stället för att ändra det befintliga "Skydda main". En commit hängde sig också: VS Code väntade på ett meddelande i fliken `COMMIT_EDITMSG`, och den committen hade fått med filer som inte skulle med (`api.http`). Jag avbröt den genom att stänga fliken utan meddelande. Lärdom: välj filerna och skriv meddelandet innan jag klickar *Commit*.
 
-**Regeln kom för tidigt.** Sandra godkände min PR #21 och alla kontroller var gröna, men den gick ändå inte att slå ihop. CodeQL-regeln väntade på ett resultat som aldrig kom, eftersom `codeql.yml` bara fanns i min CodeQL-gren och inte i `main`. Jag stängde av regeln tillfälligt, slog ihop #21, och regeln slås på igen när #28 är ihopslagen. Lärdom: en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
+**Regeln kom för tidigt.** Sandra godkände min PR #21 och alla kontroller var gröna, men den gick ändå inte att slå ihop. CodeQL-regeln väntade på ett resultat som aldrig kom, eftersom `codeql.yml` bara fanns i min CodeQL-gren och inte i `main`. Jag stängde av regeln tillfälligt, slog ihop #21 och slog på regeln igen direkt när #28 var ihopslagen. Lärdom: en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
 
 **Avsiktlig feländring.** För att visa att pipelinen faktiskt stoppar fel ändrade jag `BidRules.MinAmount` från 0,50 till 0,40 i en demo-PR (#29). `build-and-test` blev röd: testet för `0.49` fångade felet, och Postman-jobbet hoppades över eftersom det bara körs när bygget är grönt. Jag tog skärmdumpar och stängde PR:en utan merge.
 
+![Den röda pipelinen i demo-PR #29](Images/veronica/12-rod-pipeline-pr29.png)
+
+![Testet för 0,49 som fångade felet](Images/veronica/13-rott-test-i-ci.png)
+
 **Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
+
+## Skärmdumpar
+
+Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica](Images/veronica/).
+
+| Bild | Vad den visar |
+| --- | --- |
+| [Grön pipeline, PR #28](Images/veronica/01-ci-gron-pr28.png) | Bygge, tester, Postman och CodeQL körs vid varje PR |
+| [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
+| [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
+| [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
+| [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, godkännande, grön pipeline och CodeQL krävs |
+| [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte, någon annan måste godkänna |
+| [Min granskning av PR #26](Images/veronica/07-granskning-pr26.png) | Granskning hittade att GET för bud hade försvunnit, trots grön CI |
+| [Sandras granskning av PR #5](Images/veronica/07b-granskning-sandra-pr5.png) | Granskningen går åt båda hållen |
+| [Issues](Images/veronica/08-issues-avvikelser.png) | Avvikelserna som issues med etiketter och ansvarig |
+| [TDD, AV-07](Images/veronica/09-tdd-commits-av07.png) och [AV-09](Images/veronica/09b-tdd-commits-av09.png) | Testet committades före rättningen |
+| [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
+| [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
+| [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel |
 
 ## Hur jag har använt AI
 
