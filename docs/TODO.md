@@ -6,10 +6,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 ## Beslutat, ska implementeras (TDD)
 
-- [ ] **AV-09 och AV-05, minsta bud och minsta höjning (beslut 2026-12-03, ersätter 1 kr-regeln):** Startpris 0 kr. Varje bud måste vara minst 0,50 kr högre än nuvarande högsta bud; första budet räknas från 0, alltså minst 0,50. Ören tillåtna (högst två decimaler). R-04, R-06.
-  - Gränsvärden utan tidigare bud: `0.49`, `0`, `-1` → nekas; `0.50` → godkänns.
+- [ ] **AV-05, minsta höjning (beslut 2026-12-03, R-06):** Varje bud måste vara minst 0,50 kr högre än nuvarande högsta bud. (Undre gränsen 0,50 för första budet är klar, se AV-09 under Klart.)
   - Gränsvärden med högsta bud 100: `100.00` (lika), `100.49` → nekas; `100.50` → godkänns.
-  - Kommentaren "minsta giltiga belopp" vid `0.01` i `BidRulesTests` ska ändras (0,01 är inte längre giltigt).
   - Skriv testerna i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` först (rött), sedan regeln i `BidRules` (grönt). Regeln behöver veta nuvarande högsta bud, t.ex. `Validate(amount, highestBid)`.
   - Postman: anrop 12 (100) och 15 (`currentPrice` 100) fungerar fortfarande; lägg gärna till ett bud på 100,49 → 400.
 - [ ] **AV-04, säljaren får inte buda på egen auktion (beslut 2026-12-01):** Svaret ska vara **403 Forbidden** (anropet är giltigt men användaren saknar rätt). Enhetstest med testdubbel för auktionens säljare + API-test.
@@ -46,7 +44,6 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på `BidRules.MaxAmount` i MySQL (Testcontainers). Grönt; feländring till `DECIMAL(11,2)` gav rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (`ubuntu-latest` har Docker). Grönt på PR #5 (2026-12-02).
-- [ ] **Ta bort oanvänd `using System.Runtime.Intrinsics.Arm;`** i `BidRulesTests.cs` (från granskning av PR #7). Görs ihop med AV-09.
 - [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
 - [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
 
@@ -56,3 +53,4 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [x] **AV-02, maxbelopp:** Enhetstester i `BidRulesTests` och rättning i `BidRules` (2026-11-30).
 - [x] **CI-pipeline version 1:** Bygg, enhetstester, API-tester och testresultat som artefakt. Första körningen grön (2026-11-30).
 - [x] **AV-10, felmeddelandet berodde på språkinställningen:** Enhetstest med `sv-SE` (rött), rättning med `InvariantCulture` (grönt) (2026-12-02).
+- [x] **AV-09, bud under 0,50 kr nekas (R-04):** Enhetstester med `0.49`, `0` och `-1` (rött), rättning med `BidRules.MinAmount` (grönt). Oanvänd `using` i `BidRulesTests.cs` borttagen (2026-12-03).

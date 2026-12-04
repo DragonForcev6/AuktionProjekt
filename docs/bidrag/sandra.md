@@ -24,6 +24,21 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 - Rättning i `BidRules` med `MaxAmount.ToString(CultureInfo.InvariantCulture)`, sedan grönt (5 av 5).
 - Uppdaterade BUGS.md och TODO.md.
 
+## 2026-12-03: Granskningar
+
+**PR #19 (Postman i CI och nya regelbeslut)**
+- Under granskning hade regeln för minsta bud ändrats från 1,00 kr till 0,50 kr. Mitt påbörjade test byggde på den gamla regeln och fick ändras innan det kördes.
+
+## 2026-12-03 och 2026-12-04: AV-09 med TDD
+
+- Skrev testet `Validate_AmountBelowMinimum_ReturnsError` med gränsvärdena `0.49`, `0` och `-1`, och ändrade `0.01` till `0.50` i testet för giltiga belopp.
+- Rött först (3 av 8 misslyckades), committat separat. Sedan `BidRules.MinAmount = 0.50m` och kontrollen `amount < MinAmount`, grönt (8 av 8).
+- Tog bort den oanvända `using System.Runtime.Intrinsics.Arm;` från min tidigare PR (noterad vid granskning av PR #7).
+- Hämtade in `main` till min gren innan dokumentationen uppdaterades, för att undvika konflikter med PR #19, som ändrade samma filer.
+
+**Lärdom:** 
+- Kontrollera att kraven är aktuella innan testet skrivs. Ett test som bygger på en gammal regel blir rött eller grönt av fel anledning.
+
 ## AI-stöd och kontroll
 
 - AI användes för att förstå uppgiften, som stöd vid kodgranskning och för förslag på test och rättning för AV-10.
