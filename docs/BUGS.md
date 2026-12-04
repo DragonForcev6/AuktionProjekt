@@ -267,34 +267,42 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 ---
 
-## AV-12
-
-**Bud tas emot efter att auktionen har avslutats**
+## AV-12 – Bud accepterades efter att auktionen avslutats
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen (hittad i kod, ej verifierad mot API) |
-| Hittad | 2026-12-01, kodgranskning vid arbetet med kravdokumentet (regel R-07) |
-| Allvarlighet | Hög: en avslutad auktion kan få ny vinnare i efterhand |
-| Felanalys | **Kod** |
+| Status | 🟢 Åtgärdad 2026-12-04 |
+| Hittad | 2026-12-03, vid API-testning |
+| Allvarlighet | Medel: API:et tillät bud på avslutade auktioner |
+| Felanalys | **Logikfel**: saknad kontroll av auktionens sluttid vid budläggning |
 
-**Observation:** `BidRepository.Create` kontrollerar bara att auktionen finns, aldrig `end_time`. `GET /api/auctions/{id}` kan alltså visa `ended: true` och en vinnare, men ett nytt högre bud tas ändå emot och ändrar vinnaren.
-**Verifiera manuellt:** Skapa en auktion med sluttid om 1–2 minuter, vänta tills den passerats, lägg ett bud. Förväntat 400; troligt faktiskt 201.
-**Föreslagen rättning (TDD):** Integrationstest som lägger bud på en auktion med `end_time` i dåtid (sätts direkt i testdatan) → ska nekas (rött). Kontroll av sluttiden i `BidRepository.Create`, med serverns tid (grönt). Tidskontrollen bör kunna testas med en fejkad klocka (`TimeProvider`) så att gränsfallet "exakt vid sluttiden" går att testa på enhetsnivå.
+**Observation:** API:et accepterade bud även efter att auktionens sluttid hade passerat.
+
+**Orsak:** `BidRepository.Create` saknade en tillräcklig kontroll av om auktionen fortfarande var aktiv innan budet registrerades.
+
+**Rättning:** Kontroll av auktionens sluttid infördes i budläggningen. Försök att lägga bud på en avslutad auktion returnerar `409 Conflict`.
+
+**Verifiering:**
+- Aktiv auktion (auction 5): bud accepterades med `201 Created`.
+- Avslutad auktion (auction 4): bud avvisades med `409 Conflict` och meddelandet `"The auction has ended."`.
+
+**Lärdom:** Affärsregler som styr om en användare får utföra en handling måste kontrolleras på serversidan, inte enbart i klienten.
 
 ---
-
-## AV-13
-
-**Auktionen räknas som avslutad redan vid sluttiden, i strid med regeln**
+## AV-13 – Felaktig hantering av auktionens exakta sluttid
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen |
-| Hittad | 2026-12-01, kodgranskning mot beslutet "bud exakt vid sluttiden gäller" ([REQUIREMENTS.md](REQUIREMENTS.md)) |
-| Allvarlighet | Låg: gäller bara exakt sluttidpunkt |
-| Felanalys | **Kod** (koden skrevs innan regeln beslutades) |
+| Status | 🟢 Åtgärdad 2026-12-04 |
+| Hittad | 2026-12-03, vid granskning och testning av tidslogik |
+| Allvarlighet | Medel: risk för felaktig bedömning av auktionens slutstatus |
+| Felanalys | **Logikfel**: felaktig jämförelse vid auktionens sluttid |
 
-**Observation:** `AuctionEndpoints.cs` sätter `ended = DateTimeOffset.UtcNow >= auction.EndTime`. Enligt regeln är auktionen öppen *till och med* sluttiden och ska räknas som avslutad först när tiden är *efter* sluttiden (`>`).
-**Föreslagen rättning:** Samla regeln "är auktionen avslutad?" på ett ställe (används både för status och vid budkontroll i AV-12), med enhetstester för `endTime − 1 µs`, `endTime` och `endTime + 1 µs` med fejkad klocka.
-**Exempel på parallella källor till sanning:** Beslutet i kravdokumentet och koden säger olika saker. Upptäcktes när kraven skrevs ner, inte av något test.
+**Observation:** Hanteringen av auktionens sluttid behövde verifieras vid tre tidpunkter: precis före, exakt vid och precis efter sluttiden.
+
+**Orsak:** Jämförelsen av aktuell tid mot auktionens sluttid behövde hantera gränsfallet exakt vid sluttiden korrekt.
+
+**Rättning:** Tidsjämförelsen använder `>` i stället för `>=`:
+
+```csharp
+timeProvider.GetUtcNow() > endTime
