@@ -34,9 +34,10 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 ## Kan göras utan gruppbeslut
 
-- [ ] **Avsiktlig feländring i CI:** Ändra t.ex. `BidRules.MaxAmount`, visa att pipelinen blir röd, ändra tillbaka. Spara skärmdump.
-- [ ] **Kräv grön pipeline för merge:** Lägg till *Require status checks to pass* (`build-and-test`) i rulesetet för `main`.
-- [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
+- [x] **Avsiktlig feländring i CI:** `BidRules.MinAmount` ändrad till 0,40 i demo-PR #29. `build-and-test` blev röd (testet för `0.49` fångade felet) och Postman-jobbet hoppades över. Stängd utan merge, skärmdumpar sparade (2026-12-04).
+- [x] **Kräv grön pipeline för merge:** *Require status checks to pass* med `build-and-test` och `API-test med Postman (Newman)` i rulesetet för `main` (2026-12-03).
+- [x] **Dependency gate:** Steg i `build-and-test` som stoppar vid sårbara NuGet-paket (High/Critical). Verifierad med ett tillfälligt sårbart paket (2026-12-03).
+- [ ] **Nästa steg i pipelinen:** Statisk analys och driftsättning, se [PIPELINE.md](PIPELINE.md).
 - [x] **Postman-samling:** `postman/` med 16 anrop och 24 kontroller (registrering, inloggning, auktion, bud). Körs i CI med Newman, jobbet `api-postman` (2026-12-02).
 - [ ] **Postman vid driftsättning:** Kör samma samling mot molnadressen som verifiering (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är rättad:** Lägg till ett anrop där säljaren budar på egen auktion → 403.
