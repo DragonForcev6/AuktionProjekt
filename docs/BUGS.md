@@ -213,6 +213,8 @@ De gamla kontrollerna i endpointsen (`if (... is null) return Results.Unauthoriz
 - **Testat igen för hand:** TC-13 och TC-14 utan inloggning ger 401. `GET /api/auctions` och `GET /api/auctions/1/bids` ger fortfarande 200 utan inloggning.
 - Anrop som inloggad (skapa auktion, lägga bud) kontrolleras av Postman-samlingen i CI.
 
+![Commit-historiken för AV-07: testet (rött) committades före rättningen](bidrag/Images/veronica/09-tdd-commits-av07.png)
+
 **Lucka:** När vi gjorde feländringen råkade GET-endpointen för bud också få markeringen. Inget automatiskt test märkte det, vi såg det bara i diffen. Det saknas alltså ett test som visar att man *kan* läsa utan att vara inloggad. Det passar bäst i Postman-samlingen, eftersom det behöver en databas.
 
 ---
@@ -259,7 +261,15 @@ De nästlade `bin`-mapparna fick tas bort för hand (sökvägarna var för lång
 
 **Så rättade vi det:** `Rules/BidRules.cs` har fått konstanten `MinAmount = 0.50m` och kontrollen `amount < MinAmount`, som ger ett felmeddelande (400). Meddelandet formateras med `InvariantCulture`, precis som efter AV-10.
 **Regressionstest:** `BidRulesTests.Validate_AmountBelowMinimum_ReturnsError` med `0.49` (precis under gränsen), `0` och `-1`. `Validate_AmountWithinLimits_ReturnsNull` testar nu `0.50` i stället för `0.01`, som inte längre är giltigt.
-**Så vet vi att det fungerar:** Rött före rättningen (3 av 8: `Assert.NotNull() Failure: Value is null`), grönt efter (8 av 8). Testet och rättningen ligger i olika commits. Vid feländringen i demo-PR #29 (`MinAmount` 0,40) blev testet för `0.49` rött i CI.
+**Så vet vi att det fungerar:** Rött före rättningen (3 av 8: `Assert.NotNull() Failure: Value is null`), grönt efter (8 av 8). Testet och rättningen ligger i olika commits.
+
+![Commit-historiken för AV-09: testet (rött) committades före rättningen](bidrag/Images/veronica/09b-tdd-commits-av09.png)
+
+**Feländring (2026-12-04):** För att visa att testet verkligen vaktar gränsen ändrades `MinAmount` med flit till 0,40 i demo-PR #29. Då godkändes plötsligt 0,49, och testet för `0.49` blev rött, först lokalt och sedan i CI. Pipelinen stoppade, och PR:en stängdes utan merge.
+
+![Testet för 0.49 blev rött lokalt](bidrag/Images/veronica/11-felandring-lokalt-rott.png)
+
+![Samma test rött i CI](bidrag/Images/veronica/13-rott-test-i-ci.png)
 **Kvar:** Regeln att varje bud måste vara minst 0,50 kr högre än det högsta (R-06) rättas i [AV-05](#av-05).
 
 ---

@@ -28,6 +28,10 @@ Pushar du bara till din egen gren händer ingenting. Öppna en pull request så 
 | Integrationstester | `tests/SimpleAuctions.Tests.Integration`, startar MySQL i Docker med Testcontainers | Ja |
 | Spara testresultat | Laddar upp `.trx`-filerna som artefakten `testresultat`, även när något test har misslyckats (`if: always()`), eftersom det är då man behöver dem mest | – |
 
+![Alla kontroller gröna på en pull request](bidrag/Images/veronica/01-ci-gron-pr28.png)
+
+![Testresultaten sparas som artefakter som kan laddas ner](bidrag/Images/veronica/02-artefakter-testresultat.png)
+
 ### Dependency gate
 
 Vårt API använder färdiga paket som andra har skrivit, till exempel `MySqlConnector`, och de paketen använder i sin tur andra paket. Hittar någon en säkerhetsbrist i något av dem har vårt API samma brist, även om vår egen kod är felfri.
@@ -58,6 +62,8 @@ Det här jobbet körs bara om jobb 1 blev grönt. Det testar API:et på samma s�
 | Kör Postman-samlingen | Newman kör `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller) | Ja |
 | Spara Postman-resultat | `newman.xml` och API:ets logg sparas som artefakten `postman-resultat` | – |
 
+![Newman: 16 anrop och 24 kontroller, 0 fel](bidrag/Images/veronica/03-newman-postman-ci.png)
+
 **Varför körs API:et i Development här?** I Production kräver sessionskakan HTTPS. I CI körs API:et med vanlig http, så inloggningen skulle annars inte följa med mellan anropen.
 
 **Lösenorden i `ci.yml`** (`ci-root-only` och `ci-test-only`) gäller bara den tillfälliga databasen i jobbet. De är inga riktiga hemligheter.
@@ -86,6 +92,8 @@ Själva CodeQL-jobbet blir grönt även när det hittar något. Det är regeln i
 
 **Första körningen (PR #28):** Grön på 1 min 24 s, med 0 fynd av 63 regler. I loggen syns att bygget kördes inne i analysen, så koden lästes faktiskt in. Troligen hittades inget eftersom alla SQL-frågor i `Repositories/` skickar värdena som parametrar.
 
+![CodeQL: inga fynd](bidrag/Images/veronica/04-codeql-inga-fynd.png)
+
 **Det CodeQL inte ser:** 0 fynd betyder bara att inga *kända mönster* hittades. Den ser inte lösenord i filer som aldrig har committats, fel i konfigurationen (som AV-06) eller att sessionskakan inte kräver HTTPS i Development. Därför behövs granskning och tester också.
 
 **Regeln kom för tidigt (2026-12-04):** Vi slog på regeln innan `codeql.yml` fanns i `main`. Då väntade alla andra pull requests på ett CodeQL-resultat som aldrig kom, och PR #21 gick inte att slå ihop trots godkännande och grön CI. Vi stängde av regeln tillfälligt och slog på den igen när PR #28 var ihopslagen. **Lärdom:** en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
@@ -106,6 +114,18 @@ Rulesetet **Skydda main** kräver allt det här innan en pull request kan slås 
 
 *Require branches to be up to date* är avstängt. Annars skulle varje pull request behöva uppdateras mot `main` varje gång någon annan slog ihop något.
 
+![Rulesetet gäller main](bidrag/Images/veronica/05a-ruleset-mal.png)
+
+![Reglerna i rulesetet](bidrag/Images/veronica/05b-ruleset-regler.png)
+
+Så här ser det ut när en pull request har gröna tester men ingen har godkänt den än. Knappen för att slå ihop är grå:
+
+![Merge blockerad i väntan på granskning](bidrag/Images/veronica/06-merge-blockerad.png)
+
+Och när någon pushar nya ändringar efter ett godkännande tas godkännandet bort automatiskt:
+
+![Godkännandet avfärdades när koden ändrades](bidrag/Images/veronica/10-godkannande-avfardat-pr2.png)
+
 ## Säkerhet
 
 Alla jobb har bara läsrätt till repot (`permissions: contents: read`). Det enda undantaget är att CodeQL-jobbet får spara sina fynd. Ett jobb ska aldrig ha mer behörighet än det behöver.
@@ -125,6 +145,12 @@ I pull requesten: klicka **Details** vid den kontroll du vill titta på. Testres
 | 2026-12-03 | Dependency gate, PR #23 | ✅ Grön, och röd som väntat med ett sårbart paket |
 | 2026-12-04 | CodeQL, PR #28 | ✅ Grön: 0 fynd av 63 regler |
 | 2026-12-04 | Avsiktlig feländring (`MinAmount` 0,40), demo-PR #29 | ❌ Röd som väntat: testet för `0.49` fångade felet, och Postman-jobbet hoppades över. Stängd utan merge. |
+
+**Den avsiktliga feländringen**, för att visa att pipelinen verkligen stoppar fel:
+
+![Röd pipeline i demo-PR #29](bidrag/Images/veronica/12-rod-pipeline-pr29.png)
+
+![Testet som fångade felet](bidrag/Images/veronica/13-rott-test-i-ci.png)
 
 ## Kvar att göra
 
