@@ -4,7 +4,16 @@ using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+
+
+// AV-06: stoppa direkt om anslutningssträngen saknas (fail fast),
+// i stället för att starta och ge 500 vid första anropet mot databasen.
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuctionDatabase")))
+    throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
+
+
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<AuctionRepository>();
 builder.Services.AddScoped<BidRepository>();
