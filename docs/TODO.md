@@ -45,7 +45,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på `BidRules.MaxAmount` i MySQL (Testcontainers). Grönt; feländring till `DECIMAL(11,2)` gav rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (`ubuntu-latest` har Docker). Grönt på PR #5 (2026-12-02).
-- [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
+- [x] **AV-07:** Inloggning kontrolleras före bodyn (401 före 400). API-test, middleware i `Program.cs`, omtest (2026-12-03, issue #14).
+- [ ] **Postman: läsning utan inloggning.** Lägg till anrop som visar att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning (lucka från AV-07).
 
 ## Klart
 

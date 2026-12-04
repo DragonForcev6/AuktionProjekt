@@ -33,6 +33,6 @@ public static class AuctionEndpoints
                 return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
             var auction = await repository.Create(data.Name.Trim(), data.EndTime, sellerId.Value);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
-        });
+        }).WithMetadata(new RequiresLogin());
     }
 }

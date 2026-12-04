@@ -94,6 +94,18 @@ AV-06 (issue #13) hittade jag av en slump när jag startade API:et i fel miljö.
 
 **Lärdom:** ett test som är grönt hos mig kan bero på min lokala konfiguration. Testerna bör köras i samma miljö som i CI.
 
+## 2026-12-03: AV-07, 401 före 400
+
+Om man inte var inloggad och skickade en trasig body fick man 400 i stället för 401. Det beror på att .NET läser bodyn innan koden i endpointen körs, så inloggningskollen hanns aldrig med.
+
+Jag skrev testet `LoginOrderTests` med tre fall: ett datum som "imorgon", trasig JSON och ett bud som inte är ett tal. Alla tre blev röda (`Expected: Unauthorized, Actual: BadRequest`), och jag committade testet för sig.
+
+Rättningen blev ett middleware i `Program.cs` som kollar inloggningen innan bodyn läses, plus en markering (`RequiresLogin`) på de två POST-endpoints som kräver inloggning. Efter det var alla fyra API-tester gröna. När markeringen togs bort från bud-endpointen blev budfallet rött igen, så testet fångar det.
+
+Två saker jag lärde mig:
+- VS Code gjorde om `Encoding.UTF8` till `Encoding, Utf8` och lade till en `using` jag inte hade skrivit. Felet låg i mitt test, inte i koden. Nu kollar jag förslagslistan och raderna överst i filen.
+- När feländringen skulle återställas hamnade markeringen av misstag även på GET-endpointen för bud. Inget test märkte det; det syntes bara i diffen. Det saknas alltså ett test som visar att man *kan* läsa utan att vara inloggad. Det står nu i TODO.
+
 ## 2026-12-03: Grön pipeline krävs och dependency gate
 
 - Jag ändrade reglerna för `main` så att båda CI-jobben måste vara gröna innan en PR kan slås ihop (*Require status checks to pass*). Nu räcker det inte med ett godkännande om testerna är röda.
