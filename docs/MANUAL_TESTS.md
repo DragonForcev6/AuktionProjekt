@@ -67,8 +67,8 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` | 400 | 400 | ✅ |
 | TC-22 | Inloggad, auktion finns | Bud `{"amount":10000000000.00}` (max + 0,01) | 400 | 400 | ✅ |
 | TC-23 | Inloggad, auktion finns | Bud `{"amount":9999999999.99}` (exakt max) | 201, sparas i databasen | 201 | ✅ |
-| TC-24 | Inloggad, auktion finns | Bud `{"amount":0}` | 400 (R-04, beslut 2026-12-03) | 201, sparat | ❌ AV-09 |
-| TC-25 | Inloggad, auktion finns | Bud `{"amount":-50}` | 400 (R-04, beslut 2026-12-03) | 201, sparat | ❌ AV-09 |
+| TC-24 | Inloggad, auktion finns | Bud `{"amount":0}` | 400 (R-04, beslut 2026-12-03) | 201, sparat | 🔁 AV-09 |
+| TC-25 | Inloggad, auktion finns | Bud `{"amount":-50}` | 400 (R-04, beslut 2026-12-03) | 201, sparat | 🔁 AV-09 |
 
 **Kommentar:** TC-23 visar att gränsen i `BidRules` och kolumnen `DECIMAL(12,2)` stämmer överens just nu. Bör automatiseras som integrationstest, eftersom gränsen finns på två ställen.
 
@@ -102,8 +102,9 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-01–TC-09, TC-20 | API-test (Postman/Newman) | Statuskoder, session, inloggning/utloggning | ✅ `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller), körs i CI-jobbet `api-postman` (2026-12-02) |
 | TC-15, TC-16 via API | API-test (Postman/Newman) | Tre decimaler och över maxbelopp ger 400 genom hela kedjan | ✅ Anrop 13 och 14 i Postman-samlingen |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | ✅ `BidRulesTests` (4 fall) |
-| TC-15, TC-18, TC-19, TC-24, TC-25 | Enhetstest (`BidRules`) | Regellogik; alla regler beslutade (TC-18: 2026-12-01, TC-19/24/25: 2026-12-03). TC-18 (403) kräver även API-test | Ej påbörjat |
 | TC-26 | Integrationstest | Bud efter sluttiden; tiden går inte att styra i API-test, men en avslutad auktion kan läggas direkt i testdatan | ✅ `BidRepositoryTests.Create_BidAfterEndTime_IsRejected`. Feländring gav rött (2026-12-03) |
+| TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gräns för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
+| TC-15, TC-18, TC-19, | Enhetstest (`BidRules`) | Regellogik; alla regler beslutade (TC-19: 2026-12-03) | Ej påbörjat |
 | TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | ✅ `BidRepositoryTests` (Testcontainers, MySQL 8.4). Feländring till `DECIMAL(11,2)` gav rött test (2026-12-01) |
 | TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | Ej påbörjat |
 

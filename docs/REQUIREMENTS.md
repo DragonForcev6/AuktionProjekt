@@ -17,7 +17,7 @@ Varor och användare i testdata är påhittade (mockdata). **Produktkategori: k�
 | R-01 | Endast inloggade användare får lägga bud. | ✅ | TC-05 (manuell) |
 | R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRules` |
 | R-03 | Belopp får vara högst **9 999 999 999,99** (ryms i `DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
-| R-04 | Startpriset är **0 kr**. Ett bud på 0 eller negativt belopp nekas. Första budet räknas som en höjning från startpriset och måste därför vara minst **0,50 kr** (ersätter 1 kr-regeln från 2026-12-01). | 🔨 | AV-09; TC-24, TC-25 |
+| R-04 | Startpriset är **0 kr**. Ett bud på 0 eller negativt belopp nekas. Första budet räknas som en höjning från startpriset och måste därför vara minst **0,50 kr** (ersätter 1 kr-regeln från 2026-12-01). | ✅ | `BidRulesTests`; AV-09; TC-24, TC-25 |
 | R-05 | Säljaren får **inte** buda på sin egen auktion. Svar: **403 Forbidden**. | 🔨 | AV-04; TC-18 |
 | R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande högsta bud**. Högsta bud 100 → nästa bud minst 100,50; 100,49 och lika bud (100) nekas. | 🔨 | AV-05; TC-19 |
 | R-07 | Bud tas emot till och med sluttiden; bud efter sluttiden nekas. | 🔨 | AV-12, AV-13 |

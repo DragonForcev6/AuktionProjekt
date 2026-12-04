@@ -215,16 +215,19 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Regel beslutad 2026-12-03: bud > 0 och första bud minst 0,50 kr (R-04, ersätter 1 kr-beslutet från 2026-12-01). Issue #15 |
+| Status | 🟢 Åtgärdad 2026-12-03 (R-04). Issue #15 |
 | Hittad | 2026-11-30, kodgranskning av `BidRules` under arbetet med AV-02; bekräftad manuellt (TC-24, TC-25) |
 | Allvarlighet | Hög: ett negativt bud sparas och kan påverka pris och vinnare |
 | Felanalys | **Krav saknas**: ingen undre gräns i `BidRules` |
 
 **Reproducera:** Inloggad, `POST /api/auctions/{id}/bids` med `{"amount":0}` eller `{"amount":-50}`.
-**Faktiskt:** 201, budet sparas.
-**Beslut som behövs:** Förslag: ett bud måste vara större än 0. (Blir sannolikt en del av regeln för första bud/startpris, AV-05.)
+**Faktiskt (före rättning):** 201, budet sparas.
 **Beslut (2026-12-03):** Startpris 0; bud på 0 eller negativt nekas; första budet minst 0,50 (= startpris + minsta höjning, se AV-05).
-**Föreslagen rättning:** Enhetstester i `BidRulesTests` utan tidigare bud: `-1`, `0` och `0.49` nekas, `0.50` godkänns (rött), sedan undre gräns i `BidRules` (grönt). Samma gränsvärden som i [TODO.md](TODO.md).
+
+**Rättning:** `Rules/BidRules.cs`, ny konstant `MinAmount = 0.50m` och kontrollen `amount < MinAmount`- felmeddelande (400). Meddelandet formateras med `InvariantCulture`, som efter AV-10.
+**Regressionstest:** `BidRulesTest.Validate_AmountBelowMinimum_ReturnsError`med `0.49` (precis under gränsen), `0`och `-1`. `Validate_AmountWithinLimits_ReturnsNull` testar nu `0.50` i stället för `0.01`, som inte längre är giltigt. 
+**Verifiering:** Rött före rättning (3 av 8 misslyckades: `Assert.NotNull() Failure: Value is Null`), grönt efter (8 av 8). Testet och rättningen ligger i separata commits.
+**Kvar:** Regeln att varje bud måste vara minst 0,50 kr över nuvarande högsta bud (R-06) Rättas i [AV-05](#av-05).
 
 ---
 
