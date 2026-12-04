@@ -1,0 +1,41 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # varje måndag kl. 06 (UTC), hittar nya sårbarhetstyper även när ingen pushar
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Kodanalys (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # behövs för att lägga fynden under fliken Security
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Starta CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: manual
+          queries: security-extended
+
+      - name: Bygg API
+        run: dotnet build SimpleAuctions.csproj --configuration Release
+
+      - name: Analysera
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"

@@ -125,6 +125,8 @@ GitHub Actions (`.github/workflows/ci.yml`) körs vid varje pull request och pus
 
 Båda jobben måste vara gröna innan en pull request kan slås ihop med `main`.
 
+Statisk kodanalys med CodeQL (`.github/workflows/codeql.yml`) körs vid samma tillfällen och dessutom varje måndag. Fynden visas under *Security → Code scanning*; säkerhetsfynd av nivå High eller Critical stoppar merge.
+
 Se `docs/PIPELINE.md`. Öppna avvikelser finns som [GitHub-issues](https://github.com/DragonForcev6/AuktionProjekt/issues).
 
 ## Projektdokumentation

@@ -112,6 +112,24 @@ Två saker jag lärde mig:
 - På grenen `veronica-feature/dependency-gate` lade jag till ett steg i pipelinen som kollar om något NuGet-paket har en känd säkerhetsbrist. Brister med allvarlighet High eller Critical stoppar pipelinen. Moderate och Low syns i loggen men stoppar inte. Varför jag drog gränsen där står i [PIPELINE.md](../PIPELINE.md).
 - Jag provade steget åt båda hållen. Utan ändringar gick det igenom. När jag tillfälligt lade till ett gammalt paket med en känd brist (`System.Text.Json 8.0.4`) stoppade det. En kontroll som jag aldrig har sett bli röd vet jag inte om den fungerar.
 
+## 2026-12-04: Statisk kodanalys med CodeQL
+
+Statisk kodanalys är ett krav i uppgiften och saknades fortfarande, så jag tog den. Jag lade CodeQL i en egen workflow-fil (`codeql.yml`) i stället för i `ci.yml`, eftersom min PR med dependency gaten redan ändrar `ci.yml` och jag ville slippa en konflikt till.
+
+CodeQL körs vid varje PR och push till `main`, och dessutom varje måndag. Den veckovisa körningen finns för att CodeQL får nya regler, och då kan fel hittas i kod som ingen har rört. Jag gav bara det här jobbet rätt att spara fynd; resten av pipelinen kan fortfarande bara läsa.
+
+Första körningen (PR #28) gav 0 fynd. Innan jag litade på det kontrollerade jag i loggen att bygget faktiskt kördes inne i analysen, för ett grönt resultat kan också betyda att verktyget aldrig läste någon kod. Jag tror att nollan beror på att alla SQL-frågor använder parametrar. Men jag noterade också vad CodeQL *inte* ser: lösenordet i de lokala skriptkopiorna, AV-06 och sessionskakan utan HTTPS i Development hade den inte hittat. Verktyget ersätter alltså inte granskning.
+
+Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av sig självt. Därför lade jag till regeln *Require code scanning results* i rulesetet för `main`: säkerhetsfynd av nivå High eller Critical stoppar merge. Det blir vår uttalade regel, på samma sätt som för dependency gaten.
+
+**Strul på vägen:** När jag skulle lägga till regeln fick jag meddelandet "This ruleset does not target any resources". Jag hade råkat börja skapa ett nytt, tomt ruleset i stället för att ändra det befintliga "Skydda main". En commit hängde sig också: VS Code väntade på ett meddelande i fliken `COMMIT_EDITMSG`, och den committen hade fått med filer som inte skulle med (`api.http`). Jag avbröt den genom att stänga fliken utan meddelande. Lärdom: välj filerna och skriv meddelandet innan jag klickar *Commit*.
+
+**Regeln kom för tidigt.** Sandra godkände min PR #21 och alla kontroller var gröna, men den gick ändå inte att slå ihop. CodeQL-regeln väntade på ett resultat som aldrig kom, eftersom `codeql.yml` bara fanns i min CodeQL-gren och inte i `main`. Jag stängde av regeln tillfälligt, slog ihop #21, och regeln slås på igen när #28 är ihopslagen. Lärdom: en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
+
+**Avsiktlig feländring.** För att visa att pipelinen faktiskt stoppar fel ändrade jag `BidRules.MinAmount` från 0,50 till 0,40 i en demo-PR (#29). `build-and-test` blev röd: testet för `0.49` fångade felet, och Postman-jobbet hoppades över eftersom det bara körs när bygget är grönt. Jag tog skärmdumpar och stängde PR:en utan merge.
+
+**Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
+
 ## Hur jag har använt AI
 
 - Jag har använt AI (Claude Code) för förslag på hur testerna kan läggas upp, för felsökning och för dokumentationen. Testerna har jag skrivit själv.

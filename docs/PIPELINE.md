@@ -61,6 +61,33 @@ Jobbet `api-postman` körs efter `build-and-test` (`needs:`), alltså bara när 
 
 **Säkerhet:** Jobben har bara läsbehörighet till repot (`permissions: contents: read`), enligt principen om minsta möjliga behörighet.
 
+## Statisk kodanalys med CodeQL (2026-12-04)
+
+Egen workflow-fil, `.github/workflows/codeql.yml`, med jobbet *Kodanalys (CodeQL)*. CodeQL bygger API:et, gör en databas av koden och söker efter kända säkerhetsmönster, t.ex. SQL-injektion, osäker deserialisering och lösenord i koden.
+
+| Inställning | Värde | Varför |
+| --- | --- | --- |
+| När | PR och push mot `main`, plus varje måndag 06:00 UTC | Nya regler i CodeQL kan hitta fel i kod som inte har ändrats |
+| Regler | `security-extended` | Fler säkerhetsregler än standarduppsättningen |
+| Bygge | `build-mode: manual` med .NET 10 (`setup-dotnet`) | CodeQL läser koden medan den byggs; utan rätt .NET-version byggs inget (jfr AV-11) |
+| Behörighet | `security-events: write` bara för det här jobbet | Minsta möjliga behörighet; övriga jobb kan bara läsa |
+
+**Regel för vad som blockerar** (ruleset *Skydda main*, *Require code scanning results*):
+
+| Fynd | Följd |
+| --- | --- |
+| Säkerhetsfynd **High** eller **Critical** | Merge till `main` stoppas |
+| Fynd av typen **Error** | Merge till `main` stoppas |
+| Lägre nivåer (Medium, Low, Warning, Note) | Visas i PR:en och under *Security → Code scanning*, men stoppar inte |
+
+CodeQL-jobbet blir grönt även när det hittar något; det är regeln i rulesetet som stoppar merge.
+
+**Obs (2026-12-04):** Regeln är tillfälligt avstängd. Den infördes innan `codeql.yml` fanns i `main`, så PR:er utan CodeQL väntade på ett resultat som aldrig kom (PR #21 blockerades trots godkännande och grön CI). Den slås på igen när PR #28 är ihopslagen. Lärdom: en regel som kräver ett verktyg ska införas efter att verktyget finns i `main`.
+
+**Första körningen (PR #28):** grön på 1 min 24 s, 0 fynd med 63 regler. Bygget lyckades inne i analysen, alltså lästes koden faktiskt in. Troligen inga fynd eftersom alla SQL-frågor i `Repositories/` skickar värden som parametrar.
+
+**Begränsning:** 0 fynd betyder bara att inga *kända mönster* hittades. CodeQL ser inte t.ex. hemligheter i filer som aldrig committats, felaktig konfiguration (AV-06) eller att sessionskakan inte kräver HTTPS i *Development*. Därför behövs även granskning och tester.
+
 **Granska resultat:** I pull requesten → *Details* vid `CI / build-and-test`, eller fliken *Actions* → körningen → *Artifacts* → `testresultat`.
 
 ## Resultat
@@ -71,14 +98,16 @@ Jobbet `api-postman` körs efter `build-and-test` (`needs:`), alltså bara när 
 | 2026-12-01 | Rättning efter granskning: eget `setup-dotnet`-steg (`ecb2e01`) | ✅ Grön, .NET 10 installeras |
 | 2026-12-02 | Integrationstester (Testcontainers) i CI, PR #5 | ✅ Grön |
 | 2026-12-02 | Nytt jobb `api-postman`, PR #19 | ✅ Grön: 16 anrop, 24 kontroller, 0 fel (`build-and-test` 1 min, `api-postman` 1 min) |
+| 2026-12-04 | Statisk kodanalys med CodeQL, PR #28 | ✅ Grön: 0 fynd med 63 regler (1 min 24 s) |
+| 2026-12-04 | Avsiktlig feländring (`MinAmount` 0,40), demo-PR #29 | ❌ Röd som väntat: `Validate_AmountBelowMinimum_ReturnsError("0.49")`, Postman-jobbet hoppades över. Stängd utan merge |
 
 ## Planerat
 
-- [ ] Avsiktlig feländring som visar att pipelinen blir röd (t.ex. ändra `BidRules.MaxAmount`)
+- [x] Avsiktlig feländring som visar att pipelinen blir röd: `MinAmount` 0,40 i demo-PR #29, testet för `0.49` blev rött (2026-12-04)
 - [x] Kräva grön pipeline för merge till `main` (Rulesets → *Require status checks to pass*), båda jobben (2026-12-03)
 - [x] Integrationstester med MySQL (Testcontainers) och känd, återställbar testdata: eget steg i `ci.yml` (`tests/SimpleAuctions.Tests.Integration`), grönt på PR #5.
 - [x] API-test med Postman/Newman mot riktigt API och MySQL (jobbet `api-postman`, 2026-12-02)
-- [ ] Statisk kodanalys (CodeQL eller .NET-analysatorer)
+- [x] Statisk kodanalys: CodeQL (`codeql.yml`), High/Critical stoppar merge (2026-12-04, PR #28)
 - [x] Dependency gate: stoppar vid sårbara NuGet-paket med allvarlighet High/Critical (2026-12-03, se ovan)
 - [ ] Driftsättning till molntjänst efter godkända kontroller, secrets i GitHub Secrets
 - [ ] Verifiering av driftsatt API: kör Postman-samlingen mot molnadressen (`--env-var baseUrl=...`), plus hälsokontroll som även testar databasen (se AV-06)
