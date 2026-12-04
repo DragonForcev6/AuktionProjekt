@@ -22,6 +22,20 @@ jobs:
       - name: Bygg API
         run: dotnet build SimpleAuctions.csproj --configuration Release
 
+      # Dependency gate: stoppar om API:et använder ett NuGet-paket (direkt eller
+      # indirekt) med känd sårbarhet av allvarlighet High eller Critical.
+      # Low/Moderate visas i loggen men stoppar inte. Se docs/PIPELINE.md.
+      - name: Dependency gate (sårbara NuGet-paket)
+        run: |
+          dotnet list SimpleAuctions.csproj package --vulnerable --include-transitive
+          dotnet list SimpleAuctions.csproj package --vulnerable --include-transitive --format json > vulnerable.json
+          blocking=$(grep -cE '"severity": "(High|Critical)"' vulnerable.json || true)
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::$blocking sårbarhet(er) med allvarlighet High/Critical. Uppdatera paketet innan merge."
+            exit 1
+          fi
+          echo "Inga sårbarheter som blockerar."
+
       - name: Enhetstester
         run: dotnet test tests/SimpleAuctions.Tests.Unit --configuration Release --logger trx --results-directory TestResults
 

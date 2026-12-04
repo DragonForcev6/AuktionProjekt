@@ -120,8 +120,12 @@ E-post och användarnamn skapas unika vid varje körning, så samlingen kan kör
 
 GitHub Actions (`.github/workflows/ci.yml`) körs vid varje pull request och push till `main`:
 
-1. **`build-and-test`:** bygger API:et och kör enhets-, API- och integrationstester. Resultaten (`.trx`) sparas som artefakten `testresultat`.
+1. **`build-and-test`:** bygger API:et, stoppar om något NuGet-paket har en känd sårbarhet av allvarlighet High/Critical (dependency gate) och kör enhets-, API- och integrationstester. Resultaten (`.trx`) sparas som artefakten `testresultat`.
 2. **`api-postman`:** startar MySQL och API:et och kör Postman-samlingen med Newman. Resultatet sparas som artefakten `postman-resultat`.
+
+Båda jobben måste vara gröna innan en pull request kan slås ihop med `main`.
+
+Statisk kodanalys med CodeQL (`.github/workflows/codeql.yml`) körs vid samma tillfällen och dessutom varje måndag. Fynden visas under *Security → Code scanning*; säkerhetsfynd av nivå High eller Critical stoppar merge.
 
 Se `docs/PIPELINE.md`. Öppna avvikelser finns som [GitHub-issues](https://github.com/DragonForcev6/AuktionProjekt/issues).
 

@@ -78,6 +78,8 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 
 **Kommentar session 2:** TC-13 och TC-14 kördes utan inloggning i session 2. Att svaret blev 400 (inte 500) bekräftar rättningen av AV-01, men visar också att body valideras före inloggningskontrollen (AV-07). TC-13/TC-14 bör även köras om *inloggad*.
 
+**Omtest TC-13/TC-14 (2026-12-03, efter rättning av AV-07):** Utan inloggning ger båda nu 401 ✅. `GET /api/auctions` och `GET /api/auctions/1/bids` ger fortfarande 200 utan inloggning ✅.
+
 ## Kandidater för automatisering
 
 | Testfall | Nivå | Motivering | Status |
@@ -91,7 +93,8 @@ Testmanus och observationer från utforskande testning av API:et. Varje testfall
 | TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gräns för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
 | TC-15, TC-18, TC-19, | Enhetstest (`BidRules`) | Regellogik; alla regler beslutade (TC-19: 2026-12-03) | Ej påbörjat |
 | TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | ✅ `BidRepositoryTests` (Testcontainers, MySQL 8.4). Feländring till `DECIMAL(11,2)` gav rött test (2026-12-01) |
-| TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | Ej påbörjat |
+| TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | ✅ `LoginOrderTests.Post_NotLoggedIn_WithInvalidBody_Returns401` (3 fall, 2026-12-03) |
+| Läsning utan inloggning | API-test (Postman/Newman) | Att `GET` av auktioner och bud *inte* kräver inloggning (lucka upptäckt vid AV-07) | Ej påbörjat |
 
 ## Vad den manuella testningen tillförde
 
