@@ -29,8 +29,8 @@ Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://git
 | [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🟢 Åtgärdad |
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
-| [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🔴 Öppen |
-| [AV-13](#av-13) | Auktionen räknas som avslutad redan vid sluttiden, i strid med regeln | Låg | Kod | 🔴 Öppen |
+| [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🟢 Åtgärdad |
+| [AV-13](#av-13) | Auktionen räknas som avslutad redan vid sluttiden, i strid med regeln | Låg | Kod | 🟢 Åtgärdad |
 
 ---
 
@@ -305,7 +305,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 ---
 
-## AV-12 – Bud accepterades efter att auktionen avslutats
+## AV-12
 
 | | |
 | --- | --- |
@@ -327,7 +327,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Lärdom:** Affärsregler som styr om en användare får utföra en handling måste kontrolleras på serversidan, inte enbart i klienten.
 
 ---
-## AV-13 – Felaktig hantering av auktionens exakta sluttid
+## AV-13
 
 | | |
 | --- | --- |
