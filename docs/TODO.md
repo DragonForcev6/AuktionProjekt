@@ -36,7 +36,8 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 - [ ] **Avsiktlig feländring i CI:** Ändra t.ex. `BidRules.MaxAmount`, visa att pipelinen blir röd, ändra tillbaka. Spara skärmdump.
 - [ ] **Kräv grön pipeline för merge:** Lägg till *Require status checks to pass* (`build-and-test`) i rulesetet för `main`.
-- [ ] **Nästa steg i pipelinen:** Statisk analys, dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md).
+- [ ] **Nästa steg i pipelinen:** Dependency gate och driftsättning, se [PIPELINE.md](PIPELINE.md). Driftsättningen ska vänta på att tester, CodeQL och dependency gate är godkända.
+- [ ] **Gitleaks (förslag):** Söker efter lösenord och nycklar i hela git-historiken. GitHubs egen secret scanning hittar främst nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
 - [x] **Postman-samling:** `postman/` med 16 anrop och 24 kontroller (registrering, inloggning, auktion, bud). Körs i CI med Newman, jobbet `api-postman` (2026-12-02).
 - [ ] **Postman vid driftsättning:** Kör samma samling mot molnadressen som verifiering (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är rättad:** Lägg till ett anrop där säljaren budar på egen auktion → 403.
@@ -53,4 +54,5 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [x] **AV-02, maxbelopp:** Enhetstester i `BidRulesTests` och rättning i `BidRules` (2026-11-30).
 - [x] **CI-pipeline version 1:** Bygg, enhetstester, API-tester och testresultat som artefakt. Första körningen grön (2026-11-30).
 - [x] **AV-10, felmeddelandet berodde på språkinställningen:** Enhetstest med `sv-SE` (rött), rättning med `InvariantCulture` (grönt) (2026-12-02).
+- [x] **Statisk kodanalys med CodeQL:** `codeql.yml`, regeln *Require code scanning results* i rulesetet (High/Critical stoppar merge). Första körningen: 0 fynd (2026-12-04, PR #28).
 - [x] **AV-09, bud under 0,50 kr nekas (R-04):** Enhetstester med `0.49`, `0` och `-1` (rött), rättning med `BidRules.MinAmount` (grönt). Oanvänd `using` i `BidRulesTests.cs` borttagen (2026-12-03).

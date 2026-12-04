@@ -88,6 +88,20 @@ Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rätt
 
 **Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
 
+## 2026-12-04: Statisk kodanalys med CodeQL
+
+Statisk kodanalys är ett krav i uppgiften och saknades fortfarande, så jag tog den. Jag lade CodeQL i en egen workflow-fil (`codeql.yml`) i stället för i `ci.yml`, eftersom min PR med dependency gaten redan ändrar `ci.yml` och jag ville slippa en konflikt till.
+
+CodeQL körs vid varje PR och push till `main`, och dessutom varje måndag. Den veckovisa körningen finns för att CodeQL får nya regler, och då kan fel hittas i kod som ingen har rört. Jag gav bara det här jobbet rätt att spara fynd; resten av pipelinen kan fortfarande bara läsa.
+
+Första körningen (PR #28) gav 0 fynd. Innan jag litade på det kontrollerade jag i loggen att bygget faktiskt kördes inne i analysen, för ett grönt resultat kan också betyda att verktyget aldrig läste någon kod. Jag tror att nollan beror på att alla SQL-frågor använder parametrar. Men jag noterade också vad CodeQL *inte* ser: lösenordet i de lokala skriptkopiorna, AV-06 och sessionskakan utan HTTPS i Development hade den inte hittat. Verktyget ersätter alltså inte granskning.
+
+Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av sig självt. Därför lade jag till regeln *Require code scanning results* i rulesetet för `main`: säkerhetsfynd av nivå High eller Critical stoppar merge. Det blir vår uttalade regel, på samma sätt som för dependency gaten.
+
+**Strul på vägen:** När jag skulle lägga till regeln fick jag meddelandet "This ruleset does not target any resources". Jag hade råkat börja skapa ett nytt, tomt ruleset i stället för att ändra det befintliga "Skydda main". En commit hängde sig också: VS Code väntade på ett meddelande i fliken `COMMIT_EDITMSG`, och den committen hade fått med filer som inte skulle med (`api.http`). Jag avbröt den genom att stänga fliken utan meddelande. Lärdom: välj filerna och skriv meddelandet innan jag klickar *Commit*.
+
+**Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
+
 ## AI-stöd och kontroll
 
 - AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.
