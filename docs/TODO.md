@@ -44,7 +44,6 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på `BidRules.MaxAmount` i MySQL (Testcontainers). Grönt; feländring till `DECIMAL(11,2)` gav rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (`ubuntu-latest` har Docker). Grönt på PR #5 (2026-12-02).
-- [ ] **AV-06:** Appen ska vägra starta utan anslutningssträng (fail fast).
 - [ ] **AV-07:** Inloggning ska kontrolleras före validering av body (401 före 400).
 
 ## Klart
@@ -53,4 +52,5 @@ Uppgifter och beslut som väntar. Bockas av när de är klara; avvikelser följs
 - [x] **AV-02, maxbelopp:** Enhetstester i `BidRulesTests` och rättning i `BidRules` (2026-11-30).
 - [x] **CI-pipeline version 1:** Bygg, enhetstester, API-tester och testresultat som artefakt. Första körningen grön (2026-11-30).
 - [x] **AV-10, felmeddelandet berodde på språkinställningen:** Enhetstest med `sv-SE` (rött), rättning med `InvariantCulture` (grönt) (2026-12-02).
+- [x] **AV-06, appen startade utan anslutningssträng:** API-test (rött), kontroll i `Program.cs` (grönt), feländring och omtest av TC-21 (2026-12-03, issue #13).
 - [x] **AV-09, bud under 0,50 kr nekas (R-04):** Enhetstester med `0.49`, `0` och `-1` (rött), rättning med `BidRules.MinAmount` (grönt). Oanvänd `using` i `BidRulesTests.cs` borttagen (2026-12-03).
