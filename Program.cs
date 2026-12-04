@@ -4,6 +4,7 @@ using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<AuctionRepository>();
 builder.Services.AddScoped<BidRepository>();

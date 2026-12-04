@@ -30,7 +30,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__AuctionDatabase: "Server=database;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env};"
     ports:
-      - "5001:8080"
+      - "5000:8080"
 
 volumes:
   simplified_mysql_data:

@@ -1,6 +1,6 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
-
+using SimpleAuctions.Rules;
 namespace SimpleAuctions.Endpoints;
 
 public static class AuctionEndpoints
@@ -9,12 +9,12 @@ public static class AuctionEndpoints
     {
         var group = app.MapGroup("/api/auctions");
         group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
-        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
+        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids,TimeProvider timeProvider) =>
         {
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
             var history = await bids.GetByAuction(id);
-            bool ended = DateTimeOffset.UtcNow > auction.EndTime;
+            bool ended = AuctionRules.IsEnded(auction.EndTime,timeProvider);
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
