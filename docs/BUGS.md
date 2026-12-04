@@ -309,14 +309,14 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🟢 Åtgärdad 2026-12-04 |
+| Status | 🟢 Åtgärdad 2026-12-01 |
 | Hittad | 2026-12-03, vid API-testning |
 | Allvarlighet | Medel: API:et tillät bud på avslutade auktioner |
-| Felanalys | **Logikfel**: saknad kontroll av auktionens sluttid vid budläggning |
+| Felanalys | **Kod**: saknad kontroll av auktionens sluttid vid budläggning |
 
 **Observation:** API:et accepterade bud även efter att auktionens sluttid hade passerat.
 
-**Orsak:** `BidRepository.Create` saknade en tillräcklig kontroll av om auktionen fortfarande var aktiv innan budet registrerades.
+**Orsak:** Det saknades en kontroll av sluttiden innan budet sparades.
 
 **Rättning:** Kontroll av auktionens sluttid infördes i budläggningen. Försök att lägga bud på en avslutad auktion returnerar `409 Conflict`.
 
@@ -331,10 +331,10 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🟢 Åtgärdad 2026-12-04 |
+| Status | 🟢 Åtgärdad 2026-12-01 |
 | Hittad | 2026-12-03, vid granskning och testning av tidslogik |
 | Allvarlighet | Medel: risk för felaktig bedömning av auktionens slutstatus |
-| Felanalys | **Logikfel**: felaktig jämförelse vid auktionens sluttid |
+| Felanalys | **Kod**: felaktig jämförelse vid auktionens sluttid |
 
 **Observation:** Hanteringen av auktionens sluttid behövde verifieras vid tre tidpunkter: precis före, exakt vid och precis efter sluttiden.
 
@@ -344,3 +344,6 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 ```csharp
 timeProvider.GetUtcNow() > endTime
+```
+Exempel på parallella källor till sanning: Beslutet i kravdokumentet och koden säger olika saker. Upptäcktes när kraven skrevs ner, inte av något test.
+
