@@ -14,17 +14,19 @@ Logg över alla buggar, avvikelser och problem som upptäcks i projektet, hur de
 
 ## Översikt
 
+Avvikelser som inte är åtgärdade finns också som [GitHub-issues](https://github.com/DragonForcev6/AuktionProjekt/issues) (#10–#17, skapade 2026-12-02). Skriv `Fixes #nr` i PR-texten så stängs issuen när PR:en slås ihop.
+
 | ID | Titel | Allvarlighet | Felanalys | Status |
 | --- | --- | --- | --- | --- |
 | [AV-01](#av-01) | Felaktig JSON/datum ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-02](#av-02) | För stort budbelopp ger 500 | Medel | Kod | 🟢 Åtgärdad |
-| [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | 🟡 Väntar på beslut |
-| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🟡 Väntar på beslut |
-| [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-03](#av-03) | Belopp som sträng accepteras | Låg | Krav saknas | ⚪ Accepterad (R-09) |
+| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
+| [AV-05](#av-05) | Bud behöver inte vara högre än nuvarande högsta bud | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-06](#av-06) | Saknad anslutningssträng ger 500 vid varje anrop i stället för att appen vägrar starta | Låg | Kod | 🔴 Öppen |
 | [AV-07](#av-07) | Ej inloggad användare får 400 i stället för 401 vid felaktig body | Låg | Kod | 🔴 Öppen |
 | [AV-08](#av-08) | Testprojektets filer följde med i API-projektets bygge | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
-| [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🟡 Väntar på beslut |
+| [AV-09](#av-09) | Bud på 0 eller negativt belopp accepteras | Hög | Krav saknas | 🔴 Öppen (regel beslutad) |
 | [AV-10](#av-10) | Felmeddelandet för maxbelopp beror på serverns språkinställning | Låg | Kod (utlöses av miljö) | 🟢 Åtgärdad |
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-12](#av-12) | Bud tas emot efter att auktionen har avslutats | Hög | Kod | 🔴 Öppen |
@@ -101,13 +103,15 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
+| Status | ⚪ Accepterad 2026-12-02 (gruppbeslut, regel R-09). Issue #10 stängd |
 | Hittad | 2026-11-29, utforskande testning (TC-17) |
 | Allvarlighet | Låg |
 | Felanalys | **Krav saknas** |
 
 **Orsak:** ASP.NET Core använder `JsonSerializerDefaults.Web`, där `NumberHandling = AllowReadingFromString`.
 **Beslut som behövs:** Acceptera och dokumentera i kraven, eller stäng av `AllowReadingFromString` (`ConfigureHttpJsonOptions`) så att endast JSON-tal godkänns.
+**Beslut (2026-12-02):** Båda formaten godkänns. Beteendet är nu en regel (R-09 i [REQUIREMENTS.md](REQUIREMENTS.md)), inte ett fel. Ingen kodändring.
+**Kvar:** Ett test som låser beslutet, så att ingen av misstag stänger av `AllowReadingFromString`: Postman-anrop med `{"amount": "150"}` → 201, och `{"amount": "10.555"}` → 400.
 
 ---
 
@@ -117,8 +121,8 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
-| Hittad | 2026-11-29, utforskande testning (TC-18) |
+| Status | 🔴 Öppen. Regel beslutad 2026-12-01: 403 Forbidden (R-05). Issue #11 |
+| Hittad | 2026-11-29, utforskande testning (TC-18). Syntes igen 2026-12-02 i Postman: säljarens bud gav 201 |
 | Allvarlighet | Hög: säljaren kan driva upp priset (shill bidding) |
 | Felanalys | **Krav saknas**: ingen regel och ingen kontroll |
 
@@ -133,13 +137,14 @@ Alla undantag fångas fortfarande och svaret är ProblemDetails utan stacktrace;
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
+| Status | 🔴 Öppen. Regel beslutad 2026-12-03: minsta höjning 0,50 kr (R-06). Issue #12 |
 | Hittad | 2026-11-29, utforskande testning (TC-19) |
 | Allvarlighet | Hög: lika bud gör vinnaren oklar |
 | Felanalys | **Krav saknas**: `BidRules` validerar bara decimaler |
 
 **Observation:** Två bud på 100 accepterades på samma auktion.
 **Beslut som behövs:** Giltigt första bud (≥ startpris?), minsta höjning (fast belopp eller procent?), vad som gäller vid lika bud.
+**Beslut (2026-12-03):** Startpris 0. Varje bud minst 0,50 kr över nuvarande högsta bud; första budet alltså minst 0,50. Lika bud nekas. Rättas ihop med AV-09.
 **Föreslagen rättning:** Regler i `BidRules`, enhetstester med gränsvärden (högsta bud, högsta bud + minsta höjning − 0,01, högsta bud + minsta höjning). Samtidiga bud kräver integrationstest mot riktig databas.
 
 ---
@@ -210,7 +215,7 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 
 | | |
 | --- | --- |
-| Status | 🟡 Väntar på beslut |
+| Status | 🔴 Öppen. Regel beslutad 2026-12-03: bud > 0 och första bud minst 0,50 kr (R-04, ersätter 1 kr-beslutet från 2026-12-01). Issue #15 |
 | Hittad | 2026-11-30, kodgranskning av `BidRules` under arbetet med AV-02; bekräftad manuellt (TC-24, TC-25) |
 | Allvarlighet | Hög: ett negativt bud sparas och kan påverka pris och vinnare |
 | Felanalys | **Krav saknas**: ingen undre gräns i `BidRules` |
@@ -218,7 +223,8 @@ Nästlade `bin`-mappar raderades (sökvägarna var för långa för vanlig bortt
 **Reproducera:** Inloggad, `POST /api/auctions/{id}/bids` med `{"amount":0}` eller `{"amount":-50}`.
 **Faktiskt:** 201, budet sparas.
 **Beslut som behövs:** Förslag: ett bud måste vara större än 0. (Blir sannolikt en del av regeln för första bud/startpris, AV-05.)
-**Föreslagen rättning:** Testet `Validate_AmountZeroOrNegative_ReturnsError` med `0`, `-0.01` och `-50` (rött), sedan undre gräns i `BidRules` (grönt). Se [TODO.md](TODO.md).
+**Beslut (2026-12-03):** Startpris 0; bud på 0 eller negativt nekas; första budet minst 0,50 (= startpris + minsta höjning, se AV-05).
+**Föreslagen rättning:** Testet `Validate_AmountZeroOrNegative_ReturnsError` med `0`, `-0.01` och `-50`, plus gränsvärdena `0.49` (nekas) och `0.50` (godkänns) (rött), sedan undre gräns i `BidRules` (grönt). Se [TODO.md](TODO.md).
 
 ---
 

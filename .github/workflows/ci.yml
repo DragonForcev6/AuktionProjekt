@@ -37,3 +37,67 @@ jobs:
         with:
           name: testresultat
           path: TestResults/*.trx
+
+  # Kör Postman-samlingen mot det riktiga API:et och en riktig MySQL.
+  # Testar hela kedjan: HTTP, sessioner/inloggning, validering och databas.
+  api-postman:
+    name: API-test med Postman (Newman)
+    runs-on: ubuntu-latest
+    needs: build-and-test          # körs bara när bygge och övriga tester är gröna
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Engångsdatabas som bara finns under körningen. Inga riktiga lösenord.
+          MYSQL_ROOT_PASSWORD: ci-root-only
+          MYSQL_DATABASE: simple_auctions
+          MYSQL_USER: auctionuser
+          MYSQL_PASSWORD: ci-test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=ci-test-only;"
+      # Development: sessionskakan kräver annars HTTPS, och API:et körs med http i CI.
+      ASPNETCORE_ENVIRONMENT: Development
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Skapa tabeller
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/script.sql
+
+      - name: Starta API
+        run: |
+          nohup dotnet run --project SimpleAuctions.csproj --configuration Release --no-launch-profile --urls http://localhost:5000 > api.log 2>&1 &
+          # Vänta tills API:et svarar (högst 2 minuter)
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5000/ > /dev/null && echo "API:et svarar" && exit 0
+            sleep 2
+          done
+          echo "API:et startade inte:"; cat api.log; exit 1
+
+      - name: Installera Newman
+        run: npm install -g newman@6
+
+      - name: Kör Postman-samlingen
+        run: >
+          newman run postman/SimpleAuctions.postman_collection.json
+          --environment postman/local.postman_environment.json
+          --env-var baseUrl=http://localhost:5000
+          --reporters cli,junit
+          --reporter-junit-export TestResults/newman.xml
+
+      - name: Spara Postman-resultat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-resultat
+          path: |
+            TestResults/newman.xml
+            api.log

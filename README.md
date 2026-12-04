@@ -103,9 +103,27 @@ dotnet test tests/SimpleAuctions.Tests.Integration
 
 Integrationstesterna startar en egen MySQL-container, kör `Database/script.sql` och återställer känd testdata före varje test. De rör aldrig den lokala utvecklingsdatabasen.
 
+### Postman
+
+`postman/` innehåller en Postman-samling som testar API:et som en riktig klient: registrering, inloggning/utloggning, auktioner och bud (16 anrop, 24 kontroller). Anropen körs i ordning eftersom inloggningen (sessionskakan) följer med.
+
+- **I Postman:** Importera `postman/SimpleAuctions.postman_collection.json` och `postman/local.postman_environment.json`, välj environmentet `local`, starta API:et och kör *Run collection*.
+- **I terminalen** (kräver Node.js eller Docker), med API:et igång:
+
+```bash
+npx newman run postman/SimpleAuctions.postman_collection.json -e postman/local.postman_environment.json
+```
+
+E-post och användarnamn skapas unika vid varje körning, så samlingen kan köras flera gånger mot samma databas.
+
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) bygger API:et och kör enhets- och API-testerna vid varje pull request och push till `main`. Testresultaten (`.trx`) sparas som artefakten `testresultat` på körningen. Se `docs/PIPELINE.md`.
+GitHub Actions (`.github/workflows/ci.yml`) körs vid varje pull request och push till `main`:
+
+1. **`build-and-test`:** bygger API:et och kör enhets-, API- och integrationstester. Resultaten (`.trx`) sparas som artefakten `testresultat`.
+2. **`api-postman`:** startar MySQL och API:et och kör Postman-samlingen med Newman. Resultatet sparas som artefakten `postman-resultat`.
+
+Se `docs/PIPELINE.md`. Öppna avvikelser finns som [GitHub-issues](https://github.com/DragonForcev6/AuktionProjekt/issues).
 
 ## Projektdokumentation
 
