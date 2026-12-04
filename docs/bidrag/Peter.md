@@ -127,3 +127,121 @@ When adding code to the main code on this particular setup and my environment th
  workflow becomes docker compose up -d --build api --> updated code--->docker compose up -d --build api = for the updated version that can run postman tests. 
 
 
+
+
+# Test Documentation
+
+## AV-12 and AV-13
+
+**Scope:** Verification of bid restrictions for ended auctions and
+auction deadline boundary behaviour.
+
+------------------------------------------------------------------------
+
+## AV-12 --- Prevent bidding on ended auctions
+
+**Requirement:** Users must not be able to place bids on auctions that
+have already ended.
+
+### Implementation
+
+-   `AuctionRules.IsEnded()` determines whether the auction deadline has
+    passed.
+-   `BidEndpoints` checks the auction status before attempting to create
+    a bid.
+-   An ended auction returns **HTTP 409 Conflict**.
+-   An active auction can accept a bid.
+
+### Test 1 --- Bid on an active auction
+
+  Field               Test evidence
+  ------------------- -----------------------------
+  Auction ID          `5`
+  Auction name        `AV-12 Active Bid Test`
+  Request             `POST /api/auctions/5/bids`
+  Request body        `{"amount": 100}`
+  Expected response   `201 Created`
+  Actual response     `201 Created`
+  Bid ID              `4`
+  Buyer ID            `25`
+  **Result**          **PASS**
+
+### Test 2 --- Bid on an expired auction
+
+  Field               Test evidence
+  ------------------- -----------------------------
+  Auction ID          `4`
+  Auction name        `AV-12 Time Test`
+  Request             `POST /api/auctions/4/bids`
+  Request body        `{"amount": 100}`
+  Expected response   `409 Conflict`
+  Actual response     `409 Conflict`
+  Error message       `The auction has ended.`
+  **Result**          **PASS**
+
+**AV-12 conclusion:** Both scenarios behaved as expected. Active
+auctions accept bids, while expired auctions reject them.
+
+------------------------------------------------------------------------
+
+## AV-13 --- Auction deadline boundary
+
+**Requirement:** An auction remains active until its exact end time and
+becomes ended only after the deadline has passed.
+
+### Implementation
+
+``` csharp
+public static bool IsEnded(
+    DateTimeOffset endTime,
+    TimeProvider timeProvider)
+{
+    return timeProvider.GetUtcNow() > endTime;
+}
+```
+
+The strict `>` comparison means the auction is **not** considered ended
+at the exact deadline. It becomes ended only when the current time is
+later than the end time.
+
+### Unit test results
+
+A `FakeTimeProvider` controls the current time so the deadline boundary
+can be tested deterministically, without waiting for real time.
+
+  Test case                    Offset  Expected   Actual     Result
+  --------------------- ------------- ---------- --------- ----------
+  Before deadline         `-10 ticks`  `false`    `false`   **PASS**
+  Exactly at deadline       `0 ticks`  `false`    `false`   **PASS**
+  After deadline          `+10 ticks`   `true`    `true`    **PASS**
+
+**AV-13 conclusion:** All three boundary tests passed. The auction
+becomes ended only when the current UTC time is later than its end time.
+
+------------------------------------------------------------------------
+
+## Technical notes
+
+-   `TimeProvider.System` supplies the system clock in UTC.
+-   `FakeTimeProvider` makes time-dependent unit tests deterministic.
+-   `AuctionRules` contains the time-based auction status logic.
+-   `BidEndpoints` checks auction status before creating a bid.
+-   HTTP `409 Conflict` is returned when a bid is attempted on an ended
+    auction.
+
+------------------------------------------------------------------------
+
+## Overall test results
+
+  Requirement / scenario                     Result
+  ---------------------------------------- ----------
+  AV-12 --- Active auction accepts bids     **PASS**
+  AV-12 --- Expired auction rejects bids    **PASS**
+  AV-13 --- Before deadline                 **PASS**
+  AV-13 --- Exactly at deadline             **PASS**
+  AV-13 --- After deadline                  **PASS**
+
+### Final status
+
+**All tested scenarios for AV-12 and AV-13 passed.**
+
