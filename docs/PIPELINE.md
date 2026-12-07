@@ -1,113 +1,168 @@
 # CI/CD-pipeline
 
-Pipelinen finns i `.github/workflows/ci.yml` och körs med GitHub Actions.
+Pipelinen körs med GitHub Actions och består av två filer:
 
-## När den körs
+- `.github/workflows/ci.yml` bygger API:et och kör alla tester.
+- `.github/workflows/codeql.yml` söker efter säkerhetsproblem i koden.
 
-| Händelse | Varför |
+Tanken är enkel: ingen kod ska kunna hamna i `main` utan att den byggs, testas och granskas först.
+
+## När körs den?
+
+| När | Varför |
 | --- | --- |
-| Pull request mot `main` | Ändringar kontrolleras innan de granskas och slås ihop |
-| Push till `main` | Bekräftar att `main` fungerar efter varje merge |
+| Någon öppnar eller uppdaterar en pull request mot `main` | Vi ser direkt om ändringen fungerar, innan någon lägger tid på att granska den |
+| Någon slår ihop en ändring med `main` (push) | Vi får bekräftat att `main` fortfarande fungerar |
+| Varje måndag kl. 06 (UTC), bara CodeQL | CodeQL får nya regler ibland, och då kan den hitta problem i kod som ingen har rört |
 
-Push till andra grenar (t.ex. `veronica-features`) startar inte pipelinen. Öppna en pull request för att få den att köra.
+Pushar du bara till din egen gren händer ingenting. Öppna en pull request så startar pipelinen.
 
-## Kontroller (version 1, 2026-11-30)
+## Jobb 1: Bygge och tester (`build-and-test`)
 
-| Steg | Vad det gör | Stoppar vid fel |
+| Steg | Vad det gör | Stoppar vid fel? |
 | --- | --- | --- |
 | Bygg API | `dotnet build SimpleAuctions.csproj -c Release` | Ja |
+| Dependency gate | Kollar om något NuGet-paket har en känd säkerhetsbrist (se nedan) | Ja, vid High eller Critical |
 | Enhetstester | `tests/SimpleAuctions.Tests.Unit` | Ja |
-| API-tester | `tests/SimpleAuctions.Tests.Api` (ingen databas behövs) | Ja |
-| Spara testresultat | `.trx`-filer laddas upp som artefakten `testresultat`, även när tester misslyckas (`if: always()`) | – |
+| API-tester | `tests/SimpleAuctions.Tests.Api`, behöver ingen databas | Ja |
+| Integrationstester | `tests/SimpleAuctions.Tests.Integration`, startar MySQL i Docker med Testcontainers | Ja |
+| Spara testresultat | Laddar upp `.trx`-filerna som artefakten `testresultat`, även när något test har misslyckats (`if: always()`), eftersom det är då man behöver dem mest | – |
 
-Version 2 (2026-12-01/02) lade till integrationstester (Testcontainers) som eget steg i samma jobb.
+![Alla kontroller gröna på en pull request](bidrag/Images/veronica/01-ci-gron-pr28.png)
 
-### Dependency gate (version 4, 2026-12-03)
+![Testresultaten sparas som artefakter som kan laddas ner](bidrag/Images/veronica/02-artefakter-testresultat.png)
 
-Steget **Dependency gate (sårbara NuGet-paket)** körs direkt efter bygget, före testerna. Det kör `dotnet list package --vulnerable --include-transitive` på API-projektet och jämför mot GitHubs databas över kända sårbarheter (via nuget.org).
+### Dependency gate
 
-**Regel för vad som blockerar:**
+Vårt API använder färdiga paket som andra har skrivit, till exempel `MySqlConnector`, och de paketen använder i sin tur andra paket. Hittar någon en säkerhetsbrist i något av dem har vårt API samma brist, även om vår egen kod är felfri.
 
-| Allvarlighet | Följd | Varför |
+Steget kör `dotnet list package --vulnerable --include-transitive` och jämför alla paket med GitHubs lista över kända säkerhetsbrister. `--include-transitive` betyder att även de indirekta paketen kontrolleras, och det är ofta där bristerna finns.
+
+**Vår regel för vad som stoppar:**
+
+| Allvarlighet | Vad som händer | Varför |
 | --- | --- | --- |
-| **High, Critical** | Pipelinen blir röd, merge stoppas | Kända, allvarliga hål som kan utnyttjas; ska rättas innan koden når `main` |
-| Moderate, Low | Visas i loggen, stoppar inte | Bedöms från fall till fall; annars kan ett mindre fynd i ett indirekt paket stoppa allt arbete |
+| **High, Critical** | Pipelinen blir röd och koden kan inte slås ihop | Det är kända, allvarliga hål som går att utnyttja. De ska rättas innan koden når `main`. |
+| Moderate, Low | Syns i loggen men stoppar inte | Vi bedömer dem från fall till fall. Annars kan en liten brist i ett indirekt paket stoppa allt arbete. |
 
-- `--include-transitive` tar med paket som våra paket i sin tur använder. Sårbarheter sitter ofta där.
-- Bara API-projektet kontrolleras, eftersom det är det som driftsätts. Testprojekten följer inte med i driftsättningen.
-- **Om gaten blir röd:** uppdatera paketet till en version utan sårbarheten (`dotnet add package <namn> --version <ny>`). Går det inte, skriv ett beslut i BUGS.md om varför risken accepteras.
+- Bara API-projektet kontrolleras, eftersom det är det som ska driftsättas. Testprojekten följer inte med ut.
+- **Om gaten blir röd:** uppdatera paketet till en version utan bristen (`dotnet add package <namn> --version <ny>`). Går det inte skriver vi i BUGS.md varför vi accepterar risken.
 
-**Verifiering (2026-12-03):** Lokalt med samma skript: utan ändring "Inga sårbarheter som blockerar" (exit 0). Med det tillfälligt tillagda paketet `System.Text.Json 8.0.4` (High, GHSA-8g4q-xg66-9fp4): "1 sårbarhet(er) med allvarlighet High/Critical" (exit 1). Paketet togs bort igen.
+**Så vet vi att den fungerar (2026-12-03):** Vi provade åt båda hållen. Utan ändringar: "Inga sårbarheter som blockerar". Med paketet `System.Text.Json 8.0.4` tillfälligt tillagt (har en känd High-brist): "1 sårbarhet(er) med allvarlighet High/Critical" och rött. Paketet togs bort igen efteråt.
 
-### Grön pipeline krävs för merge (2026-12-03)
+## Jobb 2: API-test med Postman (`api-postman`)
 
-Rulesetet **Skydda main** kräver nu att båda jobben är gröna (*Require status checks to pass*): `build-and-test` och `API-test med Postman (Newman)`. En PR kan alltså inte slås ihop med röda tester, även om den är godkänd. *Require branches to be up to date* är avstängt, så att varje PR inte måste uppdateras mot `main` varje gång någon annan slår ihop.
+Det här jobbet körs bara om jobb 1 blev grönt. Det testar API:et på samma sätt som en riktig användare: HTTP-anrop, inloggning med sessionskaka, validering och databas, hela vägen.
 
-## Jobb 2: API-test med Postman (version 3, 2026-12-02)
-
-Jobbet `api-postman` körs efter `build-and-test` (`needs:`), alltså bara när bygge och övriga tester är gröna. Det testar hela kedjan som en riktig klient: HTTP, sessionskaka/inloggning, validering och databas.
-
-| Steg | Vad det gör | Stoppar vid fel |
+| Steg | Vad det gör | Stoppar vid fel? |
 | --- | --- | --- |
-| MySQL 8.4 som service-container | Tom engångsdatabas som bara finns under körningen | Ja (health check) |
+| MySQL 8.4 | En tom databas som bara finns medan jobbet körs | Ja |
 | Skapa tabeller | Kör `Database/script.sql` | Ja |
-| Starta API | `dotnet run` i bakgrunden, väntar tills `GET /` svarar (högst 2 min), annars skrivs `api.log` ut | Ja |
+| Starta API:et | `dotnet run` i bakgrunden. Väntar upp till 2 minuter på att API:et svarar, annars skrivs loggen ut | Ja |
 | Kör Postman-samlingen | Newman kör `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller) | Ja |
-| Spara Postman-resultat | `newman.xml` (JUnit) och `api.log` som artefakten `postman-resultat` | – |
+| Spara Postman-resultat | `newman.xml` och API:ets logg sparas som artefakten `postman-resultat` | – |
 
-**Varför `Development`?** I Production kräver sessionskakan HTTPS (`CookieSecurePolicy.Always`). API:et körs med http i CI, så inloggningen skulle inte följa med mellan anropen.
-**Lösenorden i `ci.yml`** (`ci-root-only`, `ci-test-only`) gäller bara den tillfälliga databasen i körningen och är inga riktiga hemligheter.
-**Samma samling lokalt:** `local`-environmentet pekar på `http://localhost:5000`; i CI sätts `baseUrl` med `--env-var`. Vid driftsättning kan samma samling köras mot molnadressen som verifiering.
+![Newman: 16 anrop och 24 kontroller, 0 fel](bidrag/Images/veronica/03-newman-postman-ci.png)
 
-**Säkerhet:** Jobben har bara läsbehörighet till repot (`permissions: contents: read`), enligt principen om minsta möjliga behörighet.
+**Varför körs API:et i Development här?** I Production kräver sessionskakan HTTPS. I CI körs API:et med vanlig http, så inloggningen skulle annars inte följa med mellan anropen.
 
-## Statisk kodanalys med CodeQL (2026-12-04)
+**Lösenorden i `ci.yml`** (`ci-root-only` och `ci-test-only`) gäller bara den tillfälliga databasen i jobbet. De är inga riktiga hemligheter.
 
-Egen workflow-fil, `.github/workflows/codeql.yml`, med jobbet *Kodanalys (CodeQL)*. CodeQL bygger API:et, gör en databas av koden och söker efter kända säkerhetsmönster, t.ex. SQL-injektion, osäker deserialisering och lösenord i koden.
+**Samma samling lokalt:** Environmentet `local` pekar på `http://localhost:5000`. I CI byts adressen med `--env-var`. När vi har driftsatt kan vi köra samma samling mot molnadressen för att kontrollera att allt fungerar där.
+
+## Statisk kodanalys med CodeQL
+
+`codeql.yml` innehåller jobbet *Kodanalys (CodeQL)*. CodeQL bygger API:et, gör en sökbar databas av koden och letar efter kända säkerhetsmönster, till exempel SQL-injektion, osäker hantering av indata och lösenord i koden.
 
 | Inställning | Värde | Varför |
 | --- | --- | --- |
-| När | PR och push mot `main`, plus varje måndag 06:00 UTC | Nya regler i CodeQL kan hitta fel i kod som inte har ändrats |
-| Regler | `security-extended` | Fler säkerhetsregler än standarduppsättningen |
-| Bygge | `build-mode: manual` med .NET 10 (`setup-dotnet`) | CodeQL läser koden medan den byggs; utan rätt .NET-version byggs inget (jfr AV-11) |
-| Behörighet | `security-events: write` bara för det här jobbet | Minsta möjliga behörighet; övriga jobb kan bara läsa |
+| Regler | `security-extended` | Fler säkerhetsregler än standard |
+| Bygge | `build-mode: manual` med .NET 10 | CodeQL läser koden medan den byggs. Utan rätt .NET-version byggs ingenting (samma lärdom som AV-11). |
+| Behörighet | `security-events: write`, bara för det här jobbet | Jobbet behöver få spara sina fynd. Allt annat får bara läsa. |
 
-**Regel för vad som blockerar** (ruleset *Skydda main*, *Require code scanning results*):
+**Vår regel för vad som stoppar** (ställs in i rulesetet *Skydda main*, regeln *Require code scanning results*):
 
-| Fynd | Följd |
+| Fynd | Vad som händer |
 | --- | --- |
-| Säkerhetsfynd **High** eller **Critical** | Merge till `main` stoppas |
-| Fynd av typen **Error** | Merge till `main` stoppas |
-| Lägre nivåer (Medium, Low, Warning, Note) | Visas i PR:en och under *Security → Code scanning*, men stoppar inte |
+| Säkerhetsfynd av nivå **High** eller **Critical** | Koden kan inte slås ihop med `main` |
+| Fynd av typen **Error** | Koden kan inte slås ihop med `main` |
+| Lägre nivåer (Medium, Low, Warning, Note) | Syns i pull requesten och under *Security → Code scanning*, men stoppar inte |
 
-CodeQL-jobbet blir grönt även när det hittar något; det är regeln i rulesetet som stoppar merge.
+Själva CodeQL-jobbet blir grönt även när det hittar något. Det är regeln i rulesetet som stoppar.
 
-**Obs (2026-12-04):** Regeln är tillfälligt avstängd. Den infördes innan `codeql.yml` fanns i `main`, så PR:er utan CodeQL väntade på ett resultat som aldrig kom (PR #21 blockerades trots godkännande och grön CI). Den slås på igen när PR #28 är ihopslagen. Lärdom: en regel som kräver ett verktyg ska införas efter att verktyget finns i `main`.
+**Första körningen (PR #28):** Grön på 1 min 24 s, med 0 fynd av 63 regler. I loggen syns att bygget kördes inne i analysen, så koden lästes faktiskt in. Troligen hittades inget eftersom alla SQL-frågor i `Repositories/` skickar värdena som parametrar.
 
-**Första körningen (PR #28):** grön på 1 min 24 s, 0 fynd med 63 regler. Bygget lyckades inne i analysen, alltså lästes koden faktiskt in. Troligen inga fynd eftersom alla SQL-frågor i `Repositories/` skickar värden som parametrar.
+![CodeQL: inga fynd](bidrag/Images/veronica/04-codeql-inga-fynd.png)
 
-**Begränsning:** 0 fynd betyder bara att inga *kända mönster* hittades. CodeQL ser inte t.ex. hemligheter i filer som aldrig committats, felaktig konfiguration (AV-06) eller att sessionskakan inte kräver HTTPS i *Development*. Därför behövs även granskning och tester.
+**Det CodeQL inte ser:** 0 fynd betyder bara att inga *kända mönster* hittades. Den ser inte lösenord i filer som aldrig har committats, fel i konfigurationen (som AV-06) eller att sessionskakan inte kräver HTTPS i Development. Därför behövs granskning och tester också.
 
-**Granska resultat:** I pull requesten → *Details* vid `CI / build-and-test`, eller fliken *Actions* → körningen → *Artifacts* → `testresultat`.
+**Regeln kom för tidigt (2026-12-04):** Vi slog på regeln innan `codeql.yml` fanns i `main`. Då väntade alla andra pull requests på ett CodeQL-resultat som aldrig kom, och PR #21 gick inte att slå ihop trots godkännande och grön CI. Vi stängde av regeln tillfälligt och slog på den igen när PR #28 var ihopslagen. **Lärdom:** en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
+
+## Regler för att slå ihop med `main`
+
+Rulesetet **Skydda main** kräver allt det här innan en pull request kan slås ihop:
+
+| Regel | Vad det betyder |
+| --- | --- |
+| Pull request krävs | Ingen kan pusha direkt till `main` |
+| Minst 1 godkännande från någon annan | Ingen godkänner sin egen kod |
+| Nytt godkännande efter ändringar | Pushar någon något nytt efter ett godkännande måste det granskas igen |
+| Alla kommentarstrådar lösta | Frågor i granskningen måste vara besvarade och markerade som lösta |
+| `build-and-test` och `API-test med Postman (Newman)` måste vara gröna | Röda tester stoppar, även om PR:en är godkänd |
+| Inga CodeQL-fynd av nivå High eller Critical | Se CodeQL ovan |
+| Ingen force push och ingen borttagning av `main` | Historiken kan inte skrivas om |
+
+*Require branches to be up to date* är avstängt. Annars skulle varje pull request behöva uppdateras mot `main` varje gång någon annan slog ihop något.
+
+![Rulesetet gäller main](bidrag/Images/veronica/05a-ruleset-mal.png)
+
+![Reglerna i rulesetet: pull request, gröna kontroller, ingen force push och CodeQL](bidrag/Images/veronica/05b-ruleset-regler.png)
+
+På bilden syns att reglerna är påslagna. Detaljerna, som kravet på ett godkännande, ligger under den hopfällda "Show additional settings".
+
+Så här såg det ut när PR #24 hade gröna tester men ännu inte var godkänd. Knappen för att slå ihop är grå, och det finns **två** blockeringar: ingen har godkänt den, och den väntar på CodeQL-resultat (det var när CodeQL-regeln kom för tidigt, se ovan):
+
+![Merge blockerad: granskning saknas och CodeQL-resultat väntas](bidrag/Images/veronica/06-merge-blockerad.png)
+
+Och när någon pushar nya ändringar efter ett godkännande tas godkännandet bort automatiskt:
+
+![Godkännandet avfärdades när koden ändrades](bidrag/Images/veronica/10-godkannande-avfardat-pr2.png)
+
+## Säkerhet
+
+Alla jobb har bara läsrätt till repot (`permissions: contents: read`). Det enda undantaget är att CodeQL-jobbet får spara sina fynd. Ett jobb ska aldrig ha mer behörighet än det behöver.
+
+## Så granskar du resultatet
+
+I pull requesten: klicka **Details** vid den kontroll du vill titta på. Testresultaten hittar du under fliken *Actions* → välj körningen → *Artifacts* (`testresultat` och `postman-resultat`). CodeQL-fynden finns under *Security → Code scanning*.
 
 ## Resultat
 
-| Datum | Händelse | Resultat |
+| Datum | Vad hände | Resultat |
 | --- | --- | --- |
-| 2026-11-30 | Första körningen, PR från `veronica-features` | ✅ Grön, men .NET installerades aldrig (AV-11) |
-| 2026-12-01 | Rättning efter granskning: eget `setup-dotnet`-steg (`ecb2e01`) | ✅ Grön, .NET 10 installeras |
-| 2026-12-02 | Integrationstester (Testcontainers) i CI, PR #5 | ✅ Grön |
-| 2026-12-02 | Nytt jobb `api-postman`, PR #19 | ✅ Grön: 16 anrop, 24 kontroller, 0 fel (`build-and-test` 1 min, `api-postman` 1 min) |
-| 2026-12-04 | Statisk kodanalys med CodeQL, PR #28 | ✅ Grön: 0 fynd med 63 regler (1 min 24 s) |
-| 2026-12-04 | Avsiktlig feländring (`MinAmount` 0,40), demo-PR #29 | ❌ Röd som väntat: `Validate_AmountBelowMinimum_ReturnsError("0.49")`, Postman-jobbet hoppades över. Stängd utan merge |
+| 2026-11-30 | Första körningen | ✅ Grön, men .NET installerades aldrig (AV-11) |
+| 2026-12-01 | Rättat efter granskning: eget steg som installerar .NET 10 (`ecb2e01`) | ✅ Grön, nu med rätt .NET |
+| 2026-12-02 | Integrationstester i CI, PR #5 | ✅ Grön |
+| 2026-12-02 | Nytt jobb för Postman, PR #19 | ✅ Grön: 16 anrop, 24 kontroller, 0 fel |
+| 2026-12-03 | Dependency gate, PR #23 | ✅ Grön, och röd som väntat med ett sårbart paket |
+| 2026-12-04 | CodeQL, PR #28 | ✅ Grön: 0 fynd av 63 regler |
+| 2026-12-04 | Avsiktlig feländring (`MinAmount` 0,40), demo-PR #29 | ❌ Röd som väntat: testet för `0.49` fångade felet, och Postman-jobbet hoppades över. Stängd utan merge. |
 
-## Planerat
+**Den avsiktliga feländringen**, för att visa att pipelinen verkligen stoppar fel:
 
-- [x] Avsiktlig feländring som visar att pipelinen blir röd: `MinAmount` 0,40 i demo-PR #29, testet för `0.49` blev rött (2026-12-04)
-- [x] Kräva grön pipeline för merge till `main` (Rulesets → *Require status checks to pass*), båda jobben (2026-12-03)
-- [x] Integrationstester med MySQL (Testcontainers) och känd, återställbar testdata: eget steg i `ci.yml` (`tests/SimpleAuctions.Tests.Integration`), grönt på PR #5.
-- [x] API-test med Postman/Newman mot riktigt API och MySQL (jobbet `api-postman`, 2026-12-02)
-- [x] Statisk kodanalys: CodeQL (`codeql.yml`), High/Critical stoppar merge (2026-12-04, PR #28)
-- [x] Dependency gate: stoppar vid sårbara NuGet-paket med allvarlighet High/Critical (2026-12-03, se ovan)
-- [ ] Driftsättning till molntjänst efter godkända kontroller, secrets i GitHub Secrets
-- [ ] Verifiering av driftsatt API: kör Postman-samlingen mot molnadressen (`--env-var baseUrl=...`), plus hälsokontroll som även testar databasen (se AV-06)
+![Röd pipeline i demo-PR #29](bidrag/Images/veronica/12-rod-pipeline-pr29.png)
+
+![Enhetstesterna i CI: 1 av 8 misslyckades](bidrag/Images/veronica/13-rott-test-i-ci.png)
+
+Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) syns i den lokala körningen i [BUGS.md, AV-09](BUGS.md#av-09) och i CI-loggen.
+
+## Kvar att göra
+
+- [x] Avsiktlig feländring som visar att pipelinen blir röd (2026-12-04, PR #29)
+- [x] Grön pipeline krävs för merge, båda jobben (2026-12-03)
+- [x] Integrationstester med MySQL och känd testdata (2026-12-02, PR #5)
+- [x] API-test med Postman och Newman mot riktigt API och databas (2026-12-02)
+- [x] Dependency gate: High och Critical stoppar (2026-12-03)
+- [x] Statisk kodanalys med CodeQL: High och Critical stoppar (2026-12-04, PR #28)
+- [ ] Driftsättning till en molntjänst efter godkända kontroller, med lösenorden i GitHub Secrets
+- [ ] Kontroll av det driftsatta API:et: kör Postman-samlingen mot molnadressen, plus en hälsokontroll som också testar databasen (se AV-06)
