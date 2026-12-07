@@ -31,6 +31,7 @@ Fel som inte är rättade finns också som [GitHub-issues](https://github.com/Dr
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-12](#av-12) | Bud tas emot efter att auktionen har slutat | Hög | Kod | 🟢 Åtgärdad |
 | [AV-13](#av-13) | Auktionen räknas som slut redan på sluttiden, fast regeln säger efter | Låg | Kod | 🟢 Åtgärdad |
+| [AV-14](#av-14) | Inloggningen har ingen spärr, så man kan gissa lösenord hur många gånger som helst | Hög | Krav saknas | 🔴 Öppen (säkerhetsfynd) |
 
 ---
 
@@ -368,3 +369,55 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 **Regressionstest:** `AuctionRulesTests` (enhetstest med en fejkad klocka, så att tiden går att styra). Tre fall: 10 ticks före sluttiden (inte slut), exakt på sluttiden (inte slut) och 10 ticks efter (slut).
 
 **Exempel på två sanningar som säger olika saker:** Beslutet i kravdokumentet och koden sa emot varandra. Det upptäcktes när kraven skrevs ner, inte av något test. När felet hittades fick vi uppdatera koden, lägga till tester och ändra flera dokument.
+
+---
+
+## AV-14
+
+**Inloggningen har ingen spärr, så man kan gissa lösenord hur många gånger som helst**
+
+| | |
+| --- | --- |
+| Status | 🔴 Öppen. Åtgärd föreslagen, inte byggd än |
+| Hittad | 2026-12-07, när vi letade efter ett säkerhetsfynd i inloggningen (Veronica) |
+| Allvarlighet | Hög: säkerhetsrisk |
+| Felanalys | **Krav saknas** (ingen regel för hur många inloggningsförsök som är tillåtna) |
+
+**Vad vi såg:** `POST /api/auth/login` svarar 401 vid fel lösenord, men räknar inte försöken. Det finns ingen gräns, ingen fördröjning och inget `429 Too Many Requests`.
+
+**Så visade vi det (TC-26):** I Postman Runner körde vi bara anrop *05 Logga in fel lösenord*, 30 gånger i rad mot samma konto. Alla 30 gav 401, inget gav 429. De 30 försöken tog under 4 sekunder, alltså ungefär 450 försök i minuten från en enda dator.
+
+![Postman Runner: 30 felaktiga inloggningar, alla 401, inget 429](bidrag/Images/veronica/14-30-felaktiga-inloggningar.png)
+
+![Sammanfattning: 30 av 30 gav 401](bidrag/Images/veronica/14b-30-felaktiga-inloggningar-summering.png)
+
+**Varför det är farligt:** En angripare kan låta ett skript prova en lista med vanliga lösenord mot en e-postadress (en *brute force-attack*). Med 450 försök i minuten tar det ungefär 20 minuter att prova 10 000 vanliga lösenord. Den som har ett svagt lösenord blir av med kontot, och angriparen kan lägga bud i deras namn.
+
+**Ett fynd till i samma område:** Det finns inget krav på hur långt lösenordet måste vara. `UserRegistrationRules` kräver bara att det inte är tomt och högst 128 tecken, så lösenordet `a` godkänns. Det gör det ännu lättare att gissa rätt.
+
+**Föreslagen åtgärd, i två delar:**
+
+**1. Spärr efter 5 felaktiga försök.** Efter 5 felaktiga inloggningar måste man **vänta 5 minuter**. Under tiden svarar API:et **429 Too Many Requests**.
+- Spärren gäller både **per konto** och **per IP-adress**. Bara per IP räcker inte: en angripare med 100 datorer får då 100 gånger så många försök. Per konto spelar det ingen roll hur många datorer angriparen har.
+- Bygg det med TDD: ett API-test som loggar in fel 5 gånger (401) och kontrollerar att sjätte försöket ger 429 (rött först).
+
+**2. Krav på lösenordet vid registrering:** minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Annars 400. Enhetstester i en ny testklass, `UserRegistrationRulesTests`, med gränsfallen 11 och 12 tecken, och lösenord som saknar stor bokstav, liten bokstav eller siffra.
+
+**Hur mycket hjälper det?** Takten bestäms av vår server, inte av hur smart angriparen är. Med spärren hinner man 5 försök var 5:e minut, alltså ungefär **1 försök i minuten**.
+
+| Antal lösenord att prova | Utan spärr (~450/min) | Med spärren (~1/min) |
+| --- | --- | --- |
+| De 100 vanligaste | 13 sekunder | 1 timme 40 minuter |
+| De 10 000 vanligaste | 22 minuter | **ungefär 7 dygn** |
+| 1 miljon | 37 timmar | **ungefär 2 år** |
+| Alla möjliga lösenord med 12 tecken (stora och små bokstäver och siffror, ungefär 3 × 10²¹) | Omöjligt | Omöjligt |
+
+**Varför vi behöver båda delarna:** Spärren gör att man bara hinner prova vanliga lösenord, och kravet gör att de vanligaste korta lösenorden inte går att välja. Men människor väljer ofta förutsägbara lösenord som ändå uppfyller kraven, till exempel `Sommaren2024`. En angripare, eller en AI som vet något om användaren (namn, födelseår, husdjur), börjar med sådana gissningar. Då kan det räcka med några tiotal försök. Ett nästa steg kan vara att neka lösenord som finns på listor över vanliga lösenord.
+
+**Att tänka på när det byggs:**
+- **Testerna:** API-testerna och Postman-samlingen loggar in flera gånger. Spärren kan behöva vara avstängd eller ha en högre gräns i miljön `Testing`, annars blir testerna röda av fel anledning. Lösenordet i Postman (`DemoPassword123!`) uppfyller redan kraven.
+- **Azure:** Bakom Azures lastbalanserare ser API:et lastbalanserarens IP-adress, inte användarens. Då behövs `ForwardedHeaders`, annars delar alla användare på samma spärr.
+- **Baksidan med spärr per konto:** Vem som helst kan låsa ute någon annan i 5 minuter genom att skriva fel lösenord med flit. Det är därför spärren är tillfällig och inte låser kontot för gott.
+- **Bara en server:** Räkningen sparas i serverns minne, precis som sessionerna. Det räcker för oss.
+
+**Kvar:** Åtgärden byggs före inlämningen (beslut 2026-12-07), med TDD: först lösenordskraven, sedan spärren.

@@ -80,6 +80,16 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 
 **TC-24 och TC-25** gav 201 när vi testade, eftersom regeln inte fanns än. Sedan AV-09 är rättad nekas de, och det kontrolleras av enhetstester.
 
+## Session 4: Säkerhet i inloggningen (2026-12-07)
+
+**Syfte:** Hitta en säkerhetsrisk och visa den med ett test.
+**Hur vi tänkte:** Vad händer om någon försöker gissa lösenordet många gånger i rad? Vi tittade först i koden för inloggningen och såg att försöken inte räknas. Sedan testade vi det.
+**Version:** `main` efter PR #32. API:et lokalt, miljön *local* i Postman.
+
+| ID | Förutsättning | Vad vi skickade | Väntat | Faktiskt (session 4) | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-26 | En registrerad användare | `POST /api/auth/login` med fel lösenord, 30 gånger i rad (Postman Runner, bara anrop 05, 30 iterationer) | Efter några försök: 429 Too Many Requests | 401 alla 30 gångerna, på under 4 sekunder | ❌ AV-14 |
+
 ## Vilka tester har vi gjort automatiska?
 
 | Testfall | Testnivå | Varför den nivån | Status |
