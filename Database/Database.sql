@@ -1,6 +1,7 @@
 
 
 
+
 CREATE DATABASE IF NOT EXISTS simple_auctions;
 USE simple_auctions;
 

@@ -1,3 +1,4 @@
+
 INSERT INTO `Köksredskap`
     (Namn, Pris, Beskrivning)
 VALUES
