@@ -130,7 +130,9 @@ Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av
 
 ![Den röda pipelinen i demo-PR #29](Images/veronica/12-rod-pipeline-pr29.png)
 
-![Testet för 0,49 som fångade felet](Images/veronica/13-rott-test-i-ci.png)
+![Enhetstesterna i CI: 1 av 8 misslyckades](Images/veronica/13-rott-test-i-ci.png)
+
+Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) syns i [bilden från min lokala körning](Images/veronica/11-felandring-lokalt-rott.png).
 
 **Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
 
@@ -144,15 +146,16 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
 | [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
-| [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, godkännande, grön pipeline och CodeQL krävs |
-| [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte, någon annan måste godkänna |
+| [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. Kravet på godkännande ligger under den hopfällda "Show additional settings". |
+| [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
 | [Min granskning av PR #26](Images/veronica/07-granskning-pr26.png) | Granskning hittade att GET för bud hade försvunnit, trots grön CI |
 | [Sandras granskning av PR #5](Images/veronica/07b-granskning-sandra-pr5.png) | Granskningen går åt båda hållen |
 | [Issues](Images/veronica/08-issues-avvikelser.png) | Avvikelserna som issues med etiketter och ansvarig |
-| [TDD, AV-07](Images/veronica/09-tdd-commits-av07.png) och [AV-09](Images/veronica/09b-tdd-commits-av09.png) | Testet committades före rättningen |
+| [TDD, AV-07](Images/veronica/09-tdd-commits-av07.png) | Min PR #24: testet committades före rättningen |
+| [TDD, AV-09](Images/veronica/09b-tdd-commits-av09.png) | **Sandras** PR #27, som exempel på att hela gruppen arbetar test först. AV-09 är Sandras rättning, inte min. |
 | [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
 | [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
-| [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel |
+| [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar bara sammanfattningen (1 av 8 rött). Testnamnet syns i bild 11. |
 
 ## Hur jag har använt AI
 

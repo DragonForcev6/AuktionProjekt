@@ -116,11 +116,13 @@ Rulesetet **Skydda main** kräver allt det här innan en pull request kan slås 
 
 ![Rulesetet gäller main](bidrag/Images/veronica/05a-ruleset-mal.png)
 
-![Reglerna i rulesetet](bidrag/Images/veronica/05b-ruleset-regler.png)
+![Reglerna i rulesetet: pull request, gröna kontroller, ingen force push och CodeQL](bidrag/Images/veronica/05b-ruleset-regler.png)
 
-Så här ser det ut när en pull request har gröna tester men ingen har godkänt den än. Knappen för att slå ihop är grå:
+På bilden syns att reglerna är påslagna. Detaljerna, som kravet på ett godkännande, ligger under den hopfällda "Show additional settings".
 
-![Merge blockerad i väntan på granskning](bidrag/Images/veronica/06-merge-blockerad.png)
+Så här såg det ut när PR #24 hade gröna tester men ännu inte var godkänd. Knappen för att slå ihop är grå, och det finns **två** blockeringar: ingen har godkänt den, och den väntar på CodeQL-resultat (det var när CodeQL-regeln kom för tidigt, se ovan):
+
+![Merge blockerad: granskning saknas och CodeQL-resultat väntas](bidrag/Images/veronica/06-merge-blockerad.png)
 
 Och när någon pushar nya ändringar efter ett godkännande tas godkännandet bort automatiskt:
 
@@ -150,7 +152,9 @@ I pull requesten: klicka **Details** vid den kontroll du vill titta på. Testres
 
 ![Röd pipeline i demo-PR #29](bidrag/Images/veronica/12-rod-pipeline-pr29.png)
 
-![Testet som fångade felet](bidrag/Images/veronica/13-rott-test-i-ci.png)
+![Enhetstesterna i CI: 1 av 8 misslyckades](bidrag/Images/veronica/13-rott-test-i-ci.png)
+
+Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) syns i den lokala körningen i [BUGS.md, AV-09](BUGS.md#av-09) och i CI-loggen.
 
 ## Kvar att göra
 

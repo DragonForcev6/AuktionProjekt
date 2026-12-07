@@ -263,13 +263,17 @@ De nästlade `bin`-mapparna fick tas bort för hand (sökvägarna var för lång
 **Regressionstest:** `BidRulesTests.Validate_AmountBelowMinimum_ReturnsError` med `0.49` (precis under gränsen), `0` och `-1`. `Validate_AmountWithinLimits_ReturnsNull` testar nu `0.50` i stället för `0.01`, som inte längre är giltigt.
 **Så vet vi att det fungerar:** Rött före rättningen (3 av 8: `Assert.NotNull() Failure: Value is null`), grönt efter (8 av 8). Testet och rättningen ligger i olika commits.
 
-![Commit-historiken för AV-09: testet (rött) committades före rättningen](bidrag/Images/veronica/09b-tdd-commits-av09.png)
+![Commit-historiken i Sandras PR #27: testet (rött) committades före rättningen](bidrag/Images/veronica/09b-tdd-commits-av09.png)
 
-**Feländring (2026-12-04):** För att visa att testet verkligen vaktar gränsen ändrades `MinAmount` med flit till 0,40 i demo-PR #29. Då godkändes plötsligt 0,49, och testet för `0.49` blev rött, först lokalt och sedan i CI. Pipelinen stoppade, och PR:en stängdes utan merge.
+**Feländring (2026-12-04, Veronica):** För att visa att testet verkligen vaktar gränsen ändrades `MinAmount` med flit till 0,40 i demo-PR #29. Då godkändes plötsligt 0,49, och testet för `0.49` blev rött, först lokalt och sedan i CI. Pipelinen stoppade, och PR:en stängdes utan merge.
+
+Lokalt syns vilket test som föll:
 
 ![Testet för 0.49 blev rött lokalt](bidrag/Images/veronica/11-felandring-lokalt-rott.png)
 
-![Samma test rött i CI](bidrag/Images/veronica/13-rott-test-i-ci.png)
+I CI blev 1 av 8 enhetstester rött, och pipelinen stoppade:
+
+![Enhetstesterna i CI: 1 av 8 misslyckades](bidrag/Images/veronica/13-rott-test-i-ci.png)
 **Kvar:** Regeln att varje bud måste vara minst 0,50 kr högre än det högsta (R-06) rättas i [AV-05](#av-05).
 
 ---
