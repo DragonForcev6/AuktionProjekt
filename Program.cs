@@ -2,9 +2,12 @@ using Microsoft.AspNetCore.Identity;
 using SimpleAuctions.Endpoints;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+// AV-14: en gemensam räknare för misslyckade inloggningar (singleton, så att den överlever mellan anrop)
+builder.Services.AddSingleton<LoginAttemptTracker>();
 // AV-06: stoppa direkt om anslutningssträngen saknas (fail fast),
 // i stället för att starta och ge 500 vid första anropet mot databasen.
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuctionDatabase")))
