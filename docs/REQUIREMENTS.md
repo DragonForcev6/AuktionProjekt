@@ -39,6 +39,17 @@ Det här är de knepiga lägena, och vad som ska hända i dem.
 
 **Hur exakt är tiden?** Tider sparas i UTC med mikrosekunder (`DATETIME(6)`). Vem som var "först" avgörs av serverns klocka. Har två bud exakt samma tid vinner det med lägst id.
 
+## Säkerhet i inloggningen
+
+Reglerna kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2026-12-07.
+
+| ID | Regel | Status | Tester / avvikelse |
+| --- | --- | --- | --- |
+| R-24 | Ett lösenord måste ha minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Specialtecken är tillåtna men inget krav. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests`; AV-14 |
+| R-25 | Efter **5 misslyckade inloggningar** mot **samma konto** är kontot spärrat i **5 minuter**. Under tiden svarar inloggningen **429 Too Many Requests**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren. Spärren gäller kontot, oavsett om man loggar in med e-post eller användarnamn. | ✅ för e-post · 🔨 användarnamn (kommer med R-23) | `LoginAttemptTrackerTests`, `LoginBlockTests`; AV-14; TC-26 |
+
+**Inte spärr per IP-adress:** På Azure och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
+
 ## Användare och behörighet
 
 | ID | Regel | Status |
