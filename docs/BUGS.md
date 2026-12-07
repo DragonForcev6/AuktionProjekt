@@ -31,7 +31,7 @@ Fel som inte är rättade finns också som [GitHub-issues](https://github.com/Dr
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-12](#av-12) | Bud tas emot efter att auktionen har slutat | Hög | Kod | 🟢 Åtgärdad |
 | [AV-13](#av-13) | Auktionen räknas som slut redan på sluttiden, fast regeln säger efter | Låg | Kod | 🟢 Åtgärdad |
-| [AV-14](#av-14) | Inloggningen har ingen spärr, så man kan gissa lösenord hur många gånger som helst | Hög | Krav saknas | 🔴 Öppen (lösenordskrav klart, spärr kvar) |
+| [AV-14](#av-14) | Inloggningen har ingen spärr, så man kan gissa lösenord hur många gånger som helst | Hög | Krav saknas | 🟢 Åtgärdad |
 
 ---
 
@@ -378,7 +378,7 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Lösenordskraven är klara, spärren är kvar |
+| Status | 🟢 Åtgärdad 2026-12-07 (spärr per konto och lösenordskrav). Se kända begränsningar nedan. |
 | Hittad | 2026-12-07, när vi letade efter ett säkerhetsfynd i inloggningen (Veronica) |
 | Allvarlighet | Hög: säkerhetsrisk |
 | Felanalys | **Krav saknas** (ingen regel för hur många inloggningsförsök som är tillåtna) |
@@ -395,22 +395,27 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 
 **Ett fynd till i samma område:** Det finns inget krav på hur långt lösenordet måste vara. `UserRegistrationRules` kräver bara att det inte är tomt och högst 128 tecken, så lösenordet `a` godkänns. Det gör det ännu lättare att gissa rätt.
 
-**Föreslagen åtgärd, i två delar:**
+**Åtgärd, i två delar (beslut 2026-12-07: byggs före inlämningen):**
 
-**1. Spärr efter 5 felaktiga försök.** Efter 5 felaktiga inloggningar måste man **vänta 5 minuter**. Under tiden svarar API:et **429 Too Many Requests**.
-- Spärren gäller både **per konto** och **per IP-adress**. Bara per IP räcker inte: en angripare med 100 datorer får då 100 gånger så många försök. Per konto spelar det ingen roll hur många datorer angriparen har.
-- Bygg det med TDD: ett API-test som loggar in fel 5 gånger (401) och kontrollerar att sjätte försöket ger 429 (rött först).
+**1. Spärr efter 5 felaktiga försök ✅ (2026-12-07, Veronica).** Efter 5 felaktiga inloggningar mot samma konto svarar API:et **429 Too Many Requests** i **5 minuter**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren.
+- **Hur:** Klassen `LoginAttemptTracker` räknar misslyckade försök per e-postadress i serverns minne. Den tar en `TimeProvider`, så att tiden går att styra i testerna. Inloggningen kontrollerar spärren *innan* databasen används. E-posten görs om till små bokstäver utan mellanslag först, så att `Blocked@Example.test` inte kan användas för att kringgå spärren.
+- **Regressionstester:**
+  - `LoginAttemptTrackerTests` (enhetstester med en fejkad klocka): 4 försök ger ingen spärr, 5 ger spärr, fortfarande spärrat efter 4 min 59 s, släppt efter 5 min, en lyckad inloggning nollställer, och andra konton påverkas inte.
+  - `LoginBlockTests.Login_AfterFiveFailures_Returns429` (API-test): ett konto med 5 misslyckade försök får 429. Ingen databas behövs.
+- **TDD:** Enhetstesterna var röda först (spärren slog aldrig till). API-testet var rött med "väntat 429, fick 500", eftersom inloggningen gick vidare till databasen. Tester och kod ligger i olika commits.
+- **Feländring:** När gränsen ändrades från `>=` till `>`, så att spärren kom först efter 6 försök, blev 2 enhetstester röda.
+- **Testat igen (TC-26):** Samma Runner-test som förut, 30 felaktiga inloggningar. Nu gav försök 1–5 401 och försök 6–30 **429**. Testet i anrop 05 väntar sig 401, så de 25 sista visas som *Failed* i Runner. Det är just det som visar att spärren fungerar.
 
-**2. Krav på lösenordet vid registrering:** minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Annars 400. Specialtecken är tillåtna men inget krav, eftersom längden gör mest för säkerheten.
+![Efter spärren: 5 gröna (401) och 25 röda (429) av 30 försök](bidrag/Images/veronica/14c-efter-sparr-429.png)
 
-**✅ Lösenordskraven är klara (2026-12-07, Veronica):** Kontrollerna ligger i `UserRegistrationRules.Validate`.
+**2. Krav på lösenordet vid registrering ✅ (2026-12-07, Veronica):** minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Annars 400. Specialtecken är tillåtna men inget krav, eftersom längden gör mest för säkerheten. Kontrollerna ligger i `UserRegistrationRules.Validate`.
 - **Regressionstest:** `UserRegistrationRulesTests` (enhetstester).
   - `Validate_ValidPassword_ReturnsNull` godkänner `Abcdefghij12` (exakt 12 tecken) och `DemoPassword123!` (med specialtecken, samma som i Postman).
   - `Validate_WeakPassword_ReturnsNotNull` nekar `Abcdefghij1` (11 tecken), `abcdefghij12` (ingen stor bokstav), `ABCDEFGHIJ12` (ingen liten bokstav) och `Abcdefghijkl` (ingen siffra).
-- **TDD:** Testerna committades först och var röda: de fyra svaga lösenorden godkändes ("Value is null"). Efter rättningen var alla 17 enhetstester gröna. Testerna och rättningen ligger i olika commits.
-- **Feländring:** När gränsen tillfälligt sänktes till 11 tecken (`< 11`) blev fallet `Abcdefghij1` rött. Testerna märker alltså om någon sänker gränsen.
+- **TDD:** Testerna committades först och var röda: de fyra svaga lösenorden godkändes ("Value is null"). Efter rättningen var alla enhetstester gröna.
+- **Feländring:** När gränsen tillfälligt sänktes till 11 tecken (`< 11`) blev fallet `Abcdefghij1` rött.
 
-**Hur mycket hjälper det?** Takten bestäms av vår server, inte av hur smart angriparen är. Med spärren hinner man 5 försök var 5:e minut, alltså ungefär **1 försök i minuten**.
+**Hur mycket hjälper det?** Takten bestäms av vår server, inte av hur smart angriparen är. Med spärren hinner man 5 försök var 5:e minut, alltså ungefär **1 försök i minuten** per konto.
 
 | Antal lösenord att prova | Utan spärr (~450/min) | Med spärren (~1/min) |
 | --- | --- | --- |
@@ -419,12 +424,11 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 | 1 miljon | 37 timmar | **ungefär 2 år** |
 | Alla möjliga lösenord med 12 tecken (stora och små bokstäver och siffror, ungefär 3 × 10²¹) | Omöjligt | Omöjligt |
 
-**Varför vi behöver båda delarna:** Spärren gör att man bara hinner prova vanliga lösenord, och kravet gör att de vanligaste korta lösenorden inte går att välja. Men människor väljer ofta förutsägbara lösenord som ändå uppfyller kraven, till exempel `Sommaren2024`. En angripare, eller en AI som vet något om användaren (namn, födelseår, husdjur), börjar med sådana gissningar. Då kan det räcka med några tiotal försök. Ett nästa steg kan vara att neka lösenord som finns på listor över vanliga lösenord.
+**Varför vi behöver båda delarna:** Spärren gör att man bara hinner prova vanliga lösenord, och kravet gör att de vanligaste korta lösenorden inte går att välja. Men människor väljer ofta förutsägbara lösenord som ändå uppfyller kraven, till exempel `Sommaren2024`. En angripare, eller en AI som vet något om användaren (namn, födelseår, husdjur), börjar med sådana gissningar. Då kan det räcka med några tiotal försök.
 
-**Att tänka på när det byggs:**
-- **Testerna:** API-testerna och Postman-samlingen loggar in flera gånger. Spärren kan behöva vara avstängd eller ha en högre gräns i miljön `Testing`, annars blir testerna röda av fel anledning. Lösenordet i Postman (`DemoPassword123!`) uppfyller redan kraven.
-- **Azure:** Bakom Azures lastbalanserare ser API:et lastbalanserarens IP-adress, inte användarens. Då behövs `ForwardedHeaders`, annars delar alla användare på samma spärr.
-- **Baksidan med spärr per konto:** Vem som helst kan låsa ute någon annan i 5 minuter genom att skriva fel lösenord med flit. Det är därför spärren är tillfällig och inte låser kontot för gott.
-- **Bara en server:** Räkningen sparas i serverns minne, precis som sessionerna. Det räcker för oss.
-
-**Kvar:** Åtgärden byggs före inlämningen (beslut 2026-12-07), med TDD: först lösenordskraven, sedan spärren.
+**Kända begränsningar:**
+- **Ingen spärr per IP-adress.** Vi valde att bara spärra per konto. Spärren per konto fungerar oavsett hur många datorer angriparen har, och det var huvudpoängen. En spärr per IP med gränsen 5 vore farlig för oss: bakom Azures lastbalanserare kan alla användare se ut att ha samma IP-adress, och i ett skolnätverk delar hela klassen en adress. Då skulle 5 felskrivningar från vem som helst spärra alla. En IP-spärr kräver `ForwardedHeaders` och en mycket högre gräns.
+- **En angripare kan prova *ett* vanligt lösenord mot *många* konton** (password spraying). Spärren per konto stoppar inte det, men lösenordskraven gör det svårare.
+- **Vem som helst kan låsa ute någon annan i 5 minuter** genom att skriva fel lösenord med flit. Därför är spärren tillfällig och låser inte kontot för gott.
+- **Bara en server:** Räkningen sparas i serverns minne, precis som sessionerna. Den nollställs när appen startas om. Det räcker för oss.
+- **Nästa steg:** neka lösenord som finns på listor över vanliga lösenord.

@@ -88,7 +88,9 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 
 | ID | Förutsättning | Vad vi skickade | Väntat | Faktiskt (session 4) | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-26 | En registrerad användare | `POST /api/auth/login` med fel lösenord, 30 gånger i rad (Postman Runner, bara anrop 05, 30 iterationer) | Efter några försök: 429 Too Many Requests | 401 alla 30 gångerna, på under 4 sekunder | ❌ AV-14 |
+| TC-26 | En registrerad användare | `POST /api/auth/login` med fel lösenord, 30 gånger i rad (Postman Runner, bara anrop 05, 30 iterationer) | Efter några försök: 429 Too Many Requests | 401 alla 30 gångerna, på under 4 sekunder | 🔁 AV-14 |
+
+**Testat igen efter rättningen av AV-14 (2026-12-07):** Samma Runner-test gav 401 på försök 1–5 och **429** på försök 6–30 ✅.
 
 ## Vilka tester har vi gjort automatiska?
 
@@ -105,6 +107,7 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | TC-23 | Integrationstest | Att gränsen i koden och i databasen stämmer överens | ✅ `BidRepositoryTests` mot riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev testet rött (2026-12-01) |
 | Bud efter sluttiden (AV-12, AV-13) | Enhetstest (`AuctionRules`) | Tiden går att styra med en fejkad klocka, så gränsfallet "exakt vid sluttiden" kan testas | ✅ `AuctionRulesTests` (före, exakt vid och efter). Att endpointen svarar 409 är testat för hand. |
 | Lösenordskrav (AV-14) | Enhetstest (`UserRegistrationRules`) | Ren regellogik med gränsfall (11 och 12 tecken), snabbt och utan databas | ✅ `UserRegistrationRulesTests` (2026-12-07) |
+| Spärr efter 5 felaktiga inloggningar (AV-14, TC-26) | Enhetstest (`LoginAttemptTracker`) och API-test | Tiden styrs med en fejkad klocka, så gränserna 4/5 försök och 4:59/5:00 minuter kan testas utan att vänta. API-testet visar att inloggningen svarar 429, utan databas. | ✅ `LoginAttemptTrackerTests` (sex fall) och `LoginBlockTests.Login_AfterFiveFailures_Returns429` (2026-12-07) |
 | TC-15, TC-18, TC-19 | Enhetstest (`BidRules`) | Regellogik, alla reglerna är bestämda | Inte påbörjat (TC-18 är AV-04, TC-19 är AV-05) |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | Inte påbörjat |
 
