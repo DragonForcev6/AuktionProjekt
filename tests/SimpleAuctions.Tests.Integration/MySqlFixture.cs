@@ -4,7 +4,7 @@ using Testcontainers.MySql;
 namespace SimpleAuctions.Tests.Integration;
 
 //Startar en MySql - container en gång per 
-// testklass och skapar tabellerna med script.sql.
+// testklass och skapar tabellerna med Database.sql och Insert_Data.sql
 public class MySqlFixture : IAsyncLifetime
 {   // Skapar containern
     private readonly MySqlContainer container = new MySqlBuilder("mysql:8.4")
@@ -15,9 +15,16 @@ public class MySqlFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await container.StartAsync();
-        string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "script.sql"));
-        await container.ExecScriptAsync(script);
+     await container.StartAsync();
+
+    string databaseScript = await File.ReadAllTextAsync(
+    Path.Combine(AppContext.BaseDirectory, "Database.sql"));
+
+    string insertScript = await File.ReadAllTextAsync(
+    Path.Combine(AppContext.BaseDirectory, "Insert_Data.sql"));
+
+    await container.ExecScriptAsync(databaseScript);
+    await container.ExecScriptAsync(insertScript);
     }
 
     public Task DisposeAsync() => container.DisposeAsync().AsTask();

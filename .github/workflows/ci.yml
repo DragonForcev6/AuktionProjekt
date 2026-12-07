@@ -22,6 +22,20 @@ jobs:
       - name: Bygg API
         run: dotnet build SimpleAuctions.csproj --configuration Release
 
+      # Dependency gate: stoppar om API:et använder ett NuGet-paket (direkt eller
+      # indirekt) med känd sårbarhet av allvarlighet High eller Critical.
+      # Low/Moderate visas i loggen men stoppar inte. Se docs/PIPELINE.md.
+      - name: Dependency gate (sårbara NuGet-paket)
+        run: |
+          dotnet list SimpleAuctions.csproj package --vulnerable --include-transitive
+          dotnet list SimpleAuctions.csproj package --vulnerable --include-transitive --format json > vulnerable.json
+          blocking=$(grep -cE '"severity": "(High|Critical)"' vulnerable.json || true)
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::$blocking sårbarhet(er) med allvarlighet High/Critical. Uppdatera paketet innan merge."
+            exit 1
+          fi
+          echo "Inga sårbarheter som blockerar."
+
       - name: Enhetstester
         run: dotnet test tests/SimpleAuctions.Tests.Unit --configuration Release --logger trx --results-directory TestResults
 
@@ -70,8 +84,10 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Skapa tabeller
-        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/script.sql
-
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/Database.sql
+        
+      - name: Lägg in grunddata
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/Insert_Data.sql
       - name: Starta API
         run: |
           nohup dotnet run --project SimpleAuctions.csproj --configuration Release --no-launch-profile --urls http://localhost:5000 > api.log 2>&1 &
