@@ -23,8 +23,14 @@
     <ProjectReference Include="..\..\SimpleAuctions.csproj" />
   </ItemGroup>
 
- <ItemGroup>
-    <None Include="..\..\Database\script.sql" Link="script.sql" CopyToOutputDirectory="PreserveNewest" />
+    <ItemGroup>
+      <None Include="..\..\Database\Database.sql"
+            Link="Database.sql"
+            CopyToOutputDirectory="PreserveNewest" />
+  
+      <None Include="..\..\Database\Insert_Data.sql"
+            Link="Insert_Data.sql"
+            CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   
 </Project>

@@ -84,8 +84,10 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Skapa tabeller
-        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/script.sql
-
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/Database.sql
+        
+      - name: Lägg in grunddata
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/Insert_Data.sql
       - name: Starta API
         run: |
           nohup dotnet run --project SimpleAuctions.csproj --configuration Release --no-launch-profile --urls http://localhost:5000 > api.log 2>&1 &

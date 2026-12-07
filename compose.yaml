@@ -1,4 +1,3 @@
-name: simple-auctions-simplified
 services:
   database:
     image: mysql:8.4
@@ -12,7 +11,8 @@ services:
       - "3308:3306"
     volumes:
       - simplified_mysql_data:/var/lib/mysql
-      - ./Database/script.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./Database/Database.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./Database/Insert_Data.sql:/docker-entrypoint-initdb.d/002-seed-data.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
