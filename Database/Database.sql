@@ -2,7 +2,10 @@
 
 
 
-CREATE DATABASE IF NOT EXISTS simple_auctions;
+CREATE DATABASE IF NOT EXISTS simple_auctions
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
 USE simple_auctions;
 
 -- 1. USERS
@@ -11,7 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(254) NOT NULL UNIQUE,
     password_hash VARCHAR(512) NOT NULL,
     username VARCHAR(50) UNIQUE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 2. AUCTIONS
@@ -27,7 +30,7 @@ CREATE TABLE IF NOT EXISTS auctions (
 
     CONSTRAINT fk_auctions_seller
         FOREIGN KEY (seller_id) REFERENCES users(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 3. BIDS
@@ -45,13 +48,13 @@ CREATE TABLE IF NOT EXISTS bids (
         FOREIGN KEY (auction_id) REFERENCES auctions(id),
 
     INDEX idx_auction_amount (auction_id, amount)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 4. KÖKSREDSKAP
-CREATE TABLE IF NOT EXISTS `Köksredskap`(
+CREATE TABLE IF NOT EXISTS `Köksredskap` (
     Id INT AUTO_INCREMENT PRIMARY KEY,
     Namn VARCHAR(100) NOT NULL,
     Pris DECIMAL(10,2) NOT NULL,
     Beskrivning VARCHAR(255)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
