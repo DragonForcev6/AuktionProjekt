@@ -32,8 +32,9 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 ## Kan göras utan att vänta på någon
 
 - [ ] **Testplan** (`docs/TESTPLAN.md`): Vad vi testar, vilka risker som är viktigast, vilka testmetoder vi använder och varför, testdata och miljö. Den ska med i inlämningen och saknas helt än.
-- [x] **Säkerhetsfynd:** [AV-14](BUGS.md#av-14): inloggningen har ingen spärr mot att gissa lösenord. Visat med TC-26 (30 felaktiga inloggningar, alla 401, inget 429). Åtgärd föreslagen: rate limiter med 429 efter 5 försök per minut (2026-12-07, Veronica).
-  - [ ] **Åtgärden byggs före inlämningen** (beslut 2026-12-07). Del 1: lösenord med minst 12 tecken, stor och liten bokstav och siffra (400). Del 2: spärr i 5 minuter efter 5 felaktiga försök (429). Veronica.
+- [x] **Säkerhetsfynd:** [AV-14](BUGS.md#av-14): inloggningen har ingen spärr mot att gissa lösenord. Visat med TC-26 (30 felaktiga inloggningar, alla 401, inget 429). Åtgärd: krav på lösenordet och spärr i 5 minuter efter 5 felaktiga försök (2026-12-07, Veronica).
+  - [x] **Lösenordskrav:** minst 12 tecken, stor och liten bokstav och siffra, annars 400. `UserRegistrationRulesTests` (2026-12-07).
+  - [ ] **Spärr:** 5 minuter efter 5 felaktiga inloggningar (429), per konto och per IP. Veronica.
 - [ ] **Driftsättning:** Till den molntjänst vi väljer, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.

@@ -31,7 +31,7 @@ Fel som inte är rättade finns också som [GitHub-issues](https://github.com/Dr
 | [AV-11](#av-11) | CI installerade aldrig .NET 10 men blev ändå grön | Medel | Miljö/konfiguration | 🟢 Åtgärdad |
 | [AV-12](#av-12) | Bud tas emot efter att auktionen har slutat | Hög | Kod | 🟢 Åtgärdad |
 | [AV-13](#av-13) | Auktionen räknas som slut redan på sluttiden, fast regeln säger efter | Låg | Kod | 🟢 Åtgärdad |
-| [AV-14](#av-14) | Inloggningen har ingen spärr, så man kan gissa lösenord hur många gånger som helst | Hög | Krav saknas | 🔴 Öppen (säkerhetsfynd) |
+| [AV-14](#av-14) | Inloggningen har ingen spärr, så man kan gissa lösenord hur många gånger som helst | Hög | Krav saknas | 🔴 Öppen (lösenordskrav klart, spärr kvar) |
 
 ---
 
@@ -378,7 +378,7 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Åtgärd föreslagen, inte byggd än |
+| Status | 🔴 Öppen. Lösenordskraven är klara, spärren är kvar |
 | Hittad | 2026-12-07, när vi letade efter ett säkerhetsfynd i inloggningen (Veronica) |
 | Allvarlighet | Hög: säkerhetsrisk |
 | Felanalys | **Krav saknas** (ingen regel för hur många inloggningsförsök som är tillåtna) |
@@ -401,7 +401,14 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 - Spärren gäller både **per konto** och **per IP-adress**. Bara per IP räcker inte: en angripare med 100 datorer får då 100 gånger så många försök. Per konto spelar det ingen roll hur många datorer angriparen har.
 - Bygg det med TDD: ett API-test som loggar in fel 5 gånger (401) och kontrollerar att sjätte försöket ger 429 (rött först).
 
-**2. Krav på lösenordet vid registrering:** minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Annars 400. Enhetstester i en ny testklass, `UserRegistrationRulesTests`, med gränsfallen 11 och 12 tecken, och lösenord som saknar stor bokstav, liten bokstav eller siffra.
+**2. Krav på lösenordet vid registrering:** minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Annars 400. Specialtecken är tillåtna men inget krav, eftersom längden gör mest för säkerheten.
+
+**✅ Lösenordskraven är klara (2026-12-07, Veronica):** Kontrollerna ligger i `UserRegistrationRules.Validate`.
+- **Regressionstest:** `UserRegistrationRulesTests` (enhetstester).
+  - `Validate_ValidPassword_ReturnsNull` godkänner `Abcdefghij12` (exakt 12 tecken) och `DemoPassword123!` (med specialtecken, samma som i Postman).
+  - `Validate_WeakPassword_ReturnsNotNull` nekar `Abcdefghij1` (11 tecken), `abcdefghij12` (ingen stor bokstav), `ABCDEFGHIJ12` (ingen liten bokstav) och `Abcdefghijkl` (ingen siffra).
+- **TDD:** Testerna committades först och var röda: de fyra svaga lösenorden godkändes ("Value is null"). Efter rättningen var alla 17 enhetstester gröna. Testerna och rättningen ligger i olika commits.
+- **Feländring:** När gränsen tillfälligt sänktes till 11 tecken (`< 11`) blev fallet `Abcdefghij1` rött. Testerna märker alltså om någon sänker gränsen.
 
 **Hur mycket hjälper det?** Takten bestäms av vår server, inte av hur smart angriparen är. Med spärren hinner man 5 försök var 5:e minut, alltså ungefär **1 försök i minuten**.
 
