@@ -1,3 +1,5 @@
+USE simple_auctions;
+
 
 INSERT INTO `Köksredskap`
     (Namn, Pris, Beskrivning)
