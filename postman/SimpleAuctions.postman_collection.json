@@ -65,24 +65,14 @@
       "name": "02 Registrera köpare",
       "event": [
         {
-          "listen": "prerequest",
-          "script": {
-            "exec": [
-              ""
-            ],
-            "type": "text/javascript",
-            "packages": {}
-          }
-        },
-        {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status 201 Created\", () => {\r",
+              "pm.test(\"Status 201 Created\", function () {\r",
               "    pm.response.to.have.status(201);\r",
               "});\r",
               "\r",
-              "pm.test(\"Lösenordet syns inte i svaret\", () => {\r",
+              "pm.test(\"Lösenordet syns inte i svaret\", function () {\r",
               "    const body = pm.response.json();\r",
               "    pm.expect(body).to.not.have.property(\"passwordHash\");\r",
               "});"
@@ -249,6 +239,7 @@
           "listen": "prerequest",
           "script": {
             "exec": [
+              "\r",
               ""
             ],
             "type": "text/javascript",
@@ -259,11 +250,11 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status är 200 vid rätt lösenord\", () => {\r",
+              "pm.test(\"Status är 200 vid rätt lösenord\", function () {\r",
               "    pm.response.to.have.status(200);\r",
               "});\r",
               "\r",
-              "pm.test(\"Svaret innehåller ett user-objekt\", () => {\r",
+              "pm.test(\"Svaret innehåller ett user-objekt\", function () {\r",
               "    const body = pm.response.json();\r",
               "    pm.expect(body).to.have.property(\"user\");\r",
               "});"
@@ -524,6 +515,82 @@
       "response": []
     },
     {
+      "name": "10b Lista auktioner utan inloggning",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200 OK\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Svaret är en lista\", function () {\r",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\");\r",
+              "});\r",
+              "\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10c Lista bud utan inloggning",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200 OK\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Svaret är en lista\", function () {\r",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions",
+            "{{auctionId}}",
+            "bids"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "11 Logga in köpare",
       "event": [
         {
@@ -540,11 +607,11 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status är 200 vid rätt lösenord\", () => {\r",
+              "pm.test(\"Status är 200 vid rätt lösenord\", function () {\r",
               "    pm.response.to.have.status(200);\r",
               "});\r",
               "\r",
-              "pm.test(\"Svaret innehåller ett user-objekt\", () => {\r",
+              "pm.test(\"Svaret innehåller ett user-objekt\", function () {\r",
               "    const body = pm.response.json();\r",
               "    pm.expect(body).to.have.property(\"user\");\r",
               "});"
@@ -587,15 +654,14 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status 201 Created\", () => {\r",
+              "pm.test(\"Status 201 Created\", function () {\r",
               "    pm.response.to.have.status(201);\r",
               "});\r",
               "\r",
-              "pm.test(\"Budet är 100\", () => {\r",
+              "pm.test(\"Budet är 100\", function () {\r",
               "    const body = pm.response.json();\r",
               "    pm.expect(body.amount).to.eql(100);\r",
               "});\r",
-              "\r",
               "\r",
               ""
             ],
@@ -760,6 +826,94 @@
             "api",
             "auctions",
             "{{auctionId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "16 Bud som text",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 201 Created\", function () {\r",
+              "    pm.response.to.have.status(201);\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"amount\": \"150\" }\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions",
+            "{{auctionId}}",
+            "bids"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "17 Bud som text med tre decimaler",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 400 Bad Request\", function () {\r",
+              "    pm.response.to.have.status(400);\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"amount\": \"200.555\" }\r\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions",
+            "{{auctionId}}",
+            "bids"
           ]
         }
       },
