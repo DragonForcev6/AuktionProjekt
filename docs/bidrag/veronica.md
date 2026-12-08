@@ -21,11 +21,11 @@ Läget 2026-12-08.
 | `veronica-feature/felandring-demo` | #29 | ❌ Stängd med flit | Avsiktlig feländring för att visa att pipelinen blir röd. Skulle aldrig slås ihop. |
 | `veronica-feature/images` | #31 | ❌ Stängd | Skärmdumparna. De kom med i #32 i stället. |
 | `veronica-feature/lattlasta-dokument` | #32 | ✅ Ihopslagen | Dokumentationen omskriven med enklare språk. |
-| `veronica-feature/postman-utokning` | #33 | ⏳ Väntar på granskning | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
+| `veronica-feature/postman-utokning` | #33 | ✅ Ihopslagen | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
 | `veronica-feature/av-14-losenordskrav` | #34 | ⏳ Väntar på granskning | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
 | `veronica-feature/sakerhetsfynd` | Ingen egen | Ingår i #34 | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
 | `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
-| `veronica-feature/scrumbeslut` | #35 | ⏳ Väntar på granskning | Scrumbesluten från 2026-12-07 och valet av Azure. |
+| `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen | Scrumbesluten från 2026-12-07 och valet av Azure. |
 
 ## 2026-11-29: Uppstart och utforskande testning
 

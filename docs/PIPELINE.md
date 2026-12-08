@@ -59,7 +59,7 @@ Det här jobbet körs bara om jobb 1 blev grönt. Det testar API:et på samma s�
 | MySQL 8.4 | En tom databas som bara finns medan jobbet körs | Ja |
 | Skapa tabeller | Kör `Database/script.sql` | Ja |
 | Starta API:et | `dotnet run` i bakgrunden. Väntar upp till 2 minuter på att API:et svarar, annars skrivs loggen ut | Ja |
-| Kör Postman-samlingen | Newman kör `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller) | Ja |
+| Kör Postman-samlingen | Newman kör `postman/SimpleAuctions.postman_collection.json` (20 anrop, 30 kontroller) | Ja |
 | Spara Postman-resultat | `newman.xml` och API:ets logg sparas som artefakten `postman-resultat` | – |
 
 ![Newman: 16 anrop och 24 kontroller, 0 fel](bidrag/Images/veronica/03-newman-postman-ci.png)

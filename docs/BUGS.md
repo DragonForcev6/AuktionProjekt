@@ -112,7 +112,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Varför det händer:** ASP.NET Core läser JSON med inställningen `AllowReadingFromString`, som gör att tal skickade som text också godkänns.
 **Vad vi behövde bestämma:** Skulle vi godkänna det och skriva in det i kraven, eller stänga av inställningen så att bara riktiga tal godkänns?
 **Beslut (2026-12-02):** Båda formaten godkänns. Det är nu en regel (R-09 i [REQUIREMENTS.md](REQUIREMENTS.md)), inte ett fel. Ingen kod behövde ändras.
-**Kvar:** Ett test som låser beslutet, så att ingen råkar stänga av inställningen: Postman-anrop med `{"amount": "150"}` → 201 och `{"amount": "10.555"}` → 400.
+**Test som låser beslutet (2026-12-07, Veronica):** Postman-anrop 16 skickar `{"amount": "150"}` → 201 och anrop 17 skickar `{"amount": "200.555"}` → 400. Om någon stänger av inställningen blir anrop 16 rött. Vi valde 200.555 och inte 10.555, eftersom 10.555 är lägre än det högsta budet och då skulle nekas av två skäl när AV-05 är klar. Nu är det bara decimalerna som är fel.
 
 ---
 
@@ -216,7 +216,8 @@ De gamla kontrollerna i endpointsen (`if (... is null) return Results.Unauthoriz
 
 ![Commit-historiken för AV-07: testet (rött) committades före rättningen](bidrag/Images/veronica/09-tdd-commits-av07.png)
 
-**Lucka:** När vi gjorde feländringen råkade GET-endpointen för bud också få markeringen. Inget automatiskt test märkte det, vi såg det bara i diffen. Det saknas alltså ett test som visar att man *kan* läsa utan att vara inloggad. Det passar bäst i Postman-samlingen, eftersom det behöver en databas.
+**Lucka:** När vi gjorde feländringen råkade GET-endpointen för bud också få markeringen. Inget automatiskt test märkte det, vi såg det bara i diffen. Det saknades alltså ett test som visar att man *kan* läsa utan att vara inloggad.
+**Luckan stängd (2026-12-07, Veronica):** Postman-anrop 10b (`GET /api/auctions`) och 10c (`GET /api/auctions/{id}/bids`) körs efter utloggningen och kontrollerar att svaret är 200 och en lista.
 
 ---
 
