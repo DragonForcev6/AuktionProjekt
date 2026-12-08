@@ -157,7 +157,7 @@ Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av
 
 ![Enhetstesterna i CI: 1 av 8 misslyckades](Images/veronica/13-rott-test-i-ci.png)
 
-Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) syns i [bilden från min lokala körning](Images/veronica/11-felandring-lokalt-rott.png).
+Testet som föll är `Validate_AmountBelowMinimum_ReturnsError` med `0.49`. Det syns både i bilden ovan och i [bilden från min lokala körning](Images/veronica/11-felandring-lokalt-rott.png), där jag såg det först.
 
 **Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
 
@@ -220,7 +220,7 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | 02 | [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
 | 03 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
 | 04 | [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
-| 05a, 05b | [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. Kravet på godkännande ligger under den hopfällda "Show additional settings". |
+| 05a, 05b | [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. 05b visar inställningarna för PR: ett godkännande krävs, det försvinner vid nya commitar, och alla kommentarer måste vara lösta innan merge. |
 | 06 | [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
 | 07 | [Min granskning av PR #26](Images/veronica/07-granskning-pr26.png) | Granskning hittade att GET för bud hade försvunnit, trots grön CI |
 | 07b | [Sandras granskning av PR #5](Images/veronica/07b-granskning-sandra-pr5.png) | Granskningen går åt båda hållen |
@@ -229,7 +229,7 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | 09b | [TDD, AV-09](Images/veronica/09b-tdd-commits-av09.png) | **Sandras** PR #27, som exempel på att hela gruppen arbetar test först. AV-09 är Sandras rättning, inte min. |
 | 10 | [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
 | 11 | [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
-| 12, 13 | [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar bara sammanfattningen (1 av 8 rött). Testnamnet syns i bild 11. |
+| 12, 13 | [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar testet som föll (`Validate_AmountBelowMinimum_ReturnsError`) och sammanfattningen, 1 av 8 rött. |
 | 14, 14b | [30 felaktiga inloggningar](Images/veronica/14-30-felaktiga-inloggningar.png) och [summering](Images/veronica/14b-30-felaktiga-inloggningar-summering.png) | Säkerhetsfyndet AV-14: alla 30 försök gav 401 och inget stoppade dem |
 | 14c | [Efter spärren](Images/veronica/14c-efter-sparr-429.png) | Samma test efter åtgärden: de första 5 ger 401, de 25 som kommer efter stoppas med 429 |
 | 14d | [Feländring, e-post](Images/veronica/14d-felandring-epost-rott.png) | Längdregeln för e-post ändrad till `> 255`, och testet för 255 tecken blev rött. Före min rättning var testet grönt även med felet. |

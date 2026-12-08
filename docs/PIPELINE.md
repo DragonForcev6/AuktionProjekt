@@ -116,9 +116,9 @@ Rulesetet **Skydda main** kräver allt det här innan en pull request kan slås 
 
 ![Rulesetet gäller main](bidrag/Images/veronica/05a-ruleset-mal.png)
 
-![Reglerna i rulesetet: pull request, gröna kontroller, ingen force push och CodeQL](bidrag/Images/veronica/05b-ruleset-regler.png)
+![Inställningarna för pull request i rulesetet: ett godkännande, nya commitar tar bort godkännandet, och kommentarer måste vara lösta](bidrag/Images/veronica/05b-ruleset-regler.png)
 
-På bilden syns att reglerna är påslagna. Detaljerna, som kravet på ett godkännande, ligger under den hopfällda "Show additional settings".
+På bilden är "Show additional settings" utfälld. Den visar att det krävs **ett godkännande**, att godkännandet **försvinner vid nya commitar**, och att alla **kommentarer måste vara lösta** innan merge.
 
 Så här såg det ut när PR #24 hade gröna tester men ännu inte var godkänd. Knappen för att slå ihop är grå, och det finns **två** blockeringar: ingen har godkänt den, och den väntar på CodeQL-resultat (det var när CodeQL-regeln kom för tidigt, se ovan):
 
