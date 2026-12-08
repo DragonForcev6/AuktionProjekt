@@ -18,7 +18,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 ## Väntar på beslut, eller beslutat med något kvar
 
 - [x] **Belopp som text (AV-03):** Beslut 2026-12-02: både `100` och `"100"` godkänns (R-09). Ingen kodändring.
-  - [ ] Lås beslutet med ett test i Postman: `{"amount": "150"}` → 201 och `{"amount": "10.555"}` → 400.
+  - [x] Låst med Postman-anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07).
 - [x] **Minsta höjning och första bud:** Beslut 2026-12-03: startpris 0, varje bud minst 0,50 kr högre. Första delen är klar (AV-09), resten är AV-05 ovan.
 - [x] **Auktionstyp:** Engelsk auktion med stigande bud (beslut 2026-12-01). Ingen "köp nu" och ingen förlängning i sista sekunden.
 - [x] **Kravdokument:** [REQUIREMENTS.md](REQUIREMENTS.md) med auktionstyp, regler, gränsfall och beslutslogg.
@@ -36,7 +36,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Driftsättning:** Till den molntjänst vi väljer, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
-- [ ] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Det här saknas sedan AV-07.
+- [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
 
 ## Klart
@@ -46,7 +46,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CI-pipeline, första versionen:** Bygge, enhetstester, API-tester och testresultat som artefakt (2026-11-30).
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på maxbeloppet i en riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev det rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (2026-12-02).
-- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02).
+- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07).
 - [x] **GitHub-issues:** Alla öppna avvikelser upplagda som issues #10–#17 (2026-12-02).
 - [x] **AV-10, felmeddelandet berodde på datorns språk:** Enhetstest med svensk inställning (rött), rättat med `InvariantCulture` (grönt) (2026-12-02).
 - [x] **Grön pipeline krävs för merge:** Båda CI-jobben måste vara gröna (2026-12-03).

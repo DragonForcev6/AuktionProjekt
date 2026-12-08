@@ -88,14 +88,15 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | TC-21 | API-test | Att appen vägrar starta syns först när hela appen byggs upp | ✅ `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (2026-12-03) |
 | TC-11, TC-13, TC-14 (inloggad) | API-test (regression för AV-01) | Samma orsak som TC-10 men andra indata, passar som `[Theory]` | Inte påbörjat |
 | TC-13, TC-14 (inte inloggad) | API-test | Kontrollerar att inloggningen kollas innan bodyn (AV-07) | ✅ `LoginOrderTests.Post_NotLoggedIn_WithInvalidBody_Returns401` (tre fall, 2026-12-03) |
-| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (16 anrop, 24 kontroller), körs i CI (2026-12-02) |
+| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (20 anrop, 30 kontroller), körs i CI (2026-12-02, utökad 2026-12-07) |
 | TC-15, TC-16 via API:et | API-test i Postman | Tre decimaler och för stort belopp ger 400 hela vägen | ✅ Anrop 13 och 14 i Postman-samlingen |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och utan databas | ✅ `BidRulesTests` |
 | TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gränsen för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
 | TC-23 | Integrationstest | Att gränsen i koden och i databasen stämmer överens | ✅ `BidRepositoryTests` mot riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev testet rött (2026-12-01) |
 | Bud efter sluttiden (AV-12, AV-13) | Enhetstest (`AuctionRules`) | Tiden går att styra med en fejkad klocka, så gränsfallet "exakt vid sluttiden" kan testas | ✅ `AuctionRulesTests` (före, exakt vid och efter). Att endpointen svarar 409 är testat för hand. |
 | TC-15, TC-18, TC-19 | Enhetstest (`BidRules`) | Regellogik, alla reglerna är bestämda | Inte påbörjat (TC-18 är AV-04, TC-19 är AV-05) |
-| Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | Inte påbörjat |
+| Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
+| TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |
 
 ## Vad gav de manuella testerna oss?
 
