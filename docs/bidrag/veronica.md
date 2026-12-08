@@ -226,7 +226,7 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | --- | --- | --- |
 | 01 | [Grön pipeline, PR #28](Images/veronica/01-ci-gron-pr28.png) | Bygge, tester, Postman och CodeQL körs vid varje PR |
 | 02 | [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
-| 03 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
+| 03 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 20 anrop, 30 kontroller, 0 fel (bilden tagen om efter #33, 2026-12-08) |
 | 04 | [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
 | 05a, 05b | [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. 05b visar inställningarna för PR: ett godkännande krävs, det försvinner vid nya commitar, och alla kommentarer måste vara lösta innan merge. |
 | 06 | [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
