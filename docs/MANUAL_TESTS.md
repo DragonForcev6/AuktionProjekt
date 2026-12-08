@@ -80,6 +80,18 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 
 **TC-24 och TC-25** gav 201 när vi testade, eftersom regeln inte fanns än. Sedan AV-09 är rättad nekas de, och det kontrolleras av enhetstester.
 
+## Session 4: Säkerhet i inloggningen (2026-12-07)
+
+**Syfte:** Hitta en säkerhetsrisk och visa den med ett test.
+**Hur vi tänkte:** Vad händer om någon försöker gissa lösenordet många gånger i rad? Vi tittade först i koden för inloggningen och såg att försöken inte räknas. Sedan testade vi det.
+**Version:** `main` efter PR #32. API:et lokalt, miljön *local* i Postman.
+
+| ID | Förutsättning | Vad vi skickade | Väntat | Faktiskt (session 4) | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC-26 | En registrerad användare | `POST /api/auth/login` med fel lösenord, 30 gånger i rad (Postman Runner, bara anrop 05, 30 iterationer) | Efter några försök: 429 Too Many Requests | 401 alla 30 gångerna, på under 4 sekunder | 🔁 AV-14 |
+
+**Testat igen efter rättningen av AV-14 (2026-12-07):** Samma Runner-test gav 401 på försök 1–5 och **429** på försök 6–30 ✅.
+
 ## Vilka tester har vi gjort automatiska?
 
 | Testfall | Testnivå | Varför den nivån | Status |
@@ -94,6 +106,10 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gränsen för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
 | TC-23 | Integrationstest | Att gränsen i koden och i databasen stämmer överens | ✅ `BidRepositoryTests` mot riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev testet rött (2026-12-01) |
 | Bud efter sluttiden (AV-12, AV-13) | Enhetstest (`AuctionRules`) | Tiden går att styra med en fejkad klocka, så gränsfallet "exakt vid sluttiden" kan testas | ✅ `AuctionRulesTests` (före, exakt vid och efter). Att endpointen svarar 409 är testat för hand. |
+| Lösenordskrav (AV-14) | Enhetstest (`UserRegistrationRules`) | Ren regellogik med gränsfall (11 och 12 tecken), snabbt och utan databas | ✅ `UserRegistrationRulesTests` (2026-12-07) |
+| Användarnamn och e-post vid registrering (R-26) | Enhetstest (`UserRegistrationRules`) | Ren regellogik med gränsvärden, snabbt och utan databas | ✅ `UserRegistrationRulesTests`: 50/51 tecken för användarnamn, 254/255 för e-post, tomt, mellanslag och fel format. Tre feländringar gav vardera ett rött test (2026-12-08) |
+| Profil utan inloggning (`GET /api/users/{id}`) | API-test | Att sessionen kontrolleras före allt annat syns bara när hela API:et körs. Ingen databas behövs, eftersom kontrollen sker först. | ✅ `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Med kontrollen bortkommenterad blev svaret 403 i stället för 401, och testet blev rött (2026-12-08) |
+| Spärr efter 5 felaktiga inloggningar (AV-14, TC-26) | Enhetstest (`LoginAttemptTracker`) och API-test | Tiden styrs med en fejkad klocka, så gränserna 4/5 försök och 4:59/5:00 minuter kan testas utan att vänta. API-testet visar att inloggningen svarar 429, utan databas. | ✅ `LoginAttemptTrackerTests` (sex fall) och `LoginBlockTests.Login_AfterFiveFailures_Returns429` (2026-12-07) |
 | TC-15, TC-18, TC-19 | Enhetstest (`BidRules`) | Regellogik, alla reglerna är bestämda | Inte påbörjat (TC-18 är AV-04, TC-19 är AV-05) |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
 | TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |

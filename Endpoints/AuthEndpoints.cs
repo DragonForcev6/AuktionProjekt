@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Services;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -11,15 +12,26 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth/login");
         group.MapPost("", async (LoginDto data, HttpContext context, UserRepository repository,
-            IPasswordHasher<User> hasher) =>
+            IPasswordHasher<User> hasher, LoginAttemptTracker tracker) =>
         {
             if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
                 || data.Email.Length > 254 || data.Password.Length > 128)
                 return Results.BadRequest(new { message = "Email and password are required." });
-            var user = await repository.GetByEmail(data.Email.Trim().ToLowerInvariant());
+            string email = data.Email.Trim().ToLowerInvariant();
+
+            // AV-14: spärrat konto får 429 innan databasen ens används
+            if (tracker.IsBlocked(email))
+                return Results.Json(new { message = "Too many failed login attempts. Try again later." },
+                    statusCode: StatusCodes.Status429TooManyRequests);
+
+            var user = await repository.GetByEmail(email);
             if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, data.Password)
                 == PasswordVerificationResult.Failed)
+            {
+                tracker.RegisterFailure(email);
                 return Results.Unauthorized();
+            }
+            tracker.Reset(email);
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
             return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email) });

@@ -1,6 +1,31 @@
 # Bidrag: Veronica
 
-Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag till min individuella rapport och redovisningen. Mitt arbete finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features`, `integrationstester`, `veronica-feature/postman` och `veronica-feature/dependency-gate`. Nya grenar döper jag till `veronica-feature/<ämne>`.
+Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag till min individuella rapport och redovisningen. Nya grenar döper jag till `veronica-feature/<ämne>`. De första grenarna skapade jag innan vi bestämde det, så de heter något annat.
+
+## Mina grenar och PR:ar
+
+Läget 2026-12-08.
+
+| Gren | PR | Status | Vad |
+| --- | --- | --- | --- |
+| `av-01-felhantering` | #1 | ✅ Ihopslagen | AV-01: trasig JSON ger 400 i stället för 500. Testprojekt och BUGS.md. |
+| `av-02-budgranser` | #2 | ✅ Ihopslagen | AV-02: övre gräns för bud, med enhetstester. |
+| `veronica-features` | #3 | ✅ Ihopslagen | Första CI-pipelinen: bygge och tester. |
+| `integrationstester` | #5 | ✅ Ihopslagen | Integrationstester mot riktig MySQL (Testcontainers), kravdokumentet. |
+| `veronica-feature/postman` | #19 | ✅ Ihopslagen | Postman-samlingen och Newman i CI. |
+| `veronica-feature/av-12-sluttid` | #20 | ❌ Stängd | AV-12 med kontroll i `BidRepository`. Vi valde Peters lösning med 409 i stället. |
+| `veronica-feature/av-06-fail-fast` | #21 | ✅ Ihopslagen | AV-06: appen stoppar vid start om anslutningssträngen saknas. |
+| `veronica-feature/dependency-gate` | #23 | ✅ Ihopslagen | Dependency gate: stoppar vid sårbara NuGet-paket. |
+| `veronica-feature/av-07-401-fore-400` | #24 | ✅ Ihopslagen | AV-07: 401 före 400 när man inte är inloggad. |
+| `veronica-feature/codeql` | #28 | ✅ Ihopslagen | Statisk kodanalys med CodeQL. |
+| `veronica-feature/felandring-demo` | #29 | ❌ Stängd med flit | Avsiktlig feländring för att visa att pipelinen blir röd. Skulle aldrig slås ihop. |
+| `veronica-feature/images` | #31 | ❌ Stängd | Skärmdumparna. De kom med i #32 i stället. |
+| `veronica-feature/lattlasta-dokument` | #32 | ✅ Ihopslagen | Dokumentationen omskriven med enklare språk. |
+| `veronica-feature/postman-utokning` | #33 | ✅ Ihopslagen | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
+| `veronica-feature/av-14-losenordskrav` | #34 | ⏳ Väntar på granskning | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
+| `veronica-feature/sakerhetsfynd` | Ingen egen | Ingår i #34 | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
+| `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
+| `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen | Scrumbesluten från 2026-12-07 och valet av Azure. |
 
 ## 2026-11-29: Uppstart och utforskande testning
 
@@ -132,30 +157,88 @@ Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av
 
 ![Enhetstesterna i CI: 1 av 8 misslyckades](Images/veronica/13-rott-test-i-ci.png)
 
-Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) syns i [bilden från min lokala körning](Images/veronica/11-felandring-lokalt-rott.png).
+Testet som föll är `Validate_AmountBelowMinimum_ReturnsError` med `0.49`. Det syns både i bilden ovan och i [bilden från min lokala körning](Images/veronica/11-felandring-lokalt-rott.png), där jag såg det först.
 
 **Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
+
+## 2026-12-07: Säkerhetsfyndet AV-14, lösenordskrav och spärr
+
+Vi skulle hitta en säkerhetsrisk och visa den med ett test. Jag tittade i koden för inloggningen och såg att misslyckade försök inte räknas någonstans. I Postman körde jag sedan anrop 05 (fel lösenord) 30 gånger i Runner. Alla 30 gav 401 på under fyra sekunder, och inget stoppade dem (TC-26, [bild 14](Images/veronica/14-30-felaktiga-inloggningar.png) och [14b](Images/veronica/14b-30-felaktiga-inloggningar-summering.png)). Samtidigt såg jag att lösenordet `a` godkändes vid registrering.
+
+Jag räknade på hur lång tid det tar att gissa sig fram. Utan spärr hinner man ungefär 450 försök i minuten, så de 10 000 vanligaste lösenorden tar 22 minuter. Vi bestämde att bygga en åtgärd före inlämningen, i två delar:
+
+1. **Lösenordskrav (R-24):** minst 12 tecken, med stor bokstav, liten bokstav och siffra. Specialtecken är tillåtna men inget krav, eftersom vårt eget testlösenord i Postman har ett.
+2. **Spärr (R-25):** efter 5 misslyckade inloggningar mot samma konto svarar API:et 429 i 5 minuter. Då tar 10 000 lösenord ungefär 7 dygn i stället för 22 minuter.
+
+Båda delarna gjordes med TDD: testerna var röda först och ligger i egna commits. Lösenordstesterna skrev jag själv. För spärren använde jag en fejkad klocka, så att testerna kan kontrollera 4:59 och 5:00 minuter utan att vänta. API-testet var först rött av fel anledning, eftersom tjänsten inte var registrerad. Det blev rött på rätt sätt ("väntat 429, fick 500") först när den var det. Feländringarna fångades: `>=` ändrat till `>` gav två röda tester, och `< 11` gav ett.
+
+Efter rättningen körde jag samma Runner-test igen. Försök 1–5 gav 401 och försök 6–30 gav 429 ([bild 14c](Images/veronica/14c-efter-sparr-429.png)).
+
+**Något jag valde bort:** spärr per IP-adress. På Azure och i skolnätverket delar många samma adress, så en enda person skulle kunna låsa ute alla. Peter frågade om spärren skulle gälla per konto, och vi kom fram till att det är det naturliga. Det står nu i R-25. När inloggning med användarnamn kommer (R-23) måste spärren gälla kontot, inte bara e-postadressen.
+
+## 2026-12-08: Tester för användarnamn och e-post vid registrering
+
+Registreringsreglerna i `UserRegistrationRules` hade bara tester för lösenordet. Användarnamn och e-post var inte testade alls.
+
+Jag testade gränsvärdena, alltså precis vid gränsen och ett steg över:
+
+| Fall | Värde | Förväntat |
+| --- | --- | --- |
+| Användarnamn, längsta tillåtna | 50 tecken | Godkänns |
+| Användarnamn, för långt | 51 tecken | Nekas |
+| Användarnamn tomt eller med mellanslag | `""`, `"Test are"` | Nekas |
+| E-post, längsta tillåtna | 254 tecken | Godkänns |
+| E-post, för lång | 255 tecken | Nekas |
+| E-post i fel format | `"inte-en-epost"` | Nekas |
+
+Långa strängar går inte att skriva direkt i `[InlineData]`, så jag skickar in längden som ett tal och bygger strängen i testet med `new string('a', length)`.
+
+**Det jag lärde mig:**
+- Utan `[Theory]` körs testet inte alls. Det blir varken rött eller grönt.
+- Ordningen på parametrarna spelar roll. Först skickade jag in e-posten på användarnamnets plats, och då testade jag fel sak.
+- Min första version av testet med 255 tecken byggde e-posten utan `@`. Testet var grönt, men det var för att formatet var fel, inte längden. En feländring visade det: när jag gjorde längdregeln trasig förblev testet grönt. Efter att jag lade till `@example.test` blev det rött som det skulle.
+
+**Feländringar** (en i taget, tillbaka efter varje):
+
+| Ändring i regeln | Test som blev rött |
+| --- | --- |
+| E-post `> 254` till `> 255` | `Validate_TooLongEmail_ReturnsNotNull` (255) |
+| Användarnamn `> 50` till `> 51` | `Validate_TooLongUsername_ReturnsNotNull` (51) |
+| Kontrollen av mellanslag borttagen | `Validate_InvalidUsername_ReturnsNotNull` ("Test are") |
+
+Varje feländring gav exakt ett rött test, och det var rätt test. Med regeln tillbaka var alla 13 tester gröna.
+
+Den första feländringen syns i [bild 14d](Images/veronica/14d-felandring-epost-rott.png): regeln är ändrad till `> 255` högst upp, och testet för 255 tecken är rött (1 av 13).
+
+### API-test: profil utan inloggning
+
+`GET /api/users/{id}` ska bara visa din egen profil. Det fanns inget test för vad som händer när man inte är inloggad, så jag skrev `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Det är ett API-test som körs utan databas, eftersom endpointen kontrollerar sessionen innan den frågar databasen. Jag använde `LoginBlockTests` som mall.
+
+Testet var grönt direkt, eftersom koden redan fanns. Därför gjorde jag en feländring: jag kommenterade bort raden `if (userId is null) return Results.Unauthorized();`. Då blev svaret **403 Forbidden** i stället för 401, eftersom nästa rad jämför `1 != null`, och testet blev rött. Utan kontrollen säger API:et alltså "du får inte se den här profilen" i stället för "du är inte inloggad". Efter `git restore` var alla 7 API-tester gröna igen.
 
 ## Skärmdumpar
 
 Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica](Images/veronica/).
 
-| Bild | Vad den visar |
-| --- | --- |
-| [Grön pipeline, PR #28](Images/veronica/01-ci-gron-pr28.png) | Bygge, tester, Postman och CodeQL körs vid varje PR |
-| [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
-| [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
-| [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
-| [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. Kravet på godkännande ligger under den hopfällda "Show additional settings". |
-| [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
-| [Min granskning av PR #26](Images/veronica/07-granskning-pr26.png) | Granskning hittade att GET för bud hade försvunnit, trots grön CI |
-| [Sandras granskning av PR #5](Images/veronica/07b-granskning-sandra-pr5.png) | Granskningen går åt båda hållen |
-| [Issues](Images/veronica/08-issues-avvikelser.png) | Avvikelserna som issues med etiketter och ansvarig |
-| [TDD, AV-07](Images/veronica/09-tdd-commits-av07.png) | Min PR #24: testet committades före rättningen |
-| [TDD, AV-09](Images/veronica/09b-tdd-commits-av09.png) | **Sandras** PR #27, som exempel på att hela gruppen arbetar test först. AV-09 är Sandras rättning, inte min. |
-| [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
-| [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
-| [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar bara sammanfattningen (1 av 8 rött). Testnamnet syns i bild 11. |
+| Nr | Bild | Vad den visar |
+| --- | --- | --- |
+| 01 | [Grön pipeline, PR #28](Images/veronica/01-ci-gron-pr28.png) | Bygge, tester, Postman och CodeQL körs vid varje PR |
+| 02 | [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
+| 03 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
+| 04 | [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
+| 05a, 05b | [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. 05b visar inställningarna för PR: ett godkännande krävs, det försvinner vid nya commitar, och alla kommentarer måste vara lösta innan merge. |
+| 06 | [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
+| 07 | [Min granskning av PR #26](Images/veronica/07-granskning-pr26.png) | Granskning hittade att GET för bud hade försvunnit, trots grön CI |
+| 07b | [Sandras granskning av PR #5](Images/veronica/07b-granskning-sandra-pr5.png) | Granskningen går åt båda hållen |
+| 08 | [Issues](Images/veronica/08-issues-avvikelser.png) | Avvikelserna som issues med etiketter och ansvarig |
+| 09 | [TDD, AV-07](Images/veronica/09-tdd-commits-av07.png) | Min PR #24: testet committades före rättningen |
+| 09b | [TDD, AV-09](Images/veronica/09b-tdd-commits-av09.png) | **Sandras** PR #27, som exempel på att hela gruppen arbetar test först. AV-09 är Sandras rättning, inte min. |
+| 10 | [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
+| 11 | [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
+| 12, 13 | [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar testet som föll (`Validate_AmountBelowMinimum_ReturnsError`) och sammanfattningen, 1 av 8 rött. |
+| 14, 14b | [30 felaktiga inloggningar](Images/veronica/14-30-felaktiga-inloggningar.png) och [summering](Images/veronica/14b-30-felaktiga-inloggningar-summering.png) | Säkerhetsfyndet AV-14: alla 30 försök gav 401 och inget stoppade dem |
+| 14c | [Efter spärren](Images/veronica/14c-efter-sparr-429.png) | Samma test efter åtgärden: de första 5 ger 401, de 25 som kommer efter stoppas med 429 |
+| 14d | [Feländring, e-post](Images/veronica/14d-felandring-epost-rott.png) | Längdregeln för e-post ändrad till `> 255`, och testet för 255 tecken blev rött. Före min rättning var testet grönt även med felet. |
 
 ## Hur jag har använt AI
 

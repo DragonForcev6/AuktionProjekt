@@ -21,8 +21,20 @@ public static class UserRegistrationRules
         if (string.IsNullOrWhiteSpace(password))
             return "Password is required.";
 
+        if (password.Length < 12)
+            return "Password must be 12 characters or longer.";
+
         if (password.Length > 128)
             return "Password must not exceed 128 characters.";
+
+        if (!password.Any(char.IsUpper))
+            return "Password must have uppercases.";
+
+        if (!password.Any(char.IsLower))
+            return "Password must have lowercases.";
+
+        if (!password.Any(char.IsDigit))
+            return "Password must have digits.";
 
         return null;
     }
