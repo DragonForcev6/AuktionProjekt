@@ -4,7 +4,7 @@ Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag til
 
 ## Mina grenar och PR:ar
 
-Läget 2026-12-08.
+Läget 2026-12-08. 🗑️ betyder att grenen är borttagen (se nedan).
 
 | Gren | PR | Status | Vad |
 | --- | --- | --- | --- |
@@ -21,11 +21,13 @@ Läget 2026-12-08.
 | `veronica-feature/felandring-demo` | #29 | ❌ Stängd med flit | Avsiktlig feländring för att visa att pipelinen blir röd. Skulle aldrig slås ihop. |
 | `veronica-feature/images` | #31 | ❌ Stängd | Skärmdumparna. De kom med i #32 i stället. |
 | `veronica-feature/lattlasta-dokument` | #32 | ✅ Ihopslagen | Dokumentationen omskriven med enklare språk. |
-| `veronica-feature/postman-utokning` | #33 | ✅ Ihopslagen | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
-| `veronica-feature/av-14-losenordskrav` | #34 | ⏳ Väntar på granskning | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
-| `veronica-feature/sakerhetsfynd` | Ingen egen | Ingår i #34 | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
-| `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
-| `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen | Scrumbesluten från 2026-12-07 och valet av Azure. |
+| `veronica-feature/postman-utokning` | #33 | ✅ Ihopslagen 🗑️ | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
+| `veronica-feature/av-14-losenordskrav` | #34 | ✅ Ihopslagen 🗑️ | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
+| `veronica-feature/sakerhetsfynd` | Ingen egen | ✅ Ingår i #34 🗑️ | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
+| `veronica-feature/registreringstester` | Ingen egen | ✅ Ingår i #34 🗑️ | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
+| `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen 🗑️ | Scrumbesluten från 2026-12-07 och valet av Azure. |
+
+**Borttagna grenar (2026-12-08):** När #33, #34 och #35 var ihopslagna tog jag bort `postman-utokning`, `av-14-losenordskrav`, `sakerhetsfynd`, `scrumbeslut` och `registreringstester`, både på GitHub och lokalt. Innan dess kontrollerade jag att varje gren fanns helt i `main`, så inget gick förlorat. Alla commits finns kvar i historiken och syns i PR:arna. Jag tog bort dem för att listan med grenar ska visa vad som pågår just nu och inte vara full av gamla grenar. De äldre grenarna från #1–#32 ligger kvar än så länge.
 
 ## 2026-11-29: Uppstart och utforskande testning
 
