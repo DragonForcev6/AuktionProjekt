@@ -26,6 +26,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Mina auktioner** (även de som inte har startat) och **auktioner jag har budat på** (R-34).
 - [ ] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Andra får 403 (R-22).
 - [ ] **401 och 403 testade** på alla skyddade endpoints.
+  - [x] `GET /api/users/{id}` utan inloggning → 401 (`UserProfileTests`, 2026-12-08).
+  - [ ] `GET /api/users/{id}` för någon annans profil → 403 (kräver inloggning, alltså databas eller Postman).
 
 ## Väntar på beslut, eller beslutat med något kvar
 
