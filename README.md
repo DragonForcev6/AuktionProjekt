@@ -107,7 +107,7 @@ Integrationstesterna startar en egen MySQL-container, kör `Database/script.sql`
 
 ### Postman
 
-I `postman/` finns en Postman-samling som testar API:et som en riktig användare skulle göra: registrera, logga in och ut, skapa auktion och lägga bud (16 anrop och 24 kontroller). Anropen körs i ordning, eftersom inloggningen (sessionskakan) följer med mellan dem.
+I `postman/` finns en Postman-samling som testar API:et som en riktig användare skulle göra: registrera, logga in och ut, skapa auktion och lägga bud (20 anrop och 30 kontroller). Anropen körs i ordning, eftersom inloggningen (sessionskakan) följer med mellan dem.
 
 - **I Postman:** importera `postman/SimpleAuctions.postman_collection.json` och `postman/local.postman_environment.json`, välj environmentet `local`, starta API:et och klicka *Run collection*.
 - **I terminalen** (kräver Node.js), med API:et igång:
@@ -146,4 +146,4 @@ Mer om pipelinen finns i [PIPELINE.md](docs/PIPELINE.md). Öppna fel finns som [
 
 Inloggningen bygger på kursens exempel med `HttpContext.Session`. Lösenorden hashas med ASP.NET Cores `PasswordHasher`, och hashen skickas aldrig tillbaka till klienten.
 
-Sessionerna ligger i serverns minne. De försvinner när appen startas om och delas inte mellan flera servrar. I produktionsläge kräver sessionskakan HTTPS. Innan API:et används på riktigt behövs mer: riktig autentisering, nya sessioner efter inloggning, CSRF-skydd och spärr mot för många inloggningsförsök.
+Sessionerna ligger i serverns minne. De försvinner när appen startas om och delas inte mellan flera servrar. I produktionsläge kräver sessionskakan HTTPS. Lösenord måste ha minst 12 tecken med stor och liten bokstav och siffra, och efter 5 felaktiga inloggningar spärras kontot i 5 minuter (429, se AV-14 i [BUGS.md](docs/BUGS.md)). Innan API:et används på riktigt behövs mer: riktig autentisering, nya sessioner efter inloggning och CSRF-skydd.

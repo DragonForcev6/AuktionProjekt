@@ -12,28 +12,46 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
   - Enhetstest med en testdubbel för auktionens säljare, plus ett API-test.
  - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
 
+### Nya funktioner (beslut 2026-12-07, se [REQUIREMENTS.md](REQUIREMENTS.md))
+
+- [ ] **Databasändringarna först, i en gemensam PR:** beskrivning, startpris, starttid, kategori (egen tabell) i `Database/Database.sql`. Kategorierna finns än så länge bara i Peters lokala databas (DBeaver) och måste in i skriptet, annars har varken vi andra eller CI dem.
+- [ ] **Inloggning med användarnamn eller e-post** (R-23).
+- [ ] **Eget startpris** (R-04, R-06). Regeln är förberedd: `BidRules.Validate` tar emot `currentPrice`, så när startpriset finns i databasen behöver `BidRepository.Create` bara skicka högsta budet, eller startpriset om det inte finns några bud (AV-05).
+- [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
+- [ ] **Kategori på auktioner** (R-31). Peter.
+- [ ] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).
+- [ ] **Mina auktioner** (även de som inte har startat) och **auktioner jag har budat på** (R-34).
+- [ ] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Andra får 403 (R-22).
+- [ ] **401 och 403 testade** på alla skyddade endpoints.
+
 ## Väntar på beslut, eller beslutat med något kvar
 
 - [x] **Belopp som text (AV-03):** Beslut 2026-12-02: både `100` och `"100"` godkänns (R-09). Ingen kodändring.
-  - [ ] Lås beslutet med ett test i Postman: `{"amount": "150"}` → 201 och `{"amount": "10.555"}` → 400.
+  - [x] Låst med Postman-anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07).
 - [x] **Minsta höjning och första bud:** Beslut 2026-12-03: startpris 0, varje bud minst 0,50 kr högre. Båda delarna är klara (AV-09 och AV-05). Ett för lågt bud ger 400 (beslut 2026-12-07).
 - [x] **Auktionstyp:** Engelsk auktion med stigande bud (beslut 2026-12-01). Ingen "köp nu" och ingen förlängning i sista sekunden.
 - [x] **Kravdokument:** [REQUIREMENTS.md](REQUIREMENTS.md) med auktionstyp, regler, gränsfall och beslutslogg.
 - [x] **Produkter:** Beslut 2026-12-03: köksredskap, påhittade.
   - [ ] Använd köksredskap som auktionsnamn i testdata och Postman, t.ex. "Gjutjärnsgryta 4 l" i stället för "Gammal synt".
 - [x] **AV-12, statuskod för bud efter sluttiden:** Beslut 2026-12-04: 409 Conflict, Peters lösning.
-- [ ] **Molntjänst:** Vilken tjänst ska vi driftsätta till? Behöver bestämmas tillsammans.
+- [x] **Molntjänst:** Beslut 2026-12-07: **Azure**, med App Service för API:et och Azure Database for MySQL. Skälen står i beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
+  - [ ] Bestäm vem som skapar *Azure for Students*-kontot och resurserna. Tänk på att stänga av dem efter inlämningen, så att krediten inte tar slut.
+- [x] **Funktioner och regler:** Beslut 2026-12-07 om inloggning, startpris, kategori, starttid, sortering, filter och admin. Se "Nya funktioner" ovan.
+  - [ ] Kvar att bestämma: hur man blir admin, statuskod för bud före starttiden, standardsortering.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (2026-11-30). Alla är inbjudna.
 - [x] **Regler för `main`:** Ingen pushar direkt till `main`, allt går via pull request. Det krävs minst ett godkännande från någon annan, och nya ändringar efter ett godkännande kräver ett nytt. Pipelinen måste vara grön.
 
 ## Kan göras utan att vänta på någon
 
 - [ ] **Testplan** (`docs/TESTPLAN.md`): Vad vi testar, vilka risker som är viktigast, vilka testmetoder vi använder och varför, testdata och miljö. Den ska med i inlämningen och saknas helt än.
-- [ ] **Säkerhetsfynd:** Beskriv minst en säkerhetsrisk och föreslå en åtgärd. Vi har redan material: lösenord i lokala skriptkopior, AV-06, sessionskakan utan HTTPS i Development och dependency gaten.
-- [ ] **Driftsättning:** Till den molntjänst vi väljer, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
+- [x] **Säkerhetsfynd:** [AV-14](BUGS.md#av-14): inloggningen har ingen spärr mot att gissa lösenord. Visat med TC-26 (30 felaktiga inloggningar, alla 401, inget 429). Åtgärd: krav på lösenordet och spärr i 5 minuter efter 5 felaktiga försök (2026-12-07, Veronica).
+  - [x] **Lösenordskrav:** minst 12 tecken, stor och liten bokstav och siffra, annars 400. `UserRegistrationRulesTests` (2026-12-07).
+  - [x] **Spärr:** 429 i 5 minuter efter 5 felaktiga inloggningar, per konto. `LoginAttemptTrackerTests` och `LoginBlockTests` (2026-12-07).
+  - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` på Azure och en högre gräns. Se kända begränsningar i AV-14.
+- [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
-- [ ] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Det här saknas sedan AV-07.
+- [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.
 - [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
 
@@ -44,7 +62,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CI-pipeline, första versionen:** Bygge, enhetstester, API-tester och testresultat som artefakt (2026-11-30).
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på maxbeloppet i en riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev det rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (2026-12-02).
-- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02).
+- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07).
 - [x] **GitHub-issues:** Alla öppna avvikelser upplagda som issues #10–#17 (2026-12-02).
 - [x] **AV-10, felmeddelandet berodde på datorns språk:** Enhetstest med svensk inställning (rött), rättat med `InvariantCulture` (grönt) (2026-12-02).
 - [x] **Grön pipeline krävs för merge:** Båda CI-jobben måste vara gröna (2026-12-03).
@@ -56,4 +74,6 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CodeQL-regeln påslagen igen:** Den var tillfälligt avstängd och slogs på igen när PR #28 var ihopslagen (2026-12-04).
 - [x] **Avsiktlig feländring i CI:** `MinAmount` ändrad till 0,40 i demo-PR #29. Pipelinen blev röd när testet för `0.49` fångade felet. Stängd utan merge, skärmdumpar sparade (2026-12-04).
 - [x] **AV-12 och AV-13, sluttiden:** Bud efter sluttiden ger 409, och auktionen räknas som slut först efter sluttiden. `AuctionRules.IsEnded` med enhetstester för före, exakt vid och efter (2026-12-04, PR #30).
+- [x] **Tester för användarnamn och e-post vid registrering (R-26):** Gränsvärden 50/51 och 254/255, tomt, mellanslag och fel format. Tre feländringar, där rätt test blev rött varje gång (2026-12-08, Veronica, PR #34).
+- [x] **API-test: profil utan inloggning ger 401:** `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Feländring: utan kontrollen blev svaret 403, och testet blev rött (2026-12-08, Veronica, PR #34).
 - [x] **AV-05, varje bud måste vara minst 0,50 kr över högsta budet:** Två TDD-varv: enhetstester i `BidRulesTests` (rött → grönt) och integrationstester mot MySQL i `BidRepositoryTests` (rött → grönt). Feländring `<` → `<=` fångades av gränstestet (2026-12-08, issue #12).

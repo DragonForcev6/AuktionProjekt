@@ -17,9 +17,9 @@ Alla varor och användare i testdatan är påhittade. **Vi auktionerar ut köksr
 | R-01 | Bara inloggade användare får lägga bud. | ✅ | TC-05, `LoginOrderTests`; AV-07 |
 | R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRules` |
 | R-03 | Ett bud får vara högst **9 999 999 999,99 kr**. Det är det största belopp som får plats i databasens kolumn (`DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
-| R-04 | Startpriset är **0 kr**. Bud på 0 kr eller minus nekas. Första budet räknas som en höjning från startpriset och måste därför vara minst **0,50 kr**. (Ersätter 1 kr-regeln från 2026-12-01.) | ✅ | `BidRulesTests`; AV-09; TC-24, TC-25 |
+| R-04 | **Säljaren väljer startpris** när auktionen skapas. Det får vara **0 kr** (det är standard om inget anges), men aldrig minus. Bud på 0 kr eller minus nekas alltid. Första budet räknas som en höjning från startpriset och måste vara minst **0,50 kr högre än startpriset**. Med startpris 0 betyder det minst 0,50 kr. (Ersätter 1 kr-regeln från 2026-12-01. Eget startpris beslutat 2026-12-07.) | ✅ med startpris 0 · 🔨 eget startpris | `BidRulesTests`; AV-09; TC-24, TC-25 |
 | R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | 🔨 | AV-04; TC-18 |
-| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än det högsta budet hittills**. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19 |
+| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ med högsta bud · 🔨 startpris | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19 |
 | R-07 | Bud tas emot till och med sluttiden. Bud efter sluttiden nekas med **409 Conflict** och meddelandet "The auction has ended." | ✅ | `AuctionRulesTests` (före, exakt vid och efter sluttiden); AV-12, AV-13 |
 | R-08 | Det är servern som bestämmer budets tid (i UTC), inte den som budar. | ✅ | Koden i `BidRepository` |
 | R-09 | Beloppet får skickas **både som tal och som text**: `100` och `"100"` fungerar båda. Samma regler (R-02 till R-06) gäller ändå, så `"10.555"` nekas precis som `10.555`. | ✅ (fungerade redan) | AV-03; TC-17 |
@@ -39,18 +39,44 @@ Det här är de knepiga lägena, och vad som ska hända i dem.
 
 **Hur exakt är tiden?** Tider sparas i UTC med mikrosekunder (`DATETIME(6)`). Vem som var "först" avgörs av serverns klocka. Har två bud exakt samma tid vinner det med lägst id.
 
+## Registrering och säkerhet i inloggningen
+
+R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2026-12-07. R-26 fanns redan i koden och skrevs ner 2026-12-08, när den fick tester.
+
+| ID | Regel | Status | Tester / avvikelse |
+| --- | --- | --- | --- |
+| R-24 | Ett lösenord måste ha minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Specialtecken är tillåtna men inget krav. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests`; AV-14 |
+| R-25 | Efter **5 misslyckade inloggningar** mot **samma konto** är kontot spärrat i **5 minuter**. Under tiden svarar inloggningen **429 Too Many Requests**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren. Spärren gäller kontot, oavsett om man loggar in med e-post eller användarnamn. | ✅ för e-post · 🔨 användarnamn (kommer med R-23) | `LoginAttemptTrackerTests`, `LoginBlockTests`; AV-14; TC-26 |
+| R-26 | Ett användarnamn måste ha **1–50 tecken** och får inte innehålla mellanslag. E-posten måste ha ett giltigt format och högst **254 tecken**. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests` (gränsvärden 50/51 och 254/255) |
+
+**Inte spärr per IP-adress:** På Azure och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
+
 ## Användare och behörighet
 
 | ID | Regel | Status |
 | --- | --- | --- |
 | R-20 | Alla registrerade användare får skapa auktioner. | ✅ |
 | R-21 | En auktion måste ha ett namn (1–200 tecken) och en sluttid i framtiden. | ✅ |
-| R-22 | Ska det finnas en admin, och vad får den göra (t.ex. avbryta en auktion)? | ❓ |
+| R-22 | Det finns **admin**-användare (`is_admin`). En admin kan **ta bort en auktion när som helst**, även en som pågår. Auktionens bud tas bort samtidigt. Den som inte är admin får **403 Forbidden**. | 🔨 |
+| R-23 | Man kan logga in med **användarnamn eller e-post**, tillsammans med lösenordet. Båda är unika. | 🔨 |
+
+## Auktioner: starttid, kategori och listor
+
+| ID | Regel | Status |
+| --- | --- | --- |
+| R-30 | Säljaren kan välja en **starttid**. Om ingen anges startar auktionen direkt. Sluttiden måste vara efter starttiden. Före starttiden går det inte att buda. | 🔨 |
+| R-31 | Varje auktion har en **kategori**. Kategorierna ligger i en egen tabell i databasen. | 🔨 |
+| R-32 | Listan med auktioner visar som standard bara **aktiva** auktioner (har startat och inte slutat). Med ett **filter** kan man också se avslutade. | 🔨 |
+| R-33 | Listan kan **sorteras** på namn, nuvarande bud, antal bud och säljare. | 🔨 |
+| R-34 | En inloggad användare kan se **sina egna auktioner**, även de som inte har startat än, och **auktioner man har budat på**. | 🔨 |
 
 ## Öppna frågor
 
 - **Samtidiga bud:** Hur ser vi till att kontrollen och sparandet sker i ett svep? Troligen med en transaktion som låser raden.
-- **Admin:** Vad ska en admin kunna göra, och hur blir man admin?
+- **Hur blir man admin?** Till exempel genom att sätta `is_admin` direkt i databasen. Det finns ingen endpoint för det.
+- **Bud före starttiden:** Vilken statuskod ska svaret ha? 409, som vid bud efter sluttiden, vore konsekvent.
+- **Standardsortering:** Vilken ordning ska listan ha om man inte väljer någon? Förslag: den som slutar snart överst.
+- **Kategorierna** behöver läggas in i `Database/Database.sql`, så att alla och CI har dem (de finns än så länge bara i Peters lokala databas).
 
 ## Beslutslogg
 
@@ -68,3 +94,10 @@ Alla beslut vi har tagit i gruppen, i den ordning de togs.
 | 2026-12-04 | Bud efter sluttiden nekas med **409 Conflict**, och kontrollen ligger i endpointen (Peters lösning). Den andra lösningen, med kontroll i `BidRepository` och 400, valdes bort (R-07, AV-12). |
 | 2026-12-04 | AV-12 får inget eget API-test. Regeln testas med enhetstesterna för `AuctionRules.IsEnded`, och att endpointen svarar 409 är verifierat manuellt. |
 | 2026-12-07 | Ett för lågt bud (R-06) nekas med **400 Bad Request**, eftersom det är ett ogiltigt belopp, precis som för många decimaler, för stort belopp eller under 0,50. 409 används bara när auktionens tillstånd stoppar budet, t.ex. när den har slutat. |
+| 2026-12-07 | Inloggning med användarnamn **eller** e-post (R-23). |
+| 2026-12-07 | Säljaren väljer startpris (0 kr eller mer). Varje bud, även det första, måste vara minst 0,50 kr högre än nuvarande pris (R-04, R-06). |
+| 2026-12-07 | Auktioner har en kategori (R-31). Peter gör kategorierna. |
+| 2026-12-07 | Starttid är valfri. Utan starttid startar auktionen direkt (R-30). |
+| 2026-12-07 | Listan kan sorteras på namn, nuvarande bud, antal bud och säljare. Avslutade auktioner visas bara med ett filter (R-32, R-33). |
+| 2026-12-07 | Admin kan ta bort en auktion när som helst (R-22). |
+| 2026-12-07 | Vi driftsätter på **Azure**: App Service för API:et och Azure Database for MySQL. Skäl: stöd för .NET direkt, riktig MySQL, HTTPS ingår (behövs för sessionskakan i Production), färdiga GitHub Actions för deploy, och studentkonto utan kreditkort. |
