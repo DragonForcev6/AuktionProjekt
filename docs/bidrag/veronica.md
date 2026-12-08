@@ -168,6 +168,8 @@ Långa strängar går inte att skriva direkt i `[InlineData]`, så jag skickar i
 
 Varje feländring gav exakt ett rött test, och det var rätt test. Med regeln tillbaka var alla 13 tester gröna.
 
+Den första feländringen syns i [bild 14d](Images/veronica/14d-felandring-epost-rott.png): regeln är ändrad till `> 255` högst upp, och testet för 255 tecken är rött (1 av 13).
+
 ## Skärmdumpar
 
 Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica](Images/veronica/).
@@ -188,6 +190,7 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
 | [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
 | [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar bara sammanfattningen (1 av 8 rött). Testnamnet syns i bild 11. |
+| [Feländring, e-post](Images/veronica/14d-felandring-epost-rott.png) | Längdregeln för e-post ändrad till `> 255`, och testet för 255 tecken blev rött. Före min rättning var testet grönt även med felet. |
 
 ## Hur jag har använt AI
 
