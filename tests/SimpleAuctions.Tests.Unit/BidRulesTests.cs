@@ -31,6 +31,20 @@ public class BidRulesTests
         Assert.NotNull(BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture)));
     }
 
+    [Theory] // AV-5, R-06: varje bud måste vara minst 0,50 kr högre än högsta budet
+    [InlineData("100.00")] // lika med högsta budet
+    [InlineData("100.49")] // precis under gränsen
+    public void Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError(string amount)
+    {
+        Assert.NotNull(BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture), currentPrice: 100m));
+    }
+
+    [Fact] // AV-05, R-06 precis på gränsen
+    public void Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull()
+    {
+        Assert.Null(BidRules.Validate(100.50m, currentPrice: 100m));
+    }
+
     [Fact] // AV-10
     public void Validate_AmountAboveMax_MessageIsCultureInvariant()
     {
