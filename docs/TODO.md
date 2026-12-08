@@ -62,3 +62,4 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Avsiktlig feländring i CI:** `MinAmount` ändrad till 0,40 i demo-PR #29. Pipelinen blev röd när testet för `0.49` fångade felet. Stängd utan merge, skärmdumpar sparade (2026-12-04).
 - [x] **AV-12 och AV-13, sluttiden:** Bud efter sluttiden ger 409, och auktionen räknas som slut först efter sluttiden. `AuctionRules.IsEnded` med enhetstester för före, exakt vid och efter (2026-12-04, PR #30).
 - [x] **Tester för användarnamn och e-post vid registrering (R-26):** Gränsvärden 50/51 och 254/255, tomt, mellanslag och fel format. Tre feländringar, där rätt test blev rött varje gång (2026-12-08, Veronica, PR #34).
+- [x] **API-test: profil utan inloggning ger 401:** `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Feländring: utan kontrollen blev svaret 403, och testet blev rött (2026-12-08, Veronica, PR #34).

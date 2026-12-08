@@ -24,7 +24,7 @@ Läget 2026-12-08.
 | `veronica-feature/postman-utokning` | #33 | ⏳ Väntar på granskning | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
 | `veronica-feature/av-14-losenordskrav` | #34 | ⏳ Väntar på granskning | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
 | `veronica-feature/sakerhetsfynd` | Ingen egen | Ingår i #34 | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
-| `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26). Bara lokal. |
+| `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
 | `veronica-feature/scrumbeslut` | #35 | ⏳ Väntar på granskning | Scrumbesluten från 2026-12-07 och valet av Azure. |
 
 ## 2026-11-29: Uppstart och utforskande testning
@@ -209,6 +209,12 @@ Långa strängar går inte att skriva direkt i `[InlineData]`, så jag skickar i
 Varje feländring gav exakt ett rött test, och det var rätt test. Med regeln tillbaka var alla 13 tester gröna.
 
 Den första feländringen syns i [bild 14d](Images/veronica/14d-felandring-epost-rott.png): regeln är ändrad till `> 255` högst upp, och testet för 255 tecken är rött (1 av 13).
+
+### API-test: profil utan inloggning
+
+`GET /api/users/{id}` ska bara visa din egen profil. Det fanns inget test för vad som händer när man inte är inloggad, så jag skrev `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Det är ett API-test som körs utan databas, eftersom endpointen kontrollerar sessionen innan den frågar databasen. Jag använde `LoginBlockTests` som mall.
+
+Testet var grönt direkt, eftersom koden redan fanns. Därför gjorde jag en feländring: jag kommenterade bort raden `if (userId is null) return Results.Unauthorized();`. Då blev svaret **403 Forbidden** i stället för 401, eftersom nästa rad jämför `1 != null`, och testet blev rött. Utan kontrollen säger API:et alltså "du får inte se den här profilen" i stället för "du är inte inloggad". Efter `git restore` var alla 7 API-tester gröna igen.
 
 ## Skärmdumpar
 
