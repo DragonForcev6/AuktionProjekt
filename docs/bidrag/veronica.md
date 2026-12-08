@@ -1,6 +1,31 @@
 # Bidrag: Veronica
 
-Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag till min individuella rapport och redovisningen. Mitt arbete finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features`, `integrationstester`, `veronica-feature/postman` och `veronica-feature/dependency-gate`. Nya grenar döper jag till `veronica-feature/<ämne>`.
+Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag till min individuella rapport och redovisningen. Nya grenar döper jag till `veronica-feature/<ämne>`. De första grenarna skapade jag innan vi bestämde det, så de heter något annat.
+
+## Mina grenar och PR:ar
+
+Läget 2026-12-08.
+
+| Gren | PR | Status | Vad |
+| --- | --- | --- | --- |
+| `av-01-felhantering` | #1 | ✅ Ihopslagen | AV-01: trasig JSON ger 400 i stället för 500. Testprojekt och BUGS.md. |
+| `av-02-budgranser` | #2 | ✅ Ihopslagen | AV-02: övre gräns för bud, med enhetstester. |
+| `veronica-features` | #3 | ✅ Ihopslagen | Första CI-pipelinen: bygge och tester. |
+| `integrationstester` | #5 | ✅ Ihopslagen | Integrationstester mot riktig MySQL (Testcontainers), kravdokumentet. |
+| `veronica-feature/postman` | #19 | ✅ Ihopslagen | Postman-samlingen och Newman i CI. |
+| `veronica-feature/av-12-sluttid` | #20 | ❌ Stängd | AV-12 med kontroll i `BidRepository`. Vi valde Peters lösning med 409 i stället. |
+| `veronica-feature/av-06-fail-fast` | #21 | ✅ Ihopslagen | AV-06: appen stoppar vid start om anslutningssträngen saknas. |
+| `veronica-feature/dependency-gate` | #23 | ✅ Ihopslagen | Dependency gate: stoppar vid sårbara NuGet-paket. |
+| `veronica-feature/av-07-401-fore-400` | #24 | ✅ Ihopslagen | AV-07: 401 före 400 när man inte är inloggad. |
+| `veronica-feature/codeql` | #28 | ✅ Ihopslagen | Statisk kodanalys med CodeQL. |
+| `veronica-feature/felandring-demo` | #29 | ❌ Stängd med flit | Avsiktlig feländring för att visa att pipelinen blir röd. Skulle aldrig slås ihop. |
+| `veronica-feature/images` | #31 | ❌ Stängd | Skärmdumparna. De kom med i #32 i stället. |
+| `veronica-feature/lattlasta-dokument` | #32 | ✅ Ihopslagen | Dokumentationen omskriven med enklare språk. |
+| `veronica-feature/postman-utokning` | #33 | ⏳ Väntar på granskning | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
+| `veronica-feature/av-14-losenordskrav` | #34 | ⏳ Väntar på granskning | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
+| `veronica-feature/sakerhetsfynd` | Ingen egen | Ingår i #34 | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
+| `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26). Bara lokal. |
+| `veronica-feature/scrumbeslut` | #35 | ⏳ Väntar på granskning | Scrumbesluten från 2026-12-07 och valet av Azure. |
 
 ## 2026-11-29: Uppstart och utforskande testning
 
