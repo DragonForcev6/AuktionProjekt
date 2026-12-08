@@ -136,6 +136,38 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 
 **Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
 
+## 2026-12-08: Tester för användarnamn och e-post vid registrering
+
+Registreringsreglerna i `UserRegistrationRules` hade bara tester för lösenordet. Användarnamn och e-post var inte testade alls. Det här var första gången jag skrev testerna själv, nästan utan hjälp.
+
+Jag testade gränsvärdena, alltså precis vid gränsen och ett steg över:
+
+| Fall | Värde | Förväntat |
+| --- | --- | --- |
+| Användarnamn, längsta tillåtna | 50 tecken | Godkänns |
+| Användarnamn, för långt | 51 tecken | Nekas |
+| Användarnamn tomt eller med mellanslag | `""`, `"Test are"` | Nekas |
+| E-post, längsta tillåtna | 254 tecken | Godkänns |
+| E-post, för lång | 255 tecken | Nekas |
+| E-post i fel format | `"inte-en-epost"` | Nekas |
+
+Långa strängar går inte att skriva direkt i `[InlineData]`, så jag skickar in längden som ett tal och bygger strängen i testet med `new string('a', length)`.
+
+**Det jag lärde mig:**
+- Utan `[Theory]` körs testet inte alls. Det blir varken rött eller grönt.
+- Ordningen på parametrarna spelar roll. Först skickade jag in e-posten på användarnamnets plats, och då testade jag fel sak.
+- Min första version av testet med 255 tecken byggde e-posten utan `@`. Testet var grönt, men det var för att formatet var fel, inte längden. En feländring visade det: när jag gjorde längdregeln trasig förblev testet grönt. Efter att jag lade till `@example.test` blev det rött som det skulle.
+
+**Feländringar** (en i taget, tillbaka efter varje):
+
+| Ändring i regeln | Test som blev rött |
+| --- | --- |
+| E-post `> 254` till `> 255` | `Validate_TooLongEmail_ReturnsNotNull` (255) |
+| Användarnamn `> 50` till `> 51` | `Validate_TooLongUsername_ReturnsNotNull` (51) |
+| Kontrollen av mellanslag borttagen | `Validate_InvalidUsername_ReturnsNotNull` ("Test are") |
+
+Varje feländring gav exakt ett rött test, och det var rätt test. Med regeln tillbaka var alla 13 tester gröna.
+
 ## Skärmdumpar
 
 Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica](Images/veronica/).
