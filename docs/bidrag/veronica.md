@@ -190,6 +190,8 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
 | [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
 | [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar bara sammanfattningen (1 av 8 rött). Testnamnet syns i bild 11. |
+| [30 felaktiga inloggningar](Images/veronica/14-30-felaktiga-inloggningar.png) och [summering](Images/veronica/14b-30-felaktiga-inloggningar-summering.png) | Säkerhetsfyndet AV-14: alla 30 försök gav 401 och inget stoppade dem |
+| [Efter spärren](Images/veronica/14c-efter-sparr-429.png) | Samma test efter åtgärden: de första 5 ger 401, de 25 som kommer efter stoppas med 429 |
 | [Feländring, e-post](Images/veronica/14d-felandring-epost-rott.png) | Längdregeln för e-post ändrad till `> 255`, och testet för 255 tecken blev rött. Före min rättning var testet grönt även med felet. |
 
 ## Hur jag har använt AI
