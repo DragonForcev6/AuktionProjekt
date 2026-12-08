@@ -17,7 +17,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ### Nya funktioner (beslut 2026-12-07, se [REQUIREMENTS.md](REQUIREMENTS.md))
 
-- [ ] **Databasändringarna först, i en gemensam PR:** beskrivning, startpris, starttid, kategori (egen tabell) i `Database/script.sql`. Kategorierna finns än så länge bara i Peters lokala databas (DBeaver) och måste in i skriptet, annars har varken vi andra eller CI dem.
+- [ ] **Databasändringarna först, i en gemensam PR:** beskrivning, startpris, starttid, kategori (egen tabell) i `Database/Database.sql`. Kategorierna finns än så länge bara i Peters lokala databas (DBeaver) och måste in i skriptet, annars har varken vi andra eller CI dem.
 - [ ] **Inloggning med användarnamn eller e-post** (R-23).
 - [ ] **Eget startpris**, och att första budet ska vara minst 0,50 kr över startpriset (R-04, R-06). Hänger ihop med AV-05.
 - [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
