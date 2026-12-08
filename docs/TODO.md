@@ -6,20 +6,17 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ## Bestämt, ska byggas (med TDD)
 
-- [ ] **AV-05, varje bud måste höja med minst 0,50 kr** (beslut 2026-12-03, R-06). Sandra.
-  - Testa gränserna när högsta budet är 100: `100.00` (lika) och `100.49` ska nekas, `100.50` ska godkännas.
-  - Skriv testerna i `tests/SimpleAuctions.Tests.Unit/BidRulesTests.cs` först (rött), sedan regeln i `BidRules` (grönt). Regeln behöver veta det högsta budet, t.ex. `Validate(amount, highestBid)`, så det måste hämtas i `BidRepository.Create`.
-  - Postman: lägg gärna till bud på 100,49 (→ 400) och 100,50 (→ 201), men **efter** anrop 15, annars blir priskontrollen där röd.
+
 - [ ] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
   - Svaret ska vara **403 Forbidden**: anropet är rätt skrivet, men användaren har inte rätt att göra det.
   - Enhetstest med en testdubbel för auktionens säljare, plus ett API-test.
-  - Prata ihop er med AV-05, eftersom båda behöver läsa auktionen innan budet sparas.
+ - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
 
 ## Väntar på beslut, eller beslutat med något kvar
 
 - [x] **Belopp som text (AV-03):** Beslut 2026-12-02: både `100` och `"100"` godkänns (R-09). Ingen kodändring.
   - [ ] Lås beslutet med ett test i Postman: `{"amount": "150"}` → 201 och `{"amount": "10.555"}` → 400.
-- [x] **Minsta höjning och första bud:** Beslut 2026-12-03: startpris 0, varje bud minst 0,50 kr högre. Första delen är klar (AV-09), resten är AV-05 ovan.
+- [x] **Minsta höjning och första bud:** Beslut 2026-12-03: startpris 0, varje bud minst 0,50 kr högre. Båda delarna är klara (AV-09 och AV-05). Ett för lågt bud ger 400 (beslut 2026-12-07).
 - [x] **Auktionstyp:** Engelsk auktion med stigande bud (beslut 2026-12-01). Ingen "köp nu" och ingen förlängning i sista sekunden.
 - [x] **Kravdokument:** [REQUIREMENTS.md](REQUIREMENTS.md) med auktionstyp, regler, gränsfall och beslutslogg.
 - [x] **Produkter:** Beslut 2026-12-03: köksredskap, påhittade.
@@ -37,6 +34,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [ ] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Det här saknas sedan AV-07.
+- [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.
 - [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
 
 ## Klart
@@ -58,3 +56,4 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CodeQL-regeln påslagen igen:** Den var tillfälligt avstängd och slogs på igen när PR #28 var ihopslagen (2026-12-04).
 - [x] **Avsiktlig feländring i CI:** `MinAmount` ändrad till 0,40 i demo-PR #29. Pipelinen blev röd när testet för `0.49` fångade felet. Stängd utan merge, skärmdumpar sparade (2026-12-04).
 - [x] **AV-12 och AV-13, sluttiden:** Bud efter sluttiden ger 409, och auktionen räknas som slut först efter sluttiden. `AuctionRules.IsEnded` med enhetstester för före, exakt vid och efter (2026-12-04, PR #30).
+- [x] **AV-05, varje bud måste vara minst 0,50 kr över högsta budet:** Två TDD-varv: enhetstester i `BidRulesTests` (rött → grönt) och integrationstester mot MySQL i `BidRepositoryTests` (rött → grönt). Feländring `<` → `<=` fångades av gränstestet (2026-12-08, issue #12).

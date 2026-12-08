@@ -137,14 +137,29 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Regeln bestämd 2026-12-03: minst 0,50 kr högre (R-06). Issue #12 |
+| Status | 🟢 Åtgärdad 2026-12-08 (R-06). Issue #12 |
 | Hittad | 2026-11-29, utforskande testning (TC-19) |
 | Allvarlighet | Hög: med lika höga bud är det oklart vem som vinner |
 | Felanalys | **Krav saknas**: `BidRules` kollade bara decimalerna |
 
 **Vad vi såg:** Två bud på 100 godkändes på samma auktion.
-**Beslut (2026-12-03):** Startpriset är 0. Varje bud måste vara minst 0,50 kr högre än det högsta, så det första måste vara minst 0,50. Lika bud nekas. Den undre gränsen (0,50) är redan rättad i AV-09.
-**Förslag på rättning:** Regeln i `BidRules`, med enhetstester för gränserna (högsta budet, högsta budet + 0,49 och högsta budet + 0,50). Samtidiga bud behöver ett integrationstest mot riktig databas.
+**Beslut (2026-12-03):** Startpriset är 0. Varje bud måste vara minst 0,50 kr högre än det högsta, så det första måste vara minst 0,50. Lika bud nekas med 400 (beslut 2026-12-07: ett för lågt bud är ett ogiltligt belopp, precis som gör många decimaler). 
+
+**Rättning, i två TDD-varv:**
+1. **Regeln** (`Rules/BidRules.cs`): `Validate` tar emot `currentPrice` (högsta budet, eller startpriset om det byggs) och nekar belopp under `currentPrice + MinIncrement` (0,50). Felmeddelandet säger vilket belopp som krävs, t.ex. `Amount must be at least 100.50.`
+2. **Databasen** (`Repositories/BidRepository.cs`): `Create` hämtar högsta budet med `SELECT MAX(amount)` och skickar det till regeln. Inga bud ger `NULL`, och då gäller bara den undre gränsen 0,50 (AV-09).
+
+**Regressionstester:**
+- Enhetstester: `BidRulesTests.Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError` (`100.00` och `100.49` med pris 100) och `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull` (`100.50`).
+- Integrationstester mot MySQL: `BidRepositoryTests.Create_BidBelowHighestBidPlusIncrement_IsRejected` (bud på 100, sedan 100,49 - exakt felmeddelande och bara ett bud sparat) och `Create_BidAtHighestBidPlusIncrement_IsSaved` (100, sedan 100,50 - båda sparade).
+
+**Verifiering:**
+- Varv 1: rött först (2 av 14 enhetstester föll: `100.00` och `100.49` godkändes), grönt efter (14 av 14).
+- Varv 2: rött först (1 av 3 integrationstester föll: `Expected: "Amount must be at least 100.50."`, `Actual: null`), grönt efter (3 av 3). Enhets- och API-testerna fortfarande gröna.
+- Avsiktlig feländring: `<` ändrades till `<=` i `BidRules`. `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull` blev rött, eftersom 100,50 nekades felaktigt. Återställd, 14 av 14 gröna.
+- Test och rättning ligger i separata commits för båda varven.
+
+**Kvar:** **Samtidiga bud** hanteras inte. Om två bud kommer exakt samtidigt kan båda läsa samma högsta bud innan något av dem har sparats, och då godkänns båda. En lösning är att låsa auktionen under kontrollen (en transaktion med `SELECT … FOR UPDATE`). Det är inte beslutat och står som kvarvarande risk i testplanen.
 
 ---
 
