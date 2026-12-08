@@ -15,6 +15,18 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
   - Enhetstest med en testdubbel för auktionens säljare, plus ett API-test.
   - Prata ihop er med AV-05, eftersom båda behöver läsa auktionen innan budet sparas.
 
+### Nya funktioner (beslut 2026-12-07, se [REQUIREMENTS.md](REQUIREMENTS.md))
+
+- [ ] **Databasändringarna först, i en gemensam PR:** beskrivning, startpris, starttid, kategori (egen tabell) i `Database/Database.sql`. Kategorierna finns än så länge bara i Peters lokala databas (DBeaver) och måste in i skriptet, annars har varken vi andra eller CI dem.
+- [ ] **Inloggning med användarnamn eller e-post** (R-23).
+- [ ] **Eget startpris**, och att första budet ska vara minst 0,50 kr över startpriset (R-04, R-06). Hänger ihop med AV-05.
+- [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
+- [ ] **Kategori på auktioner** (R-31). Peter.
+- [ ] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).
+- [ ] **Mina auktioner** (även de som inte har startat) och **auktioner jag har budat på** (R-34).
+- [ ] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Andra får 403 (R-22).
+- [ ] **401 och 403 testade** på alla skyddade endpoints.
+
 ## Väntar på beslut, eller beslutat med något kvar
 
 - [x] **Belopp som text (AV-03):** Beslut 2026-12-02: både `100` och `"100"` godkänns (R-09). Ingen kodändring.
@@ -25,7 +37,10 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Produkter:** Beslut 2026-12-03: köksredskap, påhittade.
   - [ ] Använd köksredskap som auktionsnamn i testdata och Postman, t.ex. "Gjutjärnsgryta 4 l" i stället för "Gammal synt".
 - [x] **AV-12, statuskod för bud efter sluttiden:** Beslut 2026-12-04: 409 Conflict, Peters lösning.
-- [ ] **Molntjänst:** Vilken tjänst ska vi driftsätta till? Behöver bestämmas tillsammans.
+- [x] **Molntjänst:** Beslut 2026-12-07: **Azure**, med App Service för API:et och Azure Database for MySQL. Skälen står i beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
+  - [ ] Bestäm vem som skapar *Azure for Students*-kontot och resurserna. Tänk på att stänga av dem efter inlämningen, så att krediten inte tar slut.
+- [x] **Funktioner och regler:** Beslut 2026-12-07 om inloggning, startpris, kategori, starttid, sortering, filter och admin. Se "Nya funktioner" ovan.
+  - [ ] Kvar att bestämma: hur man blir admin, statuskod för bud före starttiden, standardsortering.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (2026-11-30). Alla är inbjudna.
 - [x] **Regler för `main`:** Ingen pushar direkt till `main`, allt går via pull request. Det krävs minst ett godkännande från någon annan, och nya ändringar efter ett godkännande kräver ett nytt. Pipelinen måste vara grön.
 
@@ -33,7 +48,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 - [ ] **Testplan** (`docs/TESTPLAN.md`): Vad vi testar, vilka risker som är viktigast, vilka testmetoder vi använder och varför, testdata och miljö. Den ska med i inlämningen och saknas helt än.
 - [ ] **Säkerhetsfynd:** Beskriv minst en säkerhetsrisk och föreslå en åtgärd. Vi har redan material: lösenord i lokala skriptkopior, AV-06, sessionskakan utan HTTPS i Development och dependency gaten.
-- [ ] **Driftsättning:** Till den molntjänst vi väljer, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
+- [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
