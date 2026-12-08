@@ -136,6 +136,21 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 
 **Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
 
+## 2026-12-07: Säkerhetsfyndet AV-14, lösenordskrav och spärr
+
+Vi skulle hitta en säkerhetsrisk och visa den med ett test. Jag tittade i koden för inloggningen och såg att misslyckade försök inte räknas någonstans. I Postman körde jag sedan anrop 05 (fel lösenord) 30 gånger i Runner. Alla 30 gav 401 på under fyra sekunder, och inget stoppade dem (TC-26, [bild 14](Images/veronica/14-30-felaktiga-inloggningar.png) och [14b](Images/veronica/14b-30-felaktiga-inloggningar-summering.png)). Samtidigt såg jag att lösenordet `a` godkändes vid registrering.
+
+Jag räknade på hur lång tid det tar att gissa sig fram. Utan spärr hinner man ungefär 450 försök i minuten, så de 10 000 vanligaste lösenorden tar 22 minuter. Vi bestämde att bygga en åtgärd före inlämningen, i två delar:
+
+1. **Lösenordskrav (R-24):** minst 12 tecken, med stor bokstav, liten bokstav och siffra. Specialtecken är tillåtna men inget krav, eftersom vårt eget testlösenord i Postman har ett.
+2. **Spärr (R-25):** efter 5 misslyckade inloggningar mot samma konto svarar API:et 429 i 5 minuter. Då tar 10 000 lösenord ungefär 7 dygn i stället för 22 minuter.
+
+Båda delarna gjordes med TDD: testerna var röda först och ligger i egna commits. Lösenordstesterna skrev jag själv. För spärren använde jag en fejkad klocka, så att testerna kan kontrollera 4:59 och 5:00 minuter utan att vänta. API-testet var först rött av fel anledning, eftersom tjänsten inte var registrerad. Det blev rött på rätt sätt ("väntat 429, fick 500") först när den var det. Feländringarna fångades: `>=` ändrat till `>` gav två röda tester, och `< 11` gav ett.
+
+Efter rättningen körde jag samma Runner-test igen. Försök 1–5 gav 401 och försök 6–30 gav 429 ([bild 14c](Images/veronica/14c-efter-sparr-429.png)).
+
+**Något jag valde bort:** spärr per IP-adress. På Azure och i skolnätverket delar många samma adress, så en enda person skulle kunna låsa ute alla. Peter frågade om spärren skulle gälla per konto, och vi kom fram till att det är det naturliga. Det står nu i R-25. När inloggning med användarnamn kommer (R-23) måste spärren gälla kontot, inte bara e-postadressen.
+
 ## 2026-12-08: Tester för användarnamn och e-post vid registrering
 
 Registreringsreglerna i `UserRegistrationRules` hade bara tester för lösenordet. Användarnamn och e-post var inte testade alls. Det här var första gången jag skrev testerna själv, nästan utan hjälp.
