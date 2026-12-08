@@ -64,7 +64,7 @@ Det här är de knepiga lägena, och vad som ska hända i dem.
 - **Hur blir man admin?** Till exempel genom att sätta `is_admin` direkt i databasen. Det finns ingen endpoint för det.
 - **Bud före starttiden:** Vilken statuskod ska svaret ha? 409, som vid bud efter sluttiden, vore konsekvent.
 - **Standardsortering:** Vilken ordning ska listan ha om man inte väljer någon? Förslag: den som slutar snart överst.
-- **Kategorierna** behöver läggas in i `Database/script.sql`, så att alla och CI har dem (de finns än så länge bara i Peters lokala databas).
+- **Kategorierna** behöver läggas in i `Database/Database.sql`, så att alla och CI har dem (de finns än så länge bara i Peters lokala databas).
 
 ## Beslutslogg
 
