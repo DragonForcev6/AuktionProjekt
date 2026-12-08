@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
+using Xunit.Sdk;
 
 
 namespace SimpleAuctions.Tests.Integration;
@@ -34,6 +35,29 @@ public class BidRepositoryTests : IClassFixture<MySqlFixture>, IAsyncLifetime
         Assert.Null(result.Error);
         var saved = Assert.Single(await bids.GetByAuction(1));
         Assert.Equal(BidRules.MaxAmount, saved.Amount);
+    }
+
+    [Fact] // AV-05, R-06: ett bud måste vara minst 0,50 kr över högsta budet
+    public async Task Create_BidBelowHighestBidPlusIncrement_IsRejected()
+    {
+        await bids.Create(auctionId: 1, 100m, buyerId: 2);
+
+        var result = await bids.Create(auctionId: 1, 100.49m, buyerId: 2);
+
+        Assert.Equal("Amount must be at least 100.50.", result.Error);
+        Assert.Single(await bids.GetByAuction(1)); // bara det första budet sparades
+    }
+
+    [Fact] // AV-05, R-06: precis på gränsen
+
+    public async Task Create_BidAtHighestBidPlusIncrement_IsSaved()
+    {
+        await bids.Create(auctionId: 1, 100m, buyerId: 2);
+
+        var result = await bids.Create(auctionId: 1, 100.50m, buyerId: 2);
+
+        Assert.Null(result.Error);
+        Assert.Equal(2, (await bids.GetByAuction(1)).Count);
     }
 
 }
