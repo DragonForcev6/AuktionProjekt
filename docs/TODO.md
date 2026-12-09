@@ -78,3 +78,4 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Tester för användarnamn och e-post vid registrering (R-26):** Gränsvärden 50/51 och 254/255, tomt, mellanslag och fel format. Tre feländringar, där rätt test blev rött varje gång (2026-12-08, Veronica, PR #34).
 - [x] **API-test: profil utan inloggning ger 401:** `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Feländring: utan kontrollen blev svaret 403, och testet blev rött (2026-12-08, Veronica, PR #34).
 - [x] **AV-05, varje bud måste vara minst 0,50 kr över högsta budet:** Två TDD-varv: enhetstester i `BidRulesTests` (rött → grönt) och integrationstester mot MySQL i `BidRepositoryTests` (rött → grönt). Feländring `<` → `<=` fångades av gränstestet (2026-12-08, issue #12).
+- [x] **TC-15, enhetstest för tre decimaler (R-02):** `Validate_AmountWithThreeDecimals_ReturnsError` med `10.555` och `100.505`. Feländring: `decimal.Round(amount, 3)` gav två röda (2026-12-09, Veronica).

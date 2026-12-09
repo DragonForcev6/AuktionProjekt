@@ -46,7 +46,7 @@ public class BidRulesTests
     }
 
     [Theory] // TC-15, R-02: högst två decimaler
-    [InlineData("10.555")]  // värdet från TC-15
+    [InlineData("10.555")]  // samma belopp som Postman-anrop 14
     [InlineData("100.505")] // tre decimaler, men annars ett giltigt bud
     public void Validate_AmountWithThreeDecimals_ReturnsError(string amount)
     {

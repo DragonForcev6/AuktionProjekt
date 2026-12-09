@@ -4,7 +4,7 @@ Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag til
 
 ## Mina grenar och PR:ar
 
-Läget 2026-12-08. 🗑️ betyder att grenen är borttagen (se nedan).
+Läget 2026-12-09. 🗑️ betyder att grenen är borttagen (se nedan).
 
 | Gren | PR | Status | Vad |
 | --- | --- | --- | --- |
@@ -26,6 +26,8 @@ Läget 2026-12-08. 🗑️ betyder att grenen är borttagen (se nedan).
 | `veronica-feature/sakerhetsfynd` | Ingen egen | ✅ Ingår i #34 🗑️ | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
 | `veronica-feature/registreringstester` | Ingen egen | ✅ Ingår i #34 🗑️ | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
 | `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen 🗑️ | Scrumbesluten från 2026-12-07 och valet av Azure. |
+| `veronica-feature/grenstadning` | #37 | ✅ Ihopslagen | Min logg efter #33–#35, borttagna grenar, ny bild 03 och uppdaterade dokument. |
+| `veronica-feature/tc-15-decimaler` | (kommer) | ⏳ Pågår | Enhetstest för tre decimaler (TC-15, R-02). |
 
 **Borttagna grenar (2026-12-08):** När #33, #34 och #35 var ihopslagna tog jag bort `postman-utokning`, `av-14-losenordskrav`, `sakerhetsfynd`, `scrumbeslut` och `registreringstester`, både på GitHub och lokalt. Innan dess kontrollerade jag att varje gren fanns helt i `main`, så inget gick förlorat. Alla commits finns kvar i historiken och syns i PR:arna. Jag tog bort dem för att listan med grenar ska visa vad som pågår just nu och inte vara full av gamla grenar. De äldre grenarna från #1–#32 ligger kvar än så länge.
 
@@ -217,6 +219,14 @@ Den första feländringen syns i [bild 14d](Images/veronica/14d-felandring-epost
 `GET /api/users/{id}` ska bara visa din egen profil. Det fanns inget test för vad som händer när man inte är inloggad, så jag skrev `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Det är ett API-test som körs utan databas, eftersom endpointen kontrollerar sessionen innan den frågar databasen. Jag använde `LoginBlockTests` som mall.
 
 Testet var grönt direkt, eftersom koden redan fanns. Därför gjorde jag en feländring: jag kommenterade bort raden `if (userId is null) return Results.Unauthorized();`. Då blev svaret **403 Forbidden** i stället för 401, eftersom nästa rad jämför `1 != null`, och testet blev rött. Utan kontrollen säger API:et alltså "du får inte se den här profilen" i stället för "du är inte inloggad". Efter `git restore` var alla 7 API-tester gröna igen.
+
+## 2026-12-09: Granskningar och test för tre decimaler
+
+**Granskning av Sandras #38 (AV-05).** Den var mycket bra: TDD i två varv (regeln och databasen), en feländring, och risken med samtidiga bud dokumenterad. Jag hittade några stavfel och att datumet för beslutet om 400 skilde sig mellan BUGS.md (2026-12-07) och hennes logg (2026-12-04). Jag frågade Sandra om det var okej att vi rättade det i hennes gren, och hon sa ja. Jag letade i min egen logg: beslutet om minst 0,50 kr togs 2026-12-03, men statuskoden 400 bestämdes 2026-12-07.
+
+**Granskning av Peters #39 (databasskriptet).** Alla API-tester var röda. Orsaken var raden `public partial class Program { }` i en testfil. Eftersom den låg i testprojektets namespace skapade den en ny, tom `Program`, och då hittade testerna inte API:et. Jag förklarade det för Peter och påpekade att `script.sql` togs bort utan att CI och integrationstesterna ändrades.
+
+**TC-15, tre decimaler.** Det fanns inget enhetstest för att tre decimaler nekas, bara Postman. Jag skrev `Validate_AmountWithThreeDecimals_ReturnsError` med `10.555` och `100.505`. Jag valde belopp som är över 0,50 och under maxbeloppet, så att de bara kan nekas för decimalernas skull. Det var samma fälla som med e-posttestet. Testet kontrollerar dessutom själva felmeddelandet. Feländringen `decimal.Round(amount, 3)` gjorde båda fallen röda.
 
 ## Skärmdumpar
 
