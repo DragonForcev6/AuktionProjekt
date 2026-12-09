@@ -64,7 +64,7 @@ jobs:
         env:
           # Engångsdatabas som bara finns under körningen. Inga riktiga lösenord.
           MYSQL_ROOT_PASSWORD: ci-root-only
-          MYSQL_DATABASE: simple_auctions
+          MYSQL_DATABASE: auktioner
           MYSQL_USER: auctionuser
           MYSQL_PASSWORD: ci-test-only
         ports:
@@ -73,7 +73,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-only"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=ci-test-only;"
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=auktioner;User ID=auctionuser;Password=ci-test-only;"
       # Development: sessionskakan kräver annars HTTPS, och API:et körs med http i CI.
       ASPNETCORE_ENVIRONMENT: Development
     steps:
