@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SimpleAuctions.Tests.Api;
 
-public class LoginOrderTests : IClassFixture<WebApplicationFactory<Program>>
+public class LoginOrderTests : IClassFixture<ApiWebApplicationFactory>
 {
     private readonly HttpClient client;
 
-    public LoginOrderTests(WebApplicationFactory<Program> factory)
+    public LoginOrderTests(ApiWebApplicationFactory factory)
     {
         // Ingen databas behövs: svaret ska komma innan databasen används.
         client = factory.WithWebHostBuilder(b =>
@@ -33,4 +33,3 @@ public class LoginOrderTests : IClassFixture<WebApplicationFactory<Program>>
     }
    
 }
-public partial class Program { }

@@ -4,11 +4,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SimpleAuctions.Tests.Api;
 
-public class UserProfileTests : IClassFixture<WebApplicationFactory<Program>>
+public class UserProfileTests : IClassFixture<ApiWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> app;
+    private readonly WebApplicationFactory<global::Program> app;
 
-    public UserProfileTests(WebApplicationFactory<Program> factory)
+    public UserProfileTests(ApiWebApplicationFactory factory)
     {
         app = factory.WithWebHostBuilder(b =>
         {
