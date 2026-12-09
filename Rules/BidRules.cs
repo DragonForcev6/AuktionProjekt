@@ -1,7 +1,6 @@
 public static class BidRules
 {
-    // R-04: startpris 0 kr, första budet måste vara minst 0,50 kr
-    public const decimal MinAmount = 0.50m;
+ 
 
     // R-06: varje bud måste vara minst så här mycket högre än nuvarande pris
     public const decimal MinIncrement = 0.50m;
