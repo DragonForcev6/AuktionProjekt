@@ -1,10 +1,10 @@
-name: simple-auctions-simplified
+name: auktioner
 services:
   database:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: simple_auctions
+      MYSQL_DATABASE: auktioner
       MYSQL_USER: auctionuser
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
@@ -12,7 +12,8 @@ services:
       - "3308:3306"
     volumes:
       - simplified_mysql_data:/var/lib/mysql
-      - ./Database/script.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./Database/Database.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./Database/Insert_Data.sql:/docker-entrypoint-initdb.d/002-data.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -28,7 +29,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__AuctionDatabase: "Server=database;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env};"
+      ConnectionStrings__AuctionDatabase: "Server=database;Port=3306;Database=auktioner;User ID=auctionuser;Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env};"
     ports:
       - "5000:8080"
 

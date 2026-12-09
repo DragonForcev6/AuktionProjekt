@@ -5,12 +5,12 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SimpleAuctions.Tests.Api;
 
-public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
+public class InvalidRequestTests : IClassFixture<ApiWebApplicationFactory>
 {
     private readonly HttpClient client;
-    private readonly WebApplicationFactory<Program> factory;
+    private readonly WebApplicationFactory<global::Program> factory;
 
-    public InvalidRequestTests(WebApplicationFactory<Program> factory)
+    public InvalidRequestTests(ApiWebApplicationFactory factory)
     {
         this.factory = factory;
 

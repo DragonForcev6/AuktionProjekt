@@ -1,3 +1,4 @@
+using System.Text;
 using MySqlConnector;
 using Testcontainers.MySql;
 
@@ -8,7 +9,7 @@ namespace SimpleAuctions.Tests.Integration;
 public class MySqlFixture : IAsyncLifetime
 {   // Skapar containern
     private readonly MySqlContainer container = new MySqlBuilder("mysql:8.4")
-        .WithDatabase("simple_auctions")
+        .WithDatabase("auktioner")
         .Build();
 
     public string ConnectionString => container.GetConnectionString();
@@ -17,7 +18,12 @@ public class MySqlFixture : IAsyncLifetime
     {
         await container.StartAsync();
         string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "script.sql"));
-        await container.ExecScriptAsync(script);
+        var result = await container.ExecScriptAsync(script, Encoding.UTF8);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"Failed to initialize MySQL schema (exit code {result.ExitCode}).\n{result.Stderr}\n{result.Stdout}");
+        }
     }
 
     public Task DisposeAsync() => container.DisposeAsync().AsTask();
@@ -28,11 +34,11 @@ public class MySqlFixture : IAsyncLifetime
         await using var connection = new MySqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-             DELETE FROM bids; DELETE FROM auctions; DELETE FROM users;
-            INSERT INTO users (id, email, password_hash) VALUES
+             DELETE FROM `Bud`; DELETE FROM `Auktioner`; DELETE FROM `Användare`;
+            INSERT INTO `Användare` (id, email, password_hash) VALUES
                 (1, 'seller@example.test', 'not-a-real-hash'),
                 (2, 'buyer@example.test',  'not-a-real-hash');
-            INSERT INTO auctions (id, name, end_time, seller_id) VALUES
+            INSERT INTO `Auktioner` (id, name, end_time, seller_id) VALUES
                 (1, 'Testauktion', '2030-01-01 12:00:00', 1);
             """, connection);
         await command.ExecuteNonQueryAsync();

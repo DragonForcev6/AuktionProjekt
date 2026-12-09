@@ -7,12 +7,12 @@ Ett litet auktions-API som vi bygger vidare på i kursen **Test, integration, le
 Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (till exempel MySQL 8.4).
 
 1. Klona repot och gå till projektmappen.
-2. Kör `Database/script.sql` i din SQL-klient. Skriptet skapar databasen och tabellerna, men raderar inget som redan finns.
+2. Kör `Database/Database.sql` i din SQL-klient. Skriptet skapar databasen och tabellerna, men raderar inget som redan finns.
 3. Skapa ett eget databaskonto för API:et. Kör det här som administratör och välj ett eget lösenord:
 
 ```sql
 CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'byt-till-eget-losenord';
-GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON auktioner.* TO 'auctionuser'@'%';
 ```
 
 Kör du MySQL i till exempel Docker kan du behöva ändra host-delen (`'%'`).
@@ -20,7 +20,7 @@ Kör du MySQL i till exempel Docker kan du behöva ändra host-delen (`'%'`).
 4. Spara anslutningssträngen lokalt och starta API:et:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=byt-till-eget-losenord;"
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=auktioner;User ID=auctionuser;Password=byt-till-eget-losenord;"
 dotnet run
 ```
 
@@ -38,7 +38,7 @@ API:et svarar på `http://localhost:5000`. Du kan också ge anslutningssträngen
 | `Rules/BidRules.cs` | Reglerna för bud, som kan testas utan databas |
 | `Rules/AuctionRules.cs` | Regeln för när en auktion är avslutad |
 | `Rules/UserRegistartionRules.cs` | Reglerna för registrering, t.ex. användarnamnets längd |
-| `Database/script.sql` | Databasen och de tre tabellerna |
+| `Database/Database.sql`| Databasen och de fyra tabellerna |
 
 Ett bud går den här vägen: endpointen kollar att du är inloggad och att auktionen inte har slutat, sedan kontrollerar `BidRepository` att auktionen finns, `BidRules.Validate(amount)` kollar beloppet och budet sparas.
 
@@ -46,9 +46,10 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 
 | Tabell | Kolumner |
 | --- | --- |
-| users | id, username (unik), email (unik), password_hash |
-| auctions | id, name, end_time, seller_id |
-| bids | id, amount, time, buyer_id, auction_id |
+| Användare | id, email, password_hash, username, is_admin |
+| Auktioner | id, name, end_time, seller_id, start_price, current_price, bid_count, description |
+| Bud | id, amount, time, buyer_id, auction_id |
+| Köksredskap | id, Namn, Pris, Beskrivning |
 
 - En auktion startar direkt och måste ha ett namn och en sluttid i framtiden.
 - Ett bud får ha högst två decimaler och måste vara minst 0,50 kr. Hela regelverket finns i [REQUIREMENTS.md](docs/REQUIREMENTS.md).
@@ -103,7 +104,7 @@ dotnet test tests/SimpleAuctions.Tests.Api
 dotnet test tests/SimpleAuctions.Tests.Integration
 ```
 
-Integrationstesterna startar en egen MySQL-container, kör `Database/script.sql` och lägger in känd testdata före varje test. De rör aldrig din lokala databas.
+Integrationstesterna startar en egen MySQL-container, kör `Database/Database` och lägger in känd testdata före varje test. De rör aldrig din lokala databas.
 
 ### Postman
 

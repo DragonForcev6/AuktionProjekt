@@ -9,7 +9,7 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | Del | Vad vi använde |
 | --- | --- |
 | API | Lokalt på `http://localhost:5000` (`dotnet run`, miljön *Development*) |
-| Databas | MySQL 8, databasen `simple_auctions`, kontot `auctionuser` |
+| Databas | MySQL 8, databasen `auktioner`, kontot `auctionuser` |
 | Verktyg | PowerShell `Invoke-WebRequest`. Postman eller en `.http`-fil fungerar likadant. |
 | Version | Session 1: startkoden (commit `205b521`). Session 2: med rättningen av AV-01. |
 

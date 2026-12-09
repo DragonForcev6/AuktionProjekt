@@ -11,7 +11,7 @@ builder.Services.AddSingleton<LoginAttemptTracker>();
 // AV-06: stoppa direkt om anslutningssträngen saknas (fail fast),
 // i stället för att starta och ge 500 vid första anropet mot databasen.
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuctionDatabase")))
-    throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
+    throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase");
 
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<AuctionRepository>();
@@ -59,3 +59,5 @@ app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
 app.MapBidEndpoints();
 app.Run();
+
+public partial class Program { }

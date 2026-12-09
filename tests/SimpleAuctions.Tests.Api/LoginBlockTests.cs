@@ -9,11 +9,11 @@ namespace SimpleAuctions.Tests.Api;
 
 // AV-14: ett spärrat konto ska få 429 Too Many Requests.
 // Ingen databas behövs: spärren kontrolleras innan databasen används.
-public class LoginBlockTests : IClassFixture<WebApplicationFactory<Program>>
+public class LoginBlockTests : IClassFixture<ApiWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> app;
+    private readonly WebApplicationFactory<global::Program> app;
 
-    public LoginBlockTests(WebApplicationFactory<Program> factory)
+    public LoginBlockTests(ApiWebApplicationFactory factory)
     {
         app = factory.WithWebHostBuilder(b =>
         {

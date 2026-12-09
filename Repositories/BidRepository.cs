@@ -14,7 +14,7 @@ public class BidRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-            SELECT id, amount, time, buyer_id, auction_id FROM bids
+            SELECT id, amount, time, buyer_id, auction_id FROM `Bud`
             WHERE auction_id = @auction ORDER BY amount DESC, id;
             """, connection);
         command.Parameters.AddWithValue("@auction", auctionId);
@@ -32,7 +32,7 @@ public class BidRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using (var command = new MySqlCommand(
-            "SELECT id FROM auctions WHERE id = @id;", connection))
+            "SELECT id FROM `Auktioner` WHERE id = @id;", connection))
         {
             command.Parameters.AddWithValue("@id", auctionId);
             if (await command.ExecuteScalarAsync() is null)
@@ -42,7 +42,7 @@ public class BidRepository(IConfiguration configuration)
         // AV-05, R-06: hämta högsta budet så att regeln kan jämföra med det
         decimal? highestBid;
         await using (var max = new MySqlCommand(
-            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection))
+            "SELECT MAX(amount) FROM `Bud` WHERE auction_id = @id;", connection))
         {
             max.Parameters.AddWithValue("@id", auctionId);
             var value = await max.ExecuteScalarAsync();
@@ -55,7 +55,7 @@ public class BidRepository(IConfiguration configuration)
 
         var now = DateTimeOffset.UtcNow;
         await using var insert = new MySqlCommand("""
-            INSERT INTO bids (amount, time, buyer_id, auction_id)
+            INSERT INTO `Bud` (amount, time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
             """, connection);
         insert.Parameters.AddWithValue("@amount", amount);

@@ -13,7 +13,7 @@ public class UserRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash FROM users WHERE email = @email;", connection);
+            "SELECT id, email, password_hash FROM `Användare` WHERE email = @email;", connection);
         command.Parameters.AddWithValue("@email", email);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync()
@@ -26,7 +26,7 @@ public class UserRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash FROM users WHERE id = @id;", connection);
+            "SELECT id, email, password_hash FROM `Användare` WHERE id = @id;", connection);
         command.Parameters.AddWithValue("@id", id);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync()
@@ -45,7 +45,7 @@ public class UserRepository(IConfiguration configuration)
     await connection.OpenAsync();
 
     await using var command = new MySqlCommand(
-        "INSERT INTO users (username, email, password_hash) VALUES (@username, @email, @password);",
+        "INSERT INTO `Användare` (username, email, password_hash) VALUES (@username, @email, @password);",
         connection);
 
     command.Parameters.AddWithValue("@username", username);
