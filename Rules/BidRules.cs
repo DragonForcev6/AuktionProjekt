@@ -1,3 +1,7 @@
+using System.Globalization;
+
+namespace SimpleAuctions.Rules;
+
 public static class BidRules
 {
  
