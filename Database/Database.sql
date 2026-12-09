@@ -35,10 +35,7 @@ CREATE TABLE IF NOT EXISTS `Auktioner` (
         FOREIGN KEY (seller_id) REFERENCES `Användare`(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Update the existing auction price column
-ALTER TABLE `Auktioner`
-    MODIFY COLUMN start_price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    MODIFY COLUMN current_price DECIMAL(12,2) NOT NULL DEFAULT 0.00;
+
 
 -- 3. BUD
 CREATE TABLE IF NOT EXISTS `Bud` (

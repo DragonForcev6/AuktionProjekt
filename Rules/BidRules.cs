@@ -13,7 +13,6 @@ public static class BidRules
     public const decimal MaxAmount = 9_999_999_999.99m;
 
     public static string? Validate(decimal amount, decimal? currentPrice = null)
-    
     {
         if (decimal.Round(amount, 2) != amount)
             return "Amount must have at most two decimal places.";
@@ -28,7 +27,6 @@ public static class BidRules
         {
             return $"Amount must not exceed {MaxAmount.ToString(CultureInfo.InvariantCulture)}."; 
         }
-       
         return null;
     }
 }

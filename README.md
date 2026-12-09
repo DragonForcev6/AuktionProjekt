@@ -12,7 +12,7 @@ Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (till exempel MySQL 8.4).
 
 ```sql
 CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'byt-till-eget-losenord';
-GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON auktioner* TO 'auctionuser'@'%';
 ```
 
 Kör du MySQL i till exempel Docker kan du behöva ändra host-delen (`'%'`).
@@ -20,7 +20,7 @@ Kör du MySQL i till exempel Docker kan du behöva ändra host-delen (`'%'`).
 4. Spara anslutningssträngen lokalt och starta API:et:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=byt-till-eget-losenord;"
+dotnet user-secrets set "ConnectionStrings:AuktionDatabase" "Server=localhost;Port=3306;Database=AuktionDatabae;User ID=auctionuser;Password=byt-till-eget-losenord;"
 dotnet run
 ```
 
@@ -38,7 +38,7 @@ API:et svarar på `http://localhost:5000`. Du kan också ge anslutningssträngen
 | `Rules/BidRules.cs` | Reglerna för bud, som kan testas utan databas |
 | `Rules/AuctionRules.cs` | Regeln för när en auktion är avslutad |
 | `Rules/UserRegistartionRules.cs` | Reglerna för registrering, t.ex. användarnamnets längd |
-| `Database/Database.sql` `Database/Insert_Data.sql` | Databasen och de fyra tabellerna |
+| `Database/Database.sql`| Databasen och de fyra tabellerna |
 
 Ett bud går den här vägen: endpointen kollar att du är inloggad och att auktionen inte har slutat, sedan kontrollerar `BidRepository` att auktionen finns, `BidRules.Validate(amount)` kollar beloppet och budet sparas.
 
