@@ -92,7 +92,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Regressionstest:** `BidRulesTests.Validate_AmountAboveMax_ReturnsError` (`10000000000.00`, `99999999999999`) och `BidRulesTests.Validate_AmountWithinLimits_ReturnsNull` (`9999999999.99`), enhetstester.
 **Så vet vi att det fungerar:** Testerna var röda före rättningen (2 av 4: `Assert.NotNull() Failure: Value is null`) och gröna efter. För hand 2026-11-30: TC-16 och TC-22 gav 400, och TC-23 (`9999999999.99`) gav 201 och sparades i databasen.
 
-**Risk som finns kvar:** Gränsen finns på två ställen, i `BidRules.MaxAmount` och i `DECIMAL(12,2)` i `Database/script.sql`. Ändras det ena men inte det andra kommer felet tillbaka. Därför finns integrationstestet `BidRepositoryTests`, som sparar ett bud på `MaxAmount` i en riktig databas.
+**Risk som finns kvar:** Gränsen finns på två ställen, i `BidRules.MaxAmount` och i `DECIMAL(12,2)` i `Database/Database.sql``Database/Insert_Data`. Ändras det ena men inte det andra kommer felet tillbaka. Därför finns integrationstestet `BidRepositoryTests`, som sparar ett bud på `MaxAmount` i en riktig databas.
 
 **Strul på vägen:** Testet kompilerade inte först (`SystemColors.Globalization`). Editorns autokomplettering hade valt `SystemColors` i stället för `System` och lagt till `using System.Drawing;`. Felanalys: **Test**, inte kod.
 

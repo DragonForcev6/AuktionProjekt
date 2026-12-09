@@ -250,3 +250,45 @@ becomes ended only when the current UTC time is later than its end time.
 
 **All tested scenarios for AV-12 and AV-13 passed.**
 
+------------------------------------------------------------------------
+
+## API tests: WebApplicationFactory content root
+
+### CI failure
+
+CI job `148223404510` reported that all seven API tests failed during
+startup with:
+
+```text
+System.InvalidOperationException: Solution root could not be located
+```
+
+The tests ran from
+`tests/SimpleAuctions.Tests.Api/bin/Release/net10.0/`. The repository has
+no solution file, so the default `WebApplicationFactory` content-root
+search could not find the application project.
+
+### Fix
+
+- Added `ApiWebApplicationFactory`, which sets the application content
+  root to the repository root using a path relative to the test output
+  directory.
+- Updated all API tests to use this shared factory.
+- Made the web application's top-level `Program` class public so the
+  factory starts the actual application entry point.
+- Configured ephemeral data protection keys and cleared test logging
+  providers so local tests do not depend on user-level Windows key files
+  or Event Log permissions.
+
+### Verification
+
+Ran the same API test project in Release configuration:
+
+```text
+dotnet test tests/SimpleAuctions.Tests.Api --configuration Release
+Passed: 7, Failed: 0
+```
+
+**Conclusion:** All seven API tests pass with the explicit content root;
+the tests no longer need a solution file to locate the application.
+

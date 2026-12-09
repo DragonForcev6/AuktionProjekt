@@ -7,7 +7,7 @@ Ett litet auktions-API som vi bygger vidare på i kursen **Test, integration, le
 Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (till exempel MySQL 8.4).
 
 1. Klona repot och gå till projektmappen.
-2. Kör `Database/script.sql` i din SQL-klient. Skriptet skapar databasen och tabellerna, men raderar inget som redan finns.
+2. Kör `Database/Database.sql` i din SQL-klient. Skriptet skapar databasen och tabellerna, men raderar inget som redan finns.
 3. Skapa ett eget databaskonto för API:et. Kör det här som administratör och välj ett eget lösenord:
 
 ```sql
@@ -38,7 +38,7 @@ API:et svarar på `http://localhost:5000`. Du kan också ge anslutningssträngen
 | `Rules/BidRules.cs` | Reglerna för bud, som kan testas utan databas |
 | `Rules/AuctionRules.cs` | Regeln för när en auktion är avslutad |
 | `Rules/UserRegistartionRules.cs` | Reglerna för registrering, t.ex. användarnamnets längd |
-| `Database/script.sql` | Databasen och de tre tabellerna |
+| `Database/Database.sql` `Database/Insert_Data` | Databasen och de tre tabellerna |
 
 Ett bud går den här vägen: endpointen kollar att du är inloggad och att auktionen inte har slutat, sedan kontrollerar `BidRepository` att auktionen finns, `BidRules.Validate(amount)` kollar beloppet och budet sparas.
 
@@ -103,7 +103,7 @@ dotnet test tests/SimpleAuctions.Tests.Api
 dotnet test tests/SimpleAuctions.Tests.Integration
 ```
 
-Integrationstesterna startar en egen MySQL-container, kör `Database/script.sql` och lägger in känd testdata före varje test. De rör aldrig din lokala databas.
+Integrationstesterna startar en egen MySQL-container, kör `Database/Insert_Data.sql` och lägger in känd testdata före varje test. De rör aldrig din lokala databas.
 
 ### Postman
 
