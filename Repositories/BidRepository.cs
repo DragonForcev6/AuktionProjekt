@@ -42,7 +42,7 @@ public class BidRepository(IConfiguration configuration)
         // AV-05, R-06: hämta högsta budet så att regeln kan jämföra med det
         decimal? highestBid;
         await using (var max = new MySqlCommand(
-            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection))
+            "SELECT MAX(amount) FROM `Bud` WHERE auction_id = @id;", connection))
         {
             max.Parameters.AddWithValue("@id", auctionId);
             var value = await max.ExecuteScalarAsync();
