@@ -73,7 +73,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-only"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      ConnectionStrings__AuktionerDatabase: "Server=127.0.0.1;Port=3306;Database=auktioner;User ID=auctionuser;Password=ci-test-only;"
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=auktioner;User ID=auctionuser;Password=ci-test-only;"
       # Development: sessionskakan kräver annars HTTPS, och API:et körs med http i CI.
       ASPNETCORE_ENVIRONMENT: Development
     steps:
