@@ -1,3 +1,4 @@
+using System.Text;
 using MySqlConnector;
 using Testcontainers.MySql;
 
@@ -17,7 +18,12 @@ public class MySqlFixture : IAsyncLifetime
     {
         await container.StartAsync();
         string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "script.sql"));
-        await container.ExecScriptAsync(script);
+        var result = await container.ExecScriptAsync(script, Encoding.UTF8);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"Failed to initialize MySQL schema (exit code {result.ExitCode}).\n{result.Stderr}\n{result.Stdout}");
+        }
     }
 
     public Task DisposeAsync() => container.DisposeAsync().AsTask();
