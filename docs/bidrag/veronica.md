@@ -27,7 +27,7 @@ Läget 2026-12-09. 🗑️ betyder att grenen är borttagen (se nedan).
 | `veronica-feature/registreringstester` | Ingen egen | ✅ Ingår i #34 🗑️ | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
 | `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen 🗑️ | Scrumbesluten från 2026-12-07 och valet av Azure. |
 | `veronica-feature/grenstadning` | #37 | ✅ Ihopslagen | Min logg efter #33–#35, borttagna grenar, ny bild 03 och uppdaterade dokument. |
-| `veronica-feature/tc-15-decimaler` | (kommer) | ⏳ Pågår | Enhetstest för tre decimaler (TC-15, R-02). |
+| `veronica-feature/tc-15-decimaler` | #40 | ⏳ Väntar på granskning | Enhetstest för tre decimaler (TC-15, R-02). |
 
 **Borttagna grenar (2026-12-08):** När #33, #34 och #35 var ihopslagna tog jag bort `postman-utokning`, `av-14-losenordskrav`, `sakerhetsfynd`, `scrumbeslut` och `registreringstester`, både på GitHub och lokalt. Innan dess kontrollerade jag att varje gren fanns helt i `main`, så inget gick förlorat. Alla commits finns kvar i historiken och syns i PR:arna. Jag tog bort dem för att listan med grenar ska visa vad som pågår just nu och inte vara full av gamla grenar. De äldre grenarna från #1–#32 ligger kvar än så länge.
 
