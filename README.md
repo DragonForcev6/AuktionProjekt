@@ -91,8 +91,8 @@ Samma format används för både registrering och inloggning.
 
 | Projekt | Vad som testas | Behövs databas? |
 | --- | --- | --- |
-| `tests/SimpleAuctions.Tests.Unit` | Reglerna, t.ex. `BidRules` och `AuctionRules` | Nej |
-| `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering och inloggningsordning | Nej |
+| `tests/SimpleAuctions.Tests.Unit` | Reglerna, t.ex. `BidRules`, `AuctionRules`, registreringsreglerna och spärren mot lösenordsgissning | Nej |
+| `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering, inloggningsordning, spärren (429) och profil utan inloggning (401) | Nej |
 | `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers) | Ja, Docker Desktop måste vara igång |
 
 Kör dem från projektmappen. Testprojekten anges med sökväg, eftersom `SimpleAuctions.csproj` ligger i roten:

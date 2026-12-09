@@ -4,7 +4,7 @@ Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag til
 
 ## Mina grenar och PR:ar
 
-Läget 2026-12-08.
+Läget 2026-12-08. 🗑️ betyder att grenen är borttagen (se nedan).
 
 | Gren | PR | Status | Vad |
 | --- | --- | --- | --- |
@@ -21,11 +21,13 @@ Läget 2026-12-08.
 | `veronica-feature/felandring-demo` | #29 | ❌ Stängd med flit | Avsiktlig feländring för att visa att pipelinen blir röd. Skulle aldrig slås ihop. |
 | `veronica-feature/images` | #31 | ❌ Stängd | Skärmdumparna. De kom med i #32 i stället. |
 | `veronica-feature/lattlasta-dokument` | #32 | ✅ Ihopslagen | Dokumentationen omskriven med enklare språk. |
-| `veronica-feature/postman-utokning` | #33 | ✅ Ihopslagen | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
-| `veronica-feature/av-14-losenordskrav` | #34 | ⏳ Väntar på granskning | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
-| `veronica-feature/sakerhetsfynd` | Ingen egen | Ingår i #34 | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
-| `veronica-feature/registreringstester` | Ingen egen | Ingår i #34 | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
-| `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen | Scrumbesluten från 2026-12-07 och valet av Azure. |
+| `veronica-feature/postman-utokning` | #33 | ✅ Ihopslagen 🗑️ | Postman: läsa utan inloggning och belopp som text (AV-03). 20 anrop, 30 kontroller. |
+| `veronica-feature/av-14-losenordskrav` | #34 | ✅ Ihopslagen 🗑️ | AV-14: lösenordskrav och spärr, plus testerna för användarnamn och e-post. |
+| `veronica-feature/sakerhetsfynd` | Ingen egen | ✅ Ingår i #34 🗑️ | Själva fyndet AV-14, med bilder. Slogs ihop med åtgärden, eftersom de hör ihop. |
+| `veronica-feature/registreringstester` | Ingen egen | ✅ Ingår i #34 🗑️ | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
+| `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen 🗑️ | Scrumbesluten från 2026-12-07 och valet av Azure. |
+
+**Borttagna grenar (2026-12-08):** När #33, #34 och #35 var ihopslagna tog jag bort `postman-utokning`, `av-14-losenordskrav`, `sakerhetsfynd`, `scrumbeslut` och `registreringstester`, både på GitHub och lokalt. Innan dess kontrollerade jag att varje gren fanns helt i `main`, så inget gick förlorat. Alla commits finns kvar i historiken och syns i PR:arna. Jag tog bort dem för att listan med grenar ska visa vad som pågår just nu och inte vara full av gamla grenar. De äldre grenarna från #1–#32 ligger kvar än så länge.
 
 ## 2026-11-29: Uppstart och utforskande testning
 
@@ -224,7 +226,7 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | --- | --- | --- |
 | 01 | [Grön pipeline, PR #28](Images/veronica/01-ci-gron-pr28.png) | Bygge, tester, Postman och CodeQL körs vid varje PR |
 | 02 | [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
-| 03 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
+| 03 | [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 20 anrop, 30 kontroller, 0 fel (bilden tagen om efter #33, 2026-12-08) |
 | 04 | [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
 | 05a, 05b | [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. 05b visar inställningarna för PR: ett godkännande krävs, det försvinner vid nya commitar, och alla kommentarer måste vara lösta innan merge. |
 | 06 | [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
