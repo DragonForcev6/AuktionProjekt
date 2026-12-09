@@ -7,7 +7,7 @@ public static class BidRules
     // R-04: startpris 0 kr, första budet måste vara minst 0,50 kr
     public const decimal MinAmount = 0.50m;
 
-    // matchar Decimal(12,2) i bids.amount
+    // matchar Decimal(12,2) i Bud.amount
     public const decimal MaxAmount = 9_999_999_999.99m; 
     public static string? Validate(decimal amount)
     {

@@ -85,7 +85,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Så här ser du felet:** Logga in och skicka `POST /api/auctions/1/bids` med `{"amount":99999999999999}`.
 **Väntat:** 400. **Faktiskt:** 500.
 
-**Varför det hände:** Kolumnen `bids.amount` i databasen är `DECIMAL(12,2)`, så det största belopp som får plats är 9 999 999 999,99. `BidRules.Validate` kollade bara antalet decimaler, så beloppet kom ända fram till databasen, och där kastade MySQL ett undantag.
+**Varför det hände:** Kolumnen `Bud.amount` i databasen är `DECIMAL(12,2)`, så det största belopp som får plats är 9 999 999 999,99. `BidRules.Validate` kollade bara antalet decimaler, så beloppet kom ända fram till databasen, och där kastade MySQL ett undantag.
 
 **Så rättade vi det:** I `Rules/BidRules.cs` finns nu konstanten `MaxAmount = 9_999_999_999.99m` och kontrollen `amount > MaxAmount`, som ger ett felmeddelande. Endpointen gör om det till 400. Vi löste det medvetet *inte* i undantagshanteraren, eftersom 500 är ett bra skyddsnät om valideringen någon gång missar något.
 

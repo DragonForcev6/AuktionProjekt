@@ -38,7 +38,7 @@ API:et svarar på `http://localhost:5000`. Du kan också ge anslutningssträngen
 | `Rules/BidRules.cs` | Reglerna för bud, som kan testas utan databas |
 | `Rules/AuctionRules.cs` | Regeln för när en auktion är avslutad |
 | `Rules/UserRegistartionRules.cs` | Reglerna för registrering, t.ex. användarnamnets längd |
-| `Database/Database.sql` `Database/Insert_Data` | Databasen och de tre tabellerna |
+| `Database/Database.sql` `Database/Insert_Data.sql` | Databasen och de fyra tabellerna |
 
 Ett bud går den här vägen: endpointen kollar att du är inloggad och att auktionen inte har slutat, sedan kontrollerar `BidRepository` att auktionen finns, `BidRules.Validate(amount)` kollar beloppet och budet sparas.
 
@@ -46,9 +46,10 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 
 | Tabell | Kolumner |
 | --- | --- |
-| users | id, username (unik), email (unik), password_hash |
-| auctions | id, name, end_time, seller_id |
-| bids | id, amount, time, buyer_id, auction_id |
+| Användare | id, email, password_hash, username, is_admin |
+| Auktioner | id, name, end_time, seller_id, start_price, current_price, bid_count, description |
+| Bud | id, amount, time, buyer_id, auction_id |
+| Köksredskap | id, Namn, Pris, Beskrivning |
 
 - En auktion startar direkt och måste ha ett namn och en sluttid i framtiden.
 - Ett bud får ha högst två decimaler och måste vara minst 0,50 kr. Hela regelverket finns i [REQUIREMENTS.md](docs/REQUIREMENTS.md).
