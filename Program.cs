@@ -4,15 +4,11 @@ using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
-
-
 // AV-06: stoppa direkt om anslutningssträngen saknas (fail fast),
 // i stället för att starta och ge 500 vid första anropet mot databasen.
-if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuctionDatabase")))
-    throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
-
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("AuktionerDatabase")))
+    throw new InvalidOperationException("Missing ConnectionStrings:AuktionerDatabase.");
 
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<AuctionRepository>();
@@ -40,9 +36,25 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 
 app.UseSession();
+
+// AV-07: kolla inloggning innan bodyn läses, så att den som inte är
+// inloggad får 401 och inte 400 för en felaktig body.
+app.Use(async (context, next) =>
+{
+    if (context.GetEndpoint()?.Metadata.GetMetadata<RequiresLogin>() is not null
+        && context.Session.GetInt32("UserId") is null)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+    await next();
+});
+
 app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
 app.MapUserEndpoints();
 app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
 app.MapBidEndpoints();
+app.MapAdminEndpoints();
 app.Run();
+public partial class Program { }

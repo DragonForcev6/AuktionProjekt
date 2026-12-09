@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,7 +20,7 @@ public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
         client = factory.WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.UseSetting("ConnectionStrings:AuctionDatabase", "Server=none;");
+            b.UseSetting("ConnectionStrings:AuktionerDatabase", "Server=none;");
         }).CreateClient();
     }
 
@@ -41,10 +41,10 @@ public class InvalidRequestTests : IClassFixture<WebApplicationFactory<Program>>
         var app = factory.WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.UseSetting("ConnectionStrings:AuctionDatabase", ""); // tom = saknas
+            b.UseSetting("ConnectionStrings:AuktionerDatabase", ""); // tom = saknas
         });
 
         var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
-        Assert.Contains("ConnectionStrings:AuctionDatabase", ex.ToString());
+        Assert.Contains("ConnectionStrings:AuktionerDatabase", ex.ToString());
     }
 }

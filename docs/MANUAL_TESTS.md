@@ -1,100 +1,104 @@
-# Manuell och utforskande testning
+# Manuella och utforskande tester
 
-Testmanus och observationer från utforskande testning av API:et. Varje testfall anger förutsättningar, testdata, steg, förväntat och faktiskt resultat. Avvikelser (`AV-xx`) beskrivs, analyseras och följs upp i [BUGS.md](BUGS.md).
+Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje testfall har en förutsättning, vad vi skickade, vad vi väntade oss och vad som faktiskt hände. När något inte stämde blev det en avvikelse (`AV-xx`), och den beskrivs och följs upp i [BUGS.md](BUGS.md).
 
-**Status:** ✅ Godkänt · ❌ Fel (avvikelse) · ⚠️ Regel ej beslutad · 🔁 Godkänt vid omtest efter rättning
+**Status:** ✅ Godkänt · ❌ Fel (avvikelse) · ⚠️ Regeln var inte bestämd än · 🔁 Godkänt när vi testade igen efter rättningen
 
 ## Testmiljö
 
-| Del | Värde |
+| Del | Vad vi använde |
 | --- | --- |
-| API | Lokalt, `http://localhost:5000` (`dotnet run`, miljö *Development*) |
-| Databas | MySQL 8, `simple_auctions`, konto `auctionuser` |
-| Verktyg | PowerShell `Invoke-WebRequest` (Postman/.http-fil fungerar likadant) |
-| Version | Session 1: commit `205b521` (startkoden). Session 2: med rättning av AV-01 |
+| API | Lokalt på `http://localhost:5000` (`dotnet run`, miljön *Development*) |
+| Databas | MySQL 8, databasen `auktioner`, kontot `auktioner` |
+| Verktyg | PowerShell `Invoke-WebRequest`. Postman eller en `.http`-fil fungerar likadant. |
+| Version | Session 1: startkoden (commit `205b521`). Session 2: med rättningen av AV-01. |
 
-> **Obs miljö:** User-secrets läses bara in i *Development*. Startas API:et i en annan miljö måste anslutningssträngen ges via miljövariabeln `ConnectionStrings__AuctionDatabase` (se AV-06).
+> **Tänk på miljön:** User-secrets läses bara in i *Development*. Startar du API:et i en annan miljö måste du ge anslutningssträngen med miljövariabeln `ConnectionStrings__AuktionerDatabase`. Det var så vi hittade AV-06.
 
-## Session 1: Grundflöde och felaktig indata (2026-11-29)
+## Session 1: Fungerar grunderna, och vad händer med felaktiga anrop? (2026-11-29)
 
-**Syfte:** Verifiera att grundflödet fungerar och undersöka hur API:et hanterar felaktiga anrop.
-**Teknik:** Ekvivalensklasser (giltig/ogiltig JSON, giltigt/ogiltigt datumformat) och gränsvärden (decimaler, beloppsstorlek).
+**Syfte:** Se att det vanliga flödet fungerar, och undersöka hur API:et hanterar anrop som är fel.
+**Hur vi tänkte:** Vi delade in indata i grupper som borde behandlas lika (giltig och ogiltig JSON, rätt och fel datumformat) och testade gränsvärden (antal decimaler, hur stora belopp som går).
 
-| ID | Förutsättning | Steg / testdata | Förväntat | Faktiskt (session 1) | Status |
+| ID | Förutsättning | Vad vi skickade | Väntat | Faktiskt (session 1) | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-01 | Tom databas | `POST /api/users` `{"email":"test@example.test","password":"DemoPassword123!"}` | 201, id och email utan hash | 201 | ✅ |
-| TC-02 | TC-01 | `POST /api/auth/login` med samma uppgifter | 200, sessionscookie sätts | 200 | ✅ |
+| TC-01 | Tom databas | `POST /api/users` `{"email":"test@example.test","password":"DemoPassword123!"}` | 201, id och e-post men ingen lösenordshash | 201 | ✅ |
+| TC-02 | TC-01 | `POST /api/auth/login` med samma uppgifter | 200, och en sessionskaka sätts | 200 | ✅ |
 | TC-03 | Inloggad | `POST /api/auctions` `{"name":"Testauktion","endTime":"2026-12-31T12:00:00Z"}` | 201 | 201 | ✅ |
-| TC-04 | TC-03 | `GET /api/auctions` | 200, auktionen listas | 200 | ✅ |
-| TC-05 | Inloggad, auktion finns | `POST /api/auctions/1/bids` `{"amount":100}` | 201 | 201 | ✅ |
-| TC-06 | TC-05 | `GET /api/auctions/1` | 200, `currentPrice` 100, `ended` false, `winnerId` null | Som förväntat | ✅ |
-| TC-07 | Inloggad | `GET /api/users/1` (eget id) | 200 | 200 | ✅ |
+| TC-04 | TC-03 | `GET /api/auctions` | 200, och auktionen finns med | 200 | ✅ |
+| TC-05 | Inloggad, en auktion finns | `POST /api/auctions/1/bids` `{"amount":100}` | 201 | 201 | ✅ |
+| TC-06 | TC-05 | `GET /api/auctions/1` | 200, `currentPrice` 100, `ended` false, `winnerId` null | Som väntat | ✅ |
+| TC-07 | Inloggad | `GET /api/users/1` (sitt eget id) | 200 | 200 | ✅ |
 | TC-08 | Inloggad | `GET /api/auth/login` | 200, `authenticated: true` | 200 | ✅ |
 | TC-09 | Inloggad | `DELETE /api/auth/login` | 204 | 204 | ✅ |
-| TC-10 | – | `POST /api/users` med JSON-syntaxfel `{"email":"x@example.test",}` | 400 | 500 | 🔁 AV-01 |
-| TC-11 | – | `POST /api/users` med tom body | 400 | 500 | 🔁 AV-01 |
+| TC-10 | – | `POST /api/users` med ett JSON-fel `{"email":"x@example.test",}` | 400 | 500 | 🔁 AV-01 |
+| TC-11 | – | `POST /api/users` utan någon body | 400 | 500 | 🔁 AV-01 |
 | TC-12 | – | `POST /api/users` med `Content-Type: text/plain` | 415 | 415 | ✅ |
-| TC-13 | Inloggad | `POST /api/auctions` `endTime: "2026-12-31 12:00"` | 400 | 500 | 🔁 AV-01 |
-| TC-14 | Inloggad | `POST /api/auctions` `endTime: "imorgon"` | 400 | 500 | 🔁 AV-01 |
-| TC-15 | Inloggad, auktion finns | Bud `{"amount":100.555}` (3 decimaler) | 400 | 400 | ✅ |
-| TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` (> DECIMAL(12,2)) | 400 | 500 | 🔁 AV-02 |
-| TC-17 | Inloggad, auktion finns | Bud `{"amount":"100"}` (sträng) | 201 (R-09, beslut 2026-12-02) | 201 | ✅ AV-03 accepterad |
-| TC-18 | Inloggad som säljare | Bud på egen auktion | Regel ej beslutad | 201 | ⚠️ AV-04 |
-| TC-19 | Högsta bud 100 | Nytt bud `{"amount":100}` | 400 (R-06: minst 100,50, beslut 2026-12-03) | 201 | ❌ AV-05 |
+| TC-13 | Inloggad | `POST /api/auctions` med `endTime: "2026-12-31 12:00"` | 400 | 500 | 🔁 AV-01 |
+| TC-14 | Inloggad | `POST /api/auctions` med `endTime: "imorgon"` | 400 | 500 | 🔁 AV-01 |
+| TC-15 | Inloggad, en auktion finns | Bud `{"amount":100.555}` (tre decimaler) | 400 | 400 | ✅ |
+| TC-16 | Inloggad, en auktion finns | Bud `{"amount":99999999999999}` (för stort för databasen) | 400 | 500 | 🔁 AV-02 |
+| TC-17 | Inloggad, en auktion finns | Bud `{"amount":"100"}` (som text) `{"amount": 100} (JSON) | 201 (R-09, beslut 2026-12-02) | 201 | ✅ AV-03 |
+| TC-18 | Inloggad som säljaren | Bud på sin egen auktion | Regeln var inte bestämd | 201 | ⚠️ AV-04 |
+| TC-19 | Högsta budet är 100 | Nytt bud `{"amount":100}` | 400 (R-06: minst 100,50, beslut 2026-12-03) | 201 | ❌ AV-05 |
 
-## Session 2: Omtest efter rättning av AV-01 (2026-11-30)
+## Session 2: Testade igen efter rättningen av AV-01 (2026-11-30)
 
-**Syfte:** Verifiera rättningen av AV-01 manuellt, utöver det automatiserade regressionstestet, och pröva närliggande fall.
-**Version:** `Program.cs` med `StatusCodeSelector` i `UseExceptionHandler`.
+**Syfte:** Kontrollera rättningen av AV-01 för hand, utöver det automatiska testet, och prova några liknande fall.
+**Version:** `Program.cs` med den nya undantagshanteringen (`StatusCodeSelector`).
 
-| ID | Förutsättning | Steg / testdata | Förväntat | Faktiskt (session 2) | Status |
+| ID | Förutsättning | Vad vi skickade | Väntat | Faktiskt (session 2) | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-10 | – | Som session 1 | 400 | 400 | ✅ |
-| TC-11 | – | Som session 1 | 400 | 400 | ✅ |
-| TC-13 | Ej inloggad | Som session 1 | 401 | 400 | ❌ AV-07 (400 = AV-01 rättad) |
-| TC-14 | Ej inloggad | Som session 1 | 401 | 400 | ❌ AV-07 (400 = AV-01 rättad) |
+| TC-10 | – | Som i session 1 | 400 | 400 | ✅ |
+| TC-11 | – | Som i session 1 | 400 | 400 | ✅ |
+| TC-13 | Inte inloggad | Som i session 1 | 401 | 400 | ❌ AV-07 (400 visar att AV-01 är rättad) |
+| TC-14 | Inte inloggad | Som i session 1 | 401 | 400 | ❌ AV-07 (400 visar att AV-01 är rättad) |
 | TC-20 | Användaren finns inte | `POST /api/auth/login` `{"email":"finnsinte@example.test","password":"x"}` | 401 | 401 | ✅ |
-| TC-21 | API startat utan anslutningssträng (miljö *Production*) | `POST /api/auth/login` med giltig body | Appen ska inte starta / tydligt fel | 500 vid anrop; appen startade utan varning | ❌ AV-06 |
+| TC-21 | API:et startat utan anslutningssträng (miljön *Production*) | `POST /api/auth/login` med en giltig body | Appen ska inte starta, eller ge ett tydligt fel | 500 när vi anropade, appen startade utan varning | ❌ AV-06 |
 
-**Omtest TC-21 (2026-12-03, efter rättning av AV-06):** API:et startat i *Production* utan anslutningssträng avbryts direkt med `InvalidOperationException: Missing ConnectionStrings:AuctionDatabase.` ✅
+**Vad TC-13 och TC-14 visade:** Vi råkade köra dem utan att vara inloggade. Att svaret blev 400 och inte 500 visar att AV-01 är rättad. Men det visar också att bodyn kontrolleras innan inloggningen, och det blev AV-07.
 
-## Session 3: Omtest efter rättning av AV-02, gränsvärden för budbelopp (2026-11-30)
+**Testat igen 2026-12-03:**
+- **TC-21, efter rättningen av AV-06:** API:et startat i *Production* utan anslutningssträng stoppar direkt med `InvalidOperationException: Missing ConnectionStrings:AuktionerDatabase.` ✅
+- **TC-13 och TC-14, efter rättningen av AV-07:** Utan inloggning blir svaret nu 401 för båda ✅. `GET /api/auctions` och `GET /api/auctions/1/bids` ger fortfarande 200 utan inloggning ✅.
 
-**Syfte:** Verifiera rättningen av AV-02 genom hela kedjan endpoint → `BidRules` → databas, och pröva undre gräns.
-**Teknik:** Gränsvärdesanalys kring `MaxAmount` (9 999 999 999,99) och kring 0.
-**Version:** `BidRules` med `MaxAmount`. Ny testanvändare och auktion skapades för sessionen.
+## Session 3: Gränsvärden för budbelopp, efter rättningen av AV-02 (2026-11-30)
 
-| ID | Förutsättning | Steg / testdata | Förväntat | Faktiskt (session 3) | Status |
+**Syfte:** Kontrollera rättningen av AV-02 hela vägen från endpoint via `BidRules` till databasen, och prova den undre gränsen.
+**Hur vi tänkte:** Gränsvärden runt det största tillåtna beloppet (9 999 999 999,99) och runt 0.
+**Version:** `BidRules` med `MaxAmount`. Vi skapade en ny testanvändare och auktion för sessionen.
+
+| ID | Förutsättning | Vad vi skickade | Väntat | Faktiskt (session 3) | Status |
 | --- | --- | --- | --- | --- | --- |
-| TC-16 | Inloggad, auktion finns | Bud `{"amount":99999999999999}` | 400 | 400 | ✅ |
-| TC-22 | Inloggad, auktion finns | Bud `{"amount":10000000000.00}` (max + 0,01) | 400 | 400 | ✅ |
-| TC-23 | Inloggad, auktion finns | Bud `{"amount":9999999999.99}` (exakt max) | 201, sparas i databasen | 201 | ✅ |
-| TC-24 | Inloggad, auktion finns | Bud `{"amount":0}` | 400 (R-04, beslut 2026-12-03) | 201, sparat | 🔁 AV-09 |
-| TC-25 | Inloggad, auktion finns | Bud `{"amount":-50}` | 400 (R-04, beslut 2026-12-03) | 201, sparat | 🔁 AV-09 |
+| TC-16 | Inloggad, en auktion finns | Bud `{"amount":99999999999999}` | 400 | 400 | ✅ |
+| TC-22 | Inloggad, en auktion finns | Bud `{"amount":10000000000.00}` (ett öre över max) | 400 | 400 | ✅ |
+| TC-23 | Inloggad, en auktion finns | Bud `{"amount":9999999999.99}` (exakt max) | 201, och budet sparas | 201 | ✅ |
+| TC-24 | Inloggad, en auktion finns | Bud `{"amount":0}` | 400 (R-04, beslut 2026-12-03) | 201, budet sparades | 🔁 AV-09 |
+| TC-25 | Inloggad, en auktion finns | Bud `{"amount":-50}` | 400 (R-04, beslut 2026-12-03) | 201, budet sparades | 🔁 AV-09 |
 
-**Kommentar:** TC-23 visar att gränsen i `BidRules` och kolumnen `DECIMAL(12,2)` stämmer överens just nu. Bör automatiseras som integrationstest, eftersom gränsen finns på två ställen.
+**Vad TC-23 visade:** Gränsen i `BidRules` och storleken på kolumnen i databasen (`DECIMAL(12,2)`) stämmer överens just nu. Eftersom gränsen finns på två ställen gjorde vi ett automatiskt integrationstest av det (se tabellen nedan).
 
----
+**TC-24 och TC-25** gav 201 när vi testade, eftersom regeln inte fanns än. Sedan AV-09 är rättad nekas de, och det kontrolleras av enhetstester.
 
-**Kommentar session 2:** TC-13 och TC-14 kördes utan inloggning i session 2. Att svaret blev 400 (inte 500) bekräftar rättningen av AV-01, men visar också att body valideras före inloggningskontrollen (AV-07). TC-13/TC-14 bör även köras om *inloggad*.
+## Vilka tester har vi gjort automatiska?
 
-## Kandidater för automatisering
-
-| Testfall | Nivå | Motivering | Status |
+| Testfall | Testnivå | Varför den nivån | Status |
 | --- | --- | --- | --- |
-| TC-10 | API-test | Felet ligger i HTTP-pipelinen och syns bara på API-nivå | ✅ `InvalidRequestTests.Register_WithMalformedJson_Returns400` |
-| TC-21 | API-test | Att appen inte startar med saknad konfiguration syns först när hela appen byggs upp | ✅ `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (2026-12-03) |
-| TC-11, TC-13, TC-14 | API-test (regression AV-01) | Samma orsak som TC-10, andra indata. Lämpligt som `[Theory]` | Ej påbörjat |
-| TC-01–TC-09, TC-20 | API-test (Postman/Newman) | Statuskoder, session, inloggning/utloggning | ✅ `postman/SimpleAuctions.postman_collection.json` (16 anrop, 24 kontroller), körs i CI-jobbet `api-postman` (2026-12-02) |
-| TC-15, TC-16 via API | API-test (Postman/Newman) | Tre decimaler och över maxbelopp ger 400 genom hela kedjan | ✅ Anrop 13 och 14 i Postman-samlingen |
-| TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och isolerat | ✅ `BidRulesTests` (4 fall) |
-| TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gräns för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
-| TC-15, TC-18, TC-19, | Enhetstest (`BidRules`) | Regellogik; alla regler beslutade (TC-19: 2026-12-03) | Ej påbörjat |
-| TC-23 | Integrationstest | Samspelet mellan `MaxAmount` och databasens kolumngräns | ✅ `BidRepositoryTests` (Testcontainers, MySQL 8.4). Feländring till `DECIMAL(11,2)` gav rött test (2026-12-01) |
-| TC-13/TC-14 ej inloggad | API-test | Verifierar ordningen inloggning → validering (AV-07) | Ej påbörjat |
+| TC-10 | API-test | Felet låg i hur HTTP-anropet hanteras och syns bara när hela API:et körs | ✅ `InvalidRequestTests.Register_WithMalformedJson_Returns400` |
+| TC-21 | API-test | Att appen vägrar starta syns först när hela appen byggs upp | ✅ `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (2026-12-03) |
+| TC-11, TC-13, TC-14 (inloggad) | API-test (regression för AV-01) | Samma orsak som TC-10 men andra indata, passar som `[Theory]` | Inte påbörjat |
+| TC-13, TC-14 (inte inloggad) | API-test | Kontrollerar att inloggningen kollas innan bodyn (AV-07) | ✅ `LoginOrderTests.Post_NotLoggedIn_WithInvalidBody_Returns401` (tre fall, 2026-12-03) |
+| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (16 anrop, 24 kontroller), körs i CI (2026-12-02) |
+| TC-15, TC-16 via API:et | API-test i Postman | Tre decimaler och för stort belopp ger 400 hela vägen | ✅ Anrop 13 och 14 i Postman-samlingen |
+| TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och utan databas | ✅ `BidRulesTests` |
+| TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gränsen för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
+| TC-23 | Integrationstest | Att gränsen i koden och i databasen stämmer överens | ✅ `BidRepositoryTests` mot riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev testet rött (2026-12-01) |
+| Bud efter sluttiden (AV-12, AV-13) | Enhetstest (`AuctionRules`) | Tiden går att styra med en fejkad klocka, så gränsfallet "exakt vid sluttiden" kan testas | ✅ `AuctionRulesTests` (före, exakt vid och efter). Att endpointen svarar 409 är testat för hand. |
+| TC-15, TC-18, TC-19 | Enhetstest (`BidRules`) | Regellogik, alla reglerna är bestämda | Inte påbörjat (TC-18 är AV-04, TC-19 är AV-05) |
+| Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | Inte påbörjat |
 
-## Vad den manuella testningen tillförde
+## Vad gav de manuella testerna oss?
 
-- **Fel i samverkan, inte i regler:** AV-01 och AV-02 är brister i hur ramverk, validering och databas samverkar. Ett enhetstest av `BidRules` hade inte hittat dem.
-- **Saknade krav:** AV-03, AV-04 och AV-05 visar att regler som "minsta höjning" och "bud på egen auktion" måste beslutas innan de kan testas, alltså underlag till kravdokumentet.
-- **Oplanerade fynd:** AV-06 hittades av misstag när API:et startades i fel miljö, och AV-07 när ett omtest kördes utan inloggning. Sådant är svårt att förutse i förväg skrivna testfall.
+- **Fel i hur delarna samverkar, inte i reglerna:** AV-01 och AV-02 handlar om hur ramverket, valideringen och databasen fungerar tillsammans. Ett enhetstest av `BidRules` hade aldrig hittat dem.
+- **Regler som saknades:** AV-03, AV-04 och AV-05 visade att vi måste bestämma regler som "minsta höjning" och "får man buda på sin egen auktion" innan de kan testas. Det blev underlag till kravdokumentet.
+- **Fynd vi inte hade planerat:** AV-06 hittade vi av misstag när vi startade API:et i fel miljö, och AV-07 när vi testade igen utan att vara inloggade. Sådant är svårt att förutse i testfall som skrivs i förväg.

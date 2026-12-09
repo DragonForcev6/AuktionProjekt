@@ -5,34 +5,71 @@ namespace SimpleAuctions.Repositories;
 
 public class UserRepository(IConfiguration configuration)
 {
-    private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
-        ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
+    private readonly string connectionString = configuration.GetConnectionString("AuktionerDatabase")
+        ?? throw new InvalidOperationException("Missing ConnectionStrings:AuktionerDatabase.");
 
     public async Task<User?> GetByEmail(string email)
-    {
-        await using var connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash FROM users WHERE email = @email;", connection);
-        command.Parameters.AddWithValue("@email", email);
-        await using var reader = await command.ExecuteReaderAsync();
-        return await reader.ReadAsync()
-            ? new User(reader.GetInt32("id"), reader.GetString("email"), reader.GetString("password_hash"))
-            : null;
-    }
+{
+    await using var connection =
+        new MySqlConnection(connectionString);
+
+    await connection.OpenAsync();
+
+    await using var command = new MySqlCommand(
+        """
+        SELECT id, email, password_hash, username, is_admin
+        FROM `Användare`
+        WHERE email = @email;
+        """,
+        connection);
+
+    command.Parameters.AddWithValue("@email", email);
+
+    await using var reader = await command.ExecuteReaderAsync();
+
+    return await reader.ReadAsync()
+        ? new User(
+            reader.GetInt32("id"),
+            reader.GetString("email"),
+            reader.GetString("password_hash"),
+            reader.IsDBNull(reader.GetOrdinal("username"))
+                ? null
+                : reader.GetString("username"),
+            reader.GetBoolean("is_admin"))
+        : null;
+}
+    
 
     public async Task<User?> GetById(int id)
-    {
-        await using var connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash FROM users WHERE id = @id;", connection);
-        command.Parameters.AddWithValue("@id", id);
-        await using var reader = await command.ExecuteReaderAsync();
-        return await reader.ReadAsync()
-            ? new User(reader.GetInt32("id"), reader.GetString("email"), reader.GetString("password_hash"))
-            : null;
-    }
+{
+    await using var connection =
+        new MySqlConnection(connectionString);
+
+    await connection.OpenAsync();
+
+    await using var command = new MySqlCommand(
+        """
+        SELECT id, email, password_hash, username, is_admin
+        FROM `Användare`
+        WHERE id = @id;
+        """,
+        connection);
+
+    command.Parameters.AddWithValue("@id", id);
+
+    await using var reader = await command.ExecuteReaderAsync();
+
+    return await reader.ReadAsync()
+        ? new User(
+            reader.GetInt32("id"),
+            reader.GetString("email"),
+            reader.GetString("password_hash"),
+            reader.IsDBNull(reader.GetOrdinal("username"))
+                ? null
+                : reader.GetString("username"),
+            reader.GetBoolean("is_admin"))
+        : null;
+}
 
    public async Task<User> Create(
     string username,
@@ -45,7 +82,7 @@ public class UserRepository(IConfiguration configuration)
     await connection.OpenAsync();
 
     await using var command = new MySqlCommand(
-        "INSERT INTO users (username, email, password_hash) VALUES (@username, @email, @password);",
+        "INSERT INTO `Användare` (username, email, password_hash) VALUES (@username, @email, @password);",
         connection);
 
     command.Parameters.AddWithValue("@username", username);

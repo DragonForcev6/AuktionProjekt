@@ -6,15 +6,15 @@ namespace SimpleAuctions.Repositories;
 
 public class BidRepository(IConfiguration configuration)
 {
-    private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
-        ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
+    private readonly string connectionString = configuration.GetConnectionString("AuktionerDatabase")
+        ?? throw new InvalidOperationException("Missing ConnectionStrings:AuktionerDatabase.");
 
     public async Task<List<Bid>> GetByAuction(int auctionId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-            SELECT id, amount, time, buyer_id, auction_id FROM bids
+            SELECT id, amount, time, buyer_id, auction_id FROM `Bud`
             WHERE auction_id = @auction ORDER BY amount DESC, id;
             """, connection);
         command.Parameters.AddWithValue("@auction", auctionId);
@@ -32,7 +32,7 @@ public class BidRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using (var command = new MySqlCommand(
-            "SELECT id FROM auctions WHERE id = @id;", connection))
+            "SELECT id FROM `Auktioner` WHERE id = @id;", connection))
         {
             command.Parameters.AddWithValue("@id", auctionId);
             if (await command.ExecuteScalarAsync() is null)
@@ -45,7 +45,7 @@ public class BidRepository(IConfiguration configuration)
 
         var now = DateTimeOffset.UtcNow;
         await using var insert = new MySqlCommand("""
-            INSERT INTO bids (amount, time, buyer_id, auction_id)
+            INSERT INTO `Bud` (amount, time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
             """, connection);
         insert.Parameters.AddWithValue("@amount", amount);

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
 
@@ -16,7 +16,7 @@ public class BidRepositoryTests : IClassFixture<MySqlFixture>, IAsyncLifetime
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:AuctionDatabase"] = db.ConnectionString
+                ["ConnectionStrings:AuktionerDatabase"] = db.ConnectionString
             })
         .Build();
         bids = new BidRepository(config);

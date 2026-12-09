@@ -1,5 +1,4 @@
-USE simple_auctions;
-
+USE auktioner;
 
 INSERT INTO `Köksredskap`
     (Namn, Pris, Beskrivning)
@@ -11,4 +10,6 @@ VALUES
     ('Bosch MFQ4030 Elvisp', 699.00, 'Elektrisk elvisp'),
     ('Philips Blender', 799.00, 'Mixer för smoothies'),
     ('Nordic Ware Bakform', 299.00, 'Bakform för kakor och tårtor'),
-    ('KitchenAid Degskrapa', 149.00, 'Silikonskrapa för bakning');
+    ('KitchenAid Degskrapa', 149.00, 'Silikonskrapa för bakning')
+ON DUPLICATE KEY UPDATE
+    Namn = VALUES(Namn);

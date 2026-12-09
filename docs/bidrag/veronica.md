@@ -1,104 +1,164 @@
 # Bidrag: Veronica
 
-Logg över mitt arbete i projektet, som underlag för individuell rapport och redovisning. Arbetet finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features`, `integrationstester` och `veronica-feature/postman`. Nya grenar namnges `veronica-feature/<ämne>`.
+Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag till min individuella rapport och redovisningen. Mitt arbete finns på grenarna `av-01-felhantering`, `av-02-budgranser`, `veronica-features`, `integrationstester`, `veronica-feature/postman` och `veronica-feature/dependency-gate`. Nya grenar döper jag till `veronica-feature/<ämne>`.
 
 ## 2026-11-29: Uppstart och utforskande testning
 
-- Satte upp lokal miljö: MySQL-databas via `Database/script.sql`, eget databaskonto, anslutningssträng i user-secrets.
-- Utforskande testning av startkoden (session 1 i [MANUAL_TESTS.md](../MANUAL_TESTS.md)): 19 testfall med ekvivalensklasser och gränsvärden.
-- Hittade AV-01 till AV-05: felaktig JSON gav 500, för stora bud gav 500, belopp som sträng accepteras, säljaren kan buda på egen auktion, inget krav på höjning.
+Jag började med att få igång allt lokalt: en MySQL-databas skapad med `Database/script.sql`, ett eget databaskonto och anslutningssträngen i user-secrets.
 
-## 2026-11-30: TDD-rättningar, repo och CI
+Sedan testade jag startkoden utforskande (session 1 i [MANUAL_TESTS.md](../MANUAL_TESTS.md)). Jag skrev 19 testfall med ekvivalensklasser och gränsvärden. Jag hittade fem avvikelser, AV-01 till AV-05:
 
-**AV-01, felaktig JSON gav 500 (API-nivå)**
-- Skapade API-testprojektet och skrev `Register_WithMalformedJson_Returns400`.
-- Rött först (`Expected: BadRequest, Actual: InternalServerError`), sedan rättning i `Program.cs` (`StatusCodeSelector` i undantagshanteraren), sedan grönt.
-- Omtest manuellt (session 2) hittade två nya avvikelser: AV-06 (appen startar utan anslutningssträng) och AV-07 (400 före 401).
+- felaktig JSON gav 500
+- för stora bud gav 500
+- belopp skickat som text godkändes
+- säljaren kunde buda på sin egen auktion
+- ett nytt bud behövde inte vara högre än det förra
 
-**AV-02, för stort bud gav 500 (enhetsnivå)**
-- Skapade enhetstestprojektet och skrev gränsvärdestester i `BidRulesTests` (`9999999999.99`, `10000000000.00`, `0.01`, `99999999999999`).
-- Rött (2 av 4), rättning med `BidRules.MaxAmount`, grönt (4 av 4).
-- Omtest via API (session 3): max + 0,01 → 400, exakt max → 201. Bekräftade samtidigt AV-09 (bud på 0 och −50 sparas).
+## 2026-11-30: Första rättningarna, repo och CI
 
-**Felsökning: var låg felet?**
-- *Miljö/konfiguration (AV-08):* Testprojektets filer följde med i API-bygget. AI-förslaget `Compile Remove` räckte inte; rättat med `DefaultItemExcludes`.
-- *Test:* `SystemColors.Globalization` i stället för `System.Globalization`, felaktig autokomplettering i editorn. Felet låg i testet, inte i koden.
-- *Miljö:* En omtest gav 500 vid inloggning eftersom API:et oavsiktligt startades i *Production*, där user-secrets inte läses. Ledde till fyndet AV-06.
+**AV-01, felaktig JSON gav 500.** Jag skapade API-testprojektet och skrev testet `Register_WithMalformedJson_Returns400`. Det blev rött först (`Expected: BadRequest, Actual: InternalServerError`). Efter rättningen i `Program.cs` (`StatusCodeSelector` i undantagshanteraren) blev det grönt. När jag sedan testade om manuellt (session 2) hittade jag två nya fel: AV-06 (appen startar fast anslutningssträngen saknas) och AV-07 (man får 400 i stället för 401 när man inte är inloggad).
 
-**Repo och samarbete**
-- Skapade det gemensamma repot `DragonForcev6/AuktionProjekt`, bjöd in gruppen och flyttade upp historiken från lärarens repo (kvar som `upstream`).
-- Skyddade `main` med ett ruleset: pull request och minst ett godkännande från någon annan krävs.
-- Öppnade PR för AV-01 (ihopslagen) och AV-02.
+**AV-02, för stora bud gav 500.** Här skrev jag enhetstester i `BidRulesTests` med gränsvärdena `9999999999.99`, `10000000000.00`, `0.01` och `99999999999999`. Två av fyra var röda. Efter rättningen med `BidRules.MaxAmount` var alla fyra gröna. Jag testade också om via API:et (session 3): max + 0,01 gav 400 och exakt max gav 201. Samtidigt såg jag att bud på 0 och −50 sparades, vilket blev AV-09.
 
-**CI**
-- Skapade `.github/workflows/ci.yml`: bygge, enhetstester, API-tester och testresultat som artefakt. Första körningen grön. Se [PIPELINE.md](../PIPELINE.md).
+**Saker som krånglade:**
+- Testprojektets filer följde med när API:et byggdes (AV-08). AI:ns första förslag, `Compile Remove`, räckte inte. Det som fungerade var `DefaultItemExcludes`.
+- Editorn autokompletterade `SystemColors.Globalization` i stället för `System.Globalization`. Felet låg alltså i mitt test, inte i koden.
+- En gång fick jag 500 vid inloggning. Det berodde på att jag råkade starta API:et i *Production*, där user-secrets inte läses in. Det var så jag hittade AV-06.
 
-**Säkerhet**
-- Två lokala kopior av databasskriptet innehöll `CREATE USER` med ett riktigt lösenord. De committades aldrig och raderades. Lärdom: lösenord hör hemma i user-secrets/miljövariabler, aldrig i filer i repot.
+**Repo och samarbete.** Jag skapade gruppens gemensamma repo `DragonForcev6/AuktionProjekt`, bjöd in Peter och Sandra och flyttade över historiken från lärarens repo (den finns kvar som `upstream`). Jag skyddade `main` så att alla ändringar måste gå via en pull request och godkännas av någon annan. Sedan öppnade jag PR:er för AV-01 och AV-02.
 
-## 2026-12-01: Granskning och rättningar
+**CI.** Jag skrev `.github/workflows/ci.yml`, som bygger, kör enhetstester och API-tester och sparar testresultaten. Första körningen blev grön. Mer om pipelinen finns i [PIPELINE.md](../PIPELINE.md).
 
-- PR #2 (AV-02): Sandras godkännanden avfärdades automatiskt ("The merge-base changed after approval") eftersom grenen låg efter `main` efter att PR #1 slagits ihop. Löst genom att uppdatera grenen mot `main`; därefter godkänd och ihopslagen. Lärdom: uppdatera grenen mot `main` innan granskning begärs.
-- Sandras granskning hittade två fel som testerna missat: AV-10 (felmeddelandet beror på serverns kultur) och AV-11 (CI installerade aldrig .NET 10). AV-11 rättat i PR #3 och verifierat i Actions-loggen.
-- Testade REST Client och Postman i VS Code för manuella API-anrop (`api.http`).
-- Skrev kravdokumentet [REQUIREMENTS.md](../REQUIREMENTS.md) utifrån gruppens beslut. Jämförelsen mot koden gav två nya avvikelser: AV-12 (bud efter sluttiden tas emot) och AV-13 (`ended` räknar sluttiden som avslutad).
-- Byggde integrationstestprojektet med Testcontainers (MySQL 8.4) och skrev testet för TC-23. Feländring av kolumnen till `DECIMAL(11,2)` gav rött test; återställd gav grönt. Det visar att testet faktiskt fångar en avvikelse mellan C#-gränsen och databasen.
-- Granskade Peters PR #4 (registrering med användarnamn): `INSERT` använder kolumnen `username` som inte finns i `script.sql`, och valideringsregeln anropas inte. CI var ändå grön eftersom inget test berör det nya. Peter stängde PR:en för att göra om den.
+**Säkerhet.** Jag hade två lokala kopior av databasskriptet med `CREATE USER` och ett riktigt lösenord. De kom aldrig in i repot, och jag raderade dem. Lösenord ska ligga i user-secrets eller miljövariabler, aldrig i filer som committas.
 
-**Felsökning av integrationstesterna: vem upptäckte felet?**
+## 2026-12-01: Granskning och integrationstester
 
-| Fel | Typ | Upptäcktes av | Lärdom |
+- Sandras godkännande av min PR #2 försvann av sig själv ("The merge-base changed after approval"). Min gren låg efter `main` eftersom PR #1 just hade slagits ihop. När jag uppdaterade grenen mot `main` kunde hon godkänna igen. Nu uppdaterar jag grenen innan jag ber om granskning.
+- Sandra hittade två fel som våra tester hade missat: AV-10 (felmeddelandet berodde på serverns språkinställning) och AV-11 (CI installerade aldrig .NET 10). Jag rättade AV-11 i PR #3 och kollade i Actions-loggen att .NET faktiskt installerades.
+- Jag provade REST Client och Postman i VS Code för att skicka anrop till API:et för hand (`api.http`).
+- Jag skrev kravdokumentet [REQUIREMENTS.md](../REQUIREMENTS.md) utifrån det gruppen hade bestämt. När jag jämförde kraven med koden hittade jag två fel till: AV-12 (bud tas emot efter sluttiden) och AV-13 (`ended` räknar sluttiden som avslutad).
+- Jag byggde integrationstestprojektet med Testcontainers (MySQL 8.4) och skrev testet för TC-23. För att se att testet verkligen fångar något ändrade jag kolumnen till `DECIMAL(11,2)`. Då blev testet rött, och när jag ändrade tillbaka blev det grönt.
+- Jag granskade Peters PR #4 (registrering med användarnamn). `INSERT` använde kolumnen `username`, som inte fanns i `script.sql`, och valideringen anropades aldrig. CI var ändå grön, eftersom inget test rörde den nya koden. Peter stängde PR:en för att göra om den.
+
+**Fel jag gjorde i integrationstesterna, och vad som hittade dem:**
+
+| Fel | Typ | Hittades av | Vad jag lärde mig |
 | --- | --- | --- | --- |
-| Bygget kunde inte skriva `SimpleAuctions.exe` ("file is locked by SimpleAuctions") | Miljö | Bygget | API:et körde fortfarande i bakgrunden och låste filen. Stäng `dotnet run` (Ctrl+C) innan testerna byggs. |
-| Ofullständig rad `Path.Combine(AppContext.))` i `MySqlFixture` | Test | Kompilatorn (CS1001) | Syntaxfel stoppas direkt. |
-| `DisposeAsynk` i stället för `DisposeAsync` | Test | Kompilatorn | Gränssnittet `IAsyncLifetime` kräver exakt metodnamn, så stavfel upptäcks. |
-| Nyckeln `"ConnectionString:AuctionDatabase"` (saknade **s**) | Test | Granskning innan körning | Text inom citattecken kontrolleras inte av kompilatorn. Testet hade kraschat först vid körning ("Missing ConnectionStrings:AuctionDatabase"). Egenskapen `db.ConnectionString` heter däremot rätt utan s. |
-| `RestAsynk` i stället för `ResetAsync` | Test (läsbarhet) | Granskning | Kompilerade eftersom det var felstavat likadant på båda ställena. Bytt namn med F2 (byter alla förekomster). |
-| `new MySqlBuilder()` utan image | Test | Kompilatorvarning (CS0618) | Föråldrat API i Testcontainers; ändrat till `new MySqlBuilder("mysql:8.4")`. |
-| CI-steget för integrationstester låg efter "Spara testresultat" | CI | Granskning av `ci.yml` | Pipelinen hade gått, men resultatfilen hade inte kommit med i artefakten. Ordningen på stegen spelar roll. |
+| Bygget kunde inte skriva `SimpleAuctions.exe` ("file is locked by SimpleAuctions") | Miljö | Bygget | API:et körde fortfarande i bakgrunden. Stäng `dotnet run` med Ctrl+C innan testerna byggs. |
+| Halv rad `Path.Combine(AppContext.))` i `MySqlFixture` | Test | Kompilatorn (CS1001) | Syntaxfel stoppas direkt. |
+| `DisposeAsynk` i stället för `DisposeAsync` | Test | Kompilatorn | `IAsyncLifetime` kräver exakt rätt metodnamn, så stavfelet syntes. |
+| `"ConnectionString:AuctionDatabase"` utan **s** | Test | Granskning innan jag körde | Kompilatorn kollar inte text inom citattecken. Testet hade kraschat först när det kördes. (Egenskapen `db.ConnectionString` heter däremot rätt utan s.) |
+| `RestAsynk` i stället för `ResetAsync` | Test (läsbarhet) | Granskning | Det kompilerade, eftersom jag hade stavat fel likadant på båda ställena. Jag bytte namn med F2, som ändrar alla ställen på en gång. |
+| `new MySqlBuilder()` utan image | Test | Varning (CS0618) | Gammalt sätt att skriva. Ändrat till `new MySqlBuilder("mysql:8.4")`. |
+| CI-steget för integrationstesterna låg efter "Spara testresultat" | CI | Granskning av `ci.yml` | Pipelinen hade gått igenom, men resultatfilen hade inte kommit med. Ordningen på stegen spelar roll. |
 
-Slutsats: kompilatorn fångar syntax och metodnamn, men fel i text (konfigurationsnycklar, SQL) syns först när koden körs. Därför behövs både tester som faktiskt körs och granskning.
+Kompilatorn hittar syntaxfel och fel metodnamn. Fel i text, som konfigurationsnycklar och SQL, syns först när koden körs. Därför behövs både tester som faktiskt körs och någon som granskar.
 
 ## 2026-12-02: Granskningar, issues och Postman
 
 **Granskning och samarbete**
-- Sandras granskning av min PR #5 hittade fyra dokumentationsfel (en mening flyttad till fel avvikelse, PIPELINE.md och TODO.md som motsade PR:en). Rättade och PR:en slogs ihop.
-- Granskade Sandras PR #7 (AV-10): godkänd. Rättningen och TDD-ordningen (test i egen commit före rättning) var rätt; en oanvänd `using` noterades till senare.
-- Granskade Peters PR #6 och #8 (registrering). Första versionerna saknade kolumnen `username` i `script.sql`, vilket gav 500 för alla utom honom. Verifierade den slutliga versionen med ett tillfälligt integrationstest mot riktig MySQL: registreringen fungerar och dubbletter stoppas av `UNIQUE`. Kvar: `GET /api/users/{id}` visar `username: null`.
-- Gruppen önskade att granskningskommentarer skrivs med egna ord; AI används för att hitta fynden, inte för att skriva kommentaren.
-- Lade upp de åtta öppna avvikelserna som GitHub-issues (#10–#17) med etiketterna `bug` och `beslut behövs`.
+- Sandra granskade min PR #5 och hittade fyra fel i dokumentationen. En mening låg under fel avvikelse, och PIPELINE.md och TODO.md sa emot PR:en. Jag rättade dem och PR:en slogs ihop.
+- Jag granskade Sandras PR #7 (AV-10) och godkände den. Hon hade lagt det röda testet i en egen commit före rättningen, precis som det ska vara. Jag noterade en oanvänd `using` som kan tas bort senare.
+- Jag granskade Peters PR #6 och #8 (registrering). De första versionerna saknade kolumnen `username` i `script.sql`, så registreringen gav 500 för alla utom Peter. Den sista versionen kontrollerade jag med ett tillfälligt integrationstest mot en riktig MySQL. Registreringen fungerade och dubbletter stoppades av `UNIQUE`. Kvar är att `GET /api/users/{id}` visar `username: null`.
+- Gruppen ville att granskningskommentarerna skrivs med egna ord. Jag använder AI för att hitta fynden, men skriver kommentaren själv.
+- Jag lade upp de åtta öppna avvikelserna som issues på GitHub (#10–#17) med etiketterna `bug` och `beslut behövs`.
 
-**Postman-samling och CI**
-- Byggde en Postman-samling med 16 anrop: registrering (201, 409, 400), inloggning (401, 200), auktion (201, 400 för passerad sluttid), utloggning (204 och kontroll att sessionen är borta, 401), bud (401 utan inloggning, 201, 400 över maxbelopp, 400 med tre decimaler) och kontroll av auktionens pris och status.
-- Två konton, en säljare och en köpare, så att samlingen fortsätter fungera när AV-04 rättas. Unika e-postadresser och användarnamn med `Date.now()` så att samlingen kan köras flera gånger.
-- AV-04 syntes i praktiken: säljarens bud på egen auktion gav 201.
-- Lade in samlingen i CI som eget jobb (`api-postman`): MySQL som service-container, API:et startas i bakgrunden och Newman kör samlingen.
+**Postman och CI**
+- Jag byggde en Postman-samling med 16 anrop. Den testar registrering (201, 409, 400), inloggning (401, 200), att skapa auktion (201, och 400 om sluttiden redan har passerat), utloggning (204, och sedan 401 för att visa att sessionen är borta), bud (401 utan inloggning, 201, 400 över maxbeloppet, 400 med tre decimaler) och att auktionens pris och status stämmer.
+- Jag använder två konton, en säljare och en köpare, så att samlingen fortsätter fungera när AV-04 rättas. E-post och användarnamn görs unika med `Date.now()`, så att samlingen kan köras flera gånger.
+- AV-04 syntes direkt: säljaren fick lägga bud på sin egen auktion (201).
+- Jag lade in samlingen i CI som ett eget jobb, `api-postman`. Det startar en MySQL-databas och API:et och kör sedan samlingen med Newman.
 
-**Felsökning av Postman-testerna**
+**Det här gick fel med Postman**
 
-| Fel | Följd | Lärdom |
+| Fel | Vad som hände | Vad jag lärde mig |
 | --- | --- | --- |
-| Fel environment valt (`{{baseUrl}}` hittades inte) | "getaddrinfo ENOTFOUND" | Kontrollera att rätt environment är aktivt |
-| `/bids` saknades i URL:en | 405 Method Not Allowed | 405 betyder att adressen finns men inte med den metoden |
-| Kommatecken saknades i bodyn (anrop 04) | 400, men för trasig JSON, inte ogiltig e-post. Testet var grönt av fel anledning | Ett grönt test bevisar inget om det kan bli grönt av fel orsak; kontrollera även felmeddelandet |
-| Tester låg under *Pre-request* i stället för *Post-response* (02, 06, 11) | Testerna kördes aldrig mot svaret | Kontrollera att varje test faktiskt syns i Test Results |
-| Syntaxfel i ett skript (anrop 12) | Hela skriptet stoppades, även statustestet | Ett skrivfel kan tysta flera tester |
+| Fel environment valt, så `{{baseUrl}}` hittades inte | "getaddrinfo ENOTFOUND" | Kolla att rätt environment är valt |
+| `/bids` saknades i adressen | 405 Method Not Allowed | 405 betyder att adressen finns, men inte för den metoden |
+| Ett kommatecken saknades i bodyn (anrop 04) | 400, men för att JSON var trasig, inte för att e-posten var fel. Testet var grönt av fel anledning | Ett grönt test säger inget om det kan bli grönt av fel orsak. Kolla även felmeddelandet |
+| Testerna låg under *Pre-request* i stället för *Post-response* (02, 06, 11) | Testerna kördes aldrig mot svaret | Kolla att varje test faktiskt syns under Test Results |
+| Ett skrivfel i skriptet (anrop 12) | Hela skriptet stoppades, även statustestet | Ett enda skrivfel kan tysta flera tester |
 
-Efter rättning: 16 anrop och 24 kontroller, alla gröna med Newman (före rättning kördes bara 18 kontroller).
+När allt var rättat gick alla 16 anrop och 24 kontroller igenom med Newman. Innan rättningen kördes bara 18 av kontrollerna.
 
-**Miljö:** Datorn kraschade; Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring behövde den lokala databasen `ALTER TABLE users ADD COLUMN username ...`, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en befintlig tabell.
+**Miljö.** Min dator kraschade, och Docker Desktop startade inte av sig själv, så MySQL-containern var nere. Efter Peters ändring fick jag också köra `ALTER TABLE users ADD COLUMN username ...` i min lokala databas, eftersom `CREATE TABLE IF NOT EXISTS` inte ändrar en tabell som redan finns.
 
-## 2026-12-03: AV-06, fail fast
+## 2026-12-03: AV-06, appen ska inte starta utan databas
 
-- Grenen `veronica-feature/av-06-fail-fast`, issue #13.
-- Skrev API-testet `App_WithoutConnectionString_FailsAtStartup`: appen startas med tom anslutningssträng och starten ska misslyckas. Rött ("No exception was thrown"), committat för sig.
-- Rättning i `Program.cs`: appen stoppar direkt om `ConnectionStrings:AuctionDatabase` saknas. Grönt.
-- Feländring: ett ändrat felmeddelande gav rött, så testet kontrollerar även orsaken. Omtest av TC-21 i *Production*: appen stoppar direkt.
-- Hittade ett dolt fel i mitt eget AV-01-test: nyckeln var felstavad med mellanslag. Det märktes inte lokalt eftersom user-secrets fyllde i den riktiga nyckeln, men det hade gett rött i CI efter rättningen. Testklassen körs nu i miljön `Testing`, som i CI.
-- Lärdom: ett test som är grönt lokalt kan bero på lokal konfiguration. Testerna bör köras i samma miljö som i CI.
+AV-06 (issue #13) hittade jag av en slump när jag startade API:et i fel miljö. Appen startade utan anslutningssträng och såg frisk ut, men gav 500 först när någon anropade databasen.
 
-## AI-stöd och kontroll
+- Jag skrev API-testet `App_WithoutConnectionString_FailsAtStartup`, som startar appen med tom anslutningssträng och förväntar sig att starten misslyckas. Det blev rött ("No exception was thrown"), och jag committade det för sig.
+- Sedan lade jag till en kontroll i `Program.cs` som stoppar appen direkt om `ConnectionStrings:AuctionDatabase` saknas. Då blev testet grönt.
+- Jag ändrade felmeddelandet tillfälligt och testet blev rött, så det kontrollerar även *varför* starten misslyckas. Jag testade också TC-21 igen i *Production*: nu stoppar appen direkt.
+- På vägen hittade jag ett dolt fel i mitt eget AV-01-test: nyckeln var felstavad med ett mellanslag. Det märktes inte lokalt, eftersom user-secrets fyllde i den riktiga nyckeln, men efter rättningen hade testet blivit rött i CI. Nu körs testklassen i miljön `Testing`, precis som i CI.
 
-- AI (Claude Code) användes för förslag på testupplägg, felsökning och dokumentation. Testerna skrev jag själv utifrån instruktioner.
-- Kontroll av AI-förslag: varje förslag kördes och verifierades. AV-08 är ett konkret exempel där ett AI-förslag var ofullständigt och upptäcktes först när bygget kördes.
-- Underlag som hålls samstämmiga: avvikelser har samma ID (`AV-xx`) i [BUGS.md](../BUGS.md), [MANUAL_TESTS.md](../MANUAL_TESTS.md), testnamn/kommentarer och commit-meddelanden. Exempel: rättningen av AV-02 uppdaterade kod, enhetstester, BUGS.md, MANUAL_TESTS.md och TODO.md i samma commit.
+**Lärdom:** ett test som är grönt hos mig kan bero på min lokala konfiguration. Testerna bör köras i samma miljö som i CI.
+
+## 2026-12-03: AV-07, 401 före 400
+
+Om man inte var inloggad och skickade en trasig body fick man 400 i stället för 401. Det beror på att .NET läser bodyn innan koden i endpointen körs, så inloggningskollen hanns aldrig med.
+
+Jag skrev testet `LoginOrderTests` med tre fall: ett datum som "imorgon", trasig JSON och ett bud som inte är ett tal. Alla tre blev röda (`Expected: Unauthorized, Actual: BadRequest`), och jag committade testet för sig.
+
+Rättningen blev ett middleware i `Program.cs` som kollar inloggningen innan bodyn läses, plus en markering (`RequiresLogin`) på de två POST-endpoints som kräver inloggning. Efter det var alla fyra API-tester gröna. När markeringen togs bort från bud-endpointen blev budfallet rött igen, så testet fångar det.
+
+Två saker jag lärde mig:
+- VS Code gjorde om `Encoding.UTF8` till `Encoding, Utf8` och lade till en `using` jag inte hade skrivit. Felet låg i mitt test, inte i koden. Nu kollar jag förslagslistan och raderna överst i filen.
+- När feländringen skulle återställas hamnade markeringen av misstag även på GET-endpointen för bud. Inget test märkte det; det syntes bara i diffen. Det saknas alltså ett test som visar att man *kan* läsa utan att vara inloggad. Det står nu i TODO.
+
+## 2026-12-03: Grön pipeline krävs och dependency gate
+
+- Jag ändrade reglerna för `main` så att båda CI-jobben måste vara gröna innan en PR kan slås ihop (*Require status checks to pass*). Nu räcker det inte med ett godkännande om testerna är röda.
+- På grenen `veronica-feature/dependency-gate` lade jag till ett steg i pipelinen som kollar om något NuGet-paket har en känd säkerhetsbrist. Brister med allvarlighet High eller Critical stoppar pipelinen. Moderate och Low syns i loggen men stoppar inte. Varför jag drog gränsen där står i [PIPELINE.md](../PIPELINE.md).
+- Jag provade steget åt båda hållen. Utan ändringar gick det igenom. När jag tillfälligt lade till ett gammalt paket med en känd brist (`System.Text.Json 8.0.4`) stoppade det. En kontroll som jag aldrig har sett bli röd vet jag inte om den fungerar.
+
+## 2026-12-04: Statisk kodanalys med CodeQL
+
+Statisk kodanalys är ett krav i uppgiften och saknades fortfarande, så jag tog den. Jag lade CodeQL i en egen workflow-fil (`codeql.yml`) i stället för i `ci.yml`, eftersom min PR med dependency gaten redan ändrar `ci.yml` och jag ville slippa en konflikt till.
+
+CodeQL körs vid varje PR och push till `main`, och dessutom varje måndag. Den veckovisa körningen finns för att CodeQL får nya regler, och då kan fel hittas i kod som ingen har rört. Jag gav bara det här jobbet rätt att spara fynd; resten av pipelinen kan fortfarande bara läsa.
+
+Första körningen (PR #28) gav 0 fynd. Innan jag litade på det kontrollerade jag i loggen att bygget faktiskt kördes inne i analysen, för ett grönt resultat kan också betyda att verktyget aldrig läste någon kod. Jag tror att nollan beror på att alla SQL-frågor använder parametrar. Men jag noterade också vad CodeQL *inte* ser: lösenordet i de lokala skriptkopiorna, AV-06 och sessionskakan utan HTTPS i Development hade den inte hittat. Verktyget ersätter alltså inte granskning.
+
+Jobbet blir grönt även när CodeQL hittar något, så det stoppar ingenting av sig självt. Därför lade jag till regeln *Require code scanning results* i rulesetet för `main`: säkerhetsfynd av nivå High eller Critical stoppar merge. Det blir vår uttalade regel, på samma sätt som för dependency gaten.
+
+**Strul på vägen:** När jag skulle lägga till regeln fick jag meddelandet "This ruleset does not target any resources". Jag hade råkat börja skapa ett nytt, tomt ruleset i stället för att ändra det befintliga "Skydda main". En commit hängde sig också: VS Code väntade på ett meddelande i fliken `COMMIT_EDITMSG`, och den committen hade fått med filer som inte skulle med (`api.http`). Jag avbröt den genom att stänga fliken utan meddelande. Lärdom: välj filerna och skriv meddelandet innan jag klickar *Commit*.
+
+**Regeln kom för tidigt.** Sandra godkände min PR #21 och alla kontroller var gröna, men den gick ändå inte att slå ihop. CodeQL-regeln väntade på ett resultat som aldrig kom, eftersom `codeql.yml` bara fanns i min CodeQL-gren och inte i `main`. Jag stängde av regeln tillfälligt, slog ihop #21 och slog på regeln igen direkt när #28 var ihopslagen. Lärdom: en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
+
+**Avsiktlig feländring.** För att visa att pipelinen faktiskt stoppar fel ändrade jag `BidRules.MinAmount` från 0,50 till 0,40 i en demo-PR (#29). `build-and-test` blev röd: testet för `0.49` fångade felet, och Postman-jobbet hoppades över eftersom det bara körs när bygget är grönt. Jag tog skärmdumpar och stängde PR:en utan merge.
+
+![Den röda pipelinen i demo-PR #29](Images/veronica/12-rod-pipeline-pr29.png)
+
+![Enhetstesterna i CI: 1 av 8 misslyckades](Images/veronica/13-rott-test-i-ci.png)
+
+Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) syns i [bilden från min lokala körning](Images/veronica/11-felandring-lokalt-rott.png).
+
+**Nästa idé:** Gitleaks i CI. GitHubs egen secret scanning är påslagen, men den letar främst efter nycklar från kända tjänster och inte efter vanliga lösenord i anslutningssträngar, alltså precis den sortens misstag vi nästan gjorde i början.
+
+## Skärmdumpar
+
+Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica](Images/veronica/).
+
+| Bild | Vad den visar |
+| --- | --- |
+| [Grön pipeline, PR #28](Images/veronica/01-ci-gron-pr28.png) | Bygge, tester, Postman och CodeQL körs vid varje PR |
+| [Artefakter](Images/veronica/02-artefakter-testresultat.png) | Testresultaten sparas och kan laddas ner för granskning |
+| [Newman i CI](Images/veronica/03-newman-postman-ci.png) | Postman-samlingen: 16 anrop, 24 kontroller, 0 fel |
+| [CodeQL](Images/veronica/04-codeql-inga-fynd.png) | Statisk kodanalys utan fynd |
+| [Ruleset, mål](Images/veronica/05a-ruleset-mal.png) och [regler](Images/veronica/05b-ruleset-regler.png) | `main` är skyddad: PR, grön pipeline och CodeQL krävs. Kravet på godkännande ligger under den hopfällda "Show additional settings". |
+| [Blockerad merge](Images/veronica/06-merge-blockerad.png) | Gröna tester räcker inte. PR #24 var blockerad av två skäl: ingen hade godkänt den, och den väntade på CodeQL-resultat när regeln hade kommit för tidigt. |
+| [Min granskning av PR #26](Images/veronica/07-granskning-pr26.png) | Granskning hittade att GET för bud hade försvunnit, trots grön CI |
+| [Sandras granskning av PR #5](Images/veronica/07b-granskning-sandra-pr5.png) | Granskningen går åt båda hållen |
+| [Issues](Images/veronica/08-issues-avvikelser.png) | Avvikelserna som issues med etiketter och ansvarig |
+| [TDD, AV-07](Images/veronica/09-tdd-commits-av07.png) | Min PR #24: testet committades före rättningen |
+| [TDD, AV-09](Images/veronica/09b-tdd-commits-av09.png) | **Sandras** PR #27, som exempel på att hela gruppen arbetar test först. AV-09 är Sandras rättning, inte min. |
+| [Godkännande avfärdat, PR #2](Images/veronica/10-godkannande-avfardat-pr2.png) | Nya ändringar kräver ny granskning |
+| [Feländring lokalt](Images/veronica/11-felandring-lokalt-rott.png) | Testet blev rött hos mig först |
+| [Röd pipeline, PR #29](Images/veronica/12-rod-pipeline-pr29.png) och [rött test](Images/veronica/13-rott-test-i-ci.png) | Pipelinen stoppar ett avsiktligt fel. Bild 13 visar bara sammanfattningen (1 av 8 rött). Testnamnet syns i bild 11. |
+
+## Hur jag har använt AI
+
+- Jag har använt AI (Claude Code) för förslag på hur testerna kan läggas upp, för felsökning och för dokumentationen. Testerna har jag skrivit själv.
+- Jag har kört och kontrollerat varje förslag innan jag använt det. AV-08 är ett exempel på ett AI-förslag som inte räckte, och det märktes först när jag byggde.
+- Jag har försökt hålla dokumenten samstämmiga. Varje avvikelse har samma ID (`AV-xx`) i [BUGS.md](../BUGS.md), [MANUAL_TESTS.md](../MANUAL_TESTS.md), testnamnen och commit-meddelandena. När jag rättade AV-02 uppdaterade jag till exempel kod, tester, BUGS.md, MANUAL_TESTS.md och TODO.md i samma commit.

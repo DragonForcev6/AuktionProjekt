@@ -1,63 +1,69 @@
 # Krav och auktionsregler
 
-Regler för auktionstjänsten. Reglerna beslutas och skrivs här **innan** de implementeras; varje regel ska ha tester. Avvikelser mellan regel och kod följs upp i [BUGS.md](BUGS.md) (`AV-xx`).
+Här står reglerna för auktionstjänsten. Vi bestämmer och skriver ner en regel **innan** den byggs, och varje regel ska ha tester. Om koden och en regel säger olika saker är det en avvikelse, och den följs upp i [BUGS.md](BUGS.md) (`AV-xx`).
 
-**Status:** ✅ Implementerad och testad · 🔨 Beslutad, ej implementerad · ❓ Ej beslutad
+**Status:** ✅ Byggd och testad · 🔨 Bestämd men inte byggd än · ❓ Inte bestämd än
 
-## Auktionstyp
+## Vilken sorts auktion?
 
-**Engelsk auktion (stigande).** Budgivarna höjer öppet. Högsta giltiga bud vinner när tiden går ut, och slutpriset är vinnarens bud. Köp nu och förlängning (anti-sniping) ingår inte.
+**Engelsk auktion, alltså stigande bud.** Alla ser buden och höjer öppet. Den som har lagt det högsta giltiga budet när tiden går ut vinner, och slutpriset är vinnarens bud. Det finns ingen "köp nu"-knapp och ingen förlängning när någon budar i sista sekunden (anti-sniping).
 
-Varor och användare i testdata är påhittade (mockdata). **Produktkategori: köksredskap** (beslut 2026-12-03), t.ex. "Gjutjärnsgryta 4 l", "Kockkniv 20 cm", "Kaffekvarn manuell".
+Alla varor och användare i testdatan är påhittade. **Vi auktionerar ut köksredskap** (beslut 2026-12-03), till exempel "Gjutjärnsgryta 4 l", "Kockkniv 20 cm" och "Kaffekvarn manuell".
 
 ## Regler för bud
 
 | ID | Regel | Status | Tester / avvikelse |
 | --- | --- | --- | --- |
-| R-01 | Endast inloggade användare får lägga bud. | ✅ | TC-05 (manuell) |
+| R-01 | Bara inloggade användare får lägga bud. | ✅ | TC-05, `LoginOrderTests`; AV-07 |
 | R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRules` |
-| R-03 | Belopp får vara högst **9 999 999 999,99** (ryms i `DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
-| R-04 | Startpriset är **0 kr**. Ett bud på 0 eller negativt belopp nekas. Första budet räknas som en höjning från startpriset och måste därför vara minst **0,50 kr** (ersätter 1 kr-regeln från 2026-12-01). | ✅ | `BidRulesTests`; AV-09; TC-24, TC-25 |
-| R-05 | Säljaren får **inte** buda på sin egen auktion. Svar: **403 Forbidden**. | 🔨 | AV-04; TC-18 |
-| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande högsta bud**. Högsta bud 100 → nästa bud minst 100,50; 100,49 och lika bud (100) nekas. | 🔨 | AV-05; TC-19 |
-| R-07 | Bud tas emot till och med sluttiden; bud efter sluttiden nekas. | 🔨 | AV-12, AV-13 |
-| R-08 | Budets tid sätts av servern (UTC), inte av klienten. | ✅ | Kod: `BidRepository` |
-| R-09 | Beloppet får skickas **både som JSON-tal och som text**: `100` och `"100"` godkänns. Samma regler (R-02–R-06) gäller efter tolkningen, så `"10.555"` nekas precis som `10.555`. | ✅ (beteendet finns redan) | AV-03; TC-17 |
+| R-03 | Ett bud får vara högst **9 999 999 999,99 kr**. Det är det största belopp som får plats i databasens kolumn (`DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
+| R-04 | Startpriset är **0 kr**. Bud på 0 kr eller minus nekas. Första budet räknas som en höjning från startpriset och måste därför vara minst **0,50 kr**. (Ersätter 1 kr-regeln från 2026-12-01.) | ✅ | `BidRulesTests`; AV-09; TC-24, TC-25 |
+| R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | 🔨 | AV-04; TC-18 |
+| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än det högsta budet hittills**. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas. | 🔨 | AV-05; TC-19 |
+| R-07 | Bud tas emot till och med sluttiden. Bud efter sluttiden nekas med **409 Conflict** och meddelandet "The auction has ended." | ✅ | `AuctionRulesTests` (före, exakt vid och efter sluttiden); AV-12, AV-13 |
+| R-08 | Det är servern som bestämmer budets tid (i UTC), inte den som budar. | ✅ | Koden i `BidRepository` |
+| R-09 | Beloppet får skickas **både som tal och som text**: `100` och `"100"` fungerar båda. Samma regler (R-02 till R-06) gäller ändå, så `"10.555"` nekas precis som `10.555`. | ✅ (fungerade redan) | AV-03; TC-17 |
 
 ## Gränsfall
 
-| Fall | Regel | Status |
-| --- | --- | --- |
-| **Lika bud** | Budet som lades **först** (tidigast serverns tid) gäller. Ett senare bud med samma belopp är inte högre än högsta budet och nekas enligt R-06. | 🔨 |
-| **Inga bud** | Auktionen avslutas utan vinnare; `winnerId` och `currentPrice` är `null`. | ✅ (TC-06 visar `null` före bud) |
-| **Ett enda bud** | Det budet vinner, och slutpriset är budets belopp. | 🔨 (testas när R-04 är klar) |
-| **Bud exakt vid sluttiden** | **Gäller.** Ett bud med servertid lika med `endTime` är giltigt. Auktionen räknas som avslutad först när tiden är **efter** `endTime`. | 🔨 (AV-13) |
-| **Bud efter sluttiden** | Nekas. | 🔨 (AV-12) |
-| **Samtidiga bud** | Två bud som kommer nästan samtidigt får inte båda godkännas som "högsta" om de inte är högre än varandra. Kräver att kontroll och sparande sker atomärt i databasen. | ❓ |
+Det här är de knepiga lägena, och vad som ska hända i dem.
 
-**Tidsprecision:** Tider lagras i UTC med mikrosekunder (`DATETIME(6)`). "Först" avgörs av serverns tid; vid exakt samma tid avgör budets id (lägst id först).
+| Fall | Vad som gäller | Status |
+| --- | --- | --- |
+| **Två lika höga bud** | Det bud som lades **först** (enligt serverns klocka) gäller. Ett senare bud med samma belopp är inte högre än det högsta och nekas enligt R-06. | 🔨 |
+| **Inga bud alls** | Auktionen slutar utan vinnare, och `winnerId` och `currentPrice` är `null`. | ✅ (TC-06 visar `null` innan någon budat) |
+| **Bara ett bud** | Det budet vinner, och slutpriset blir det beloppet. | 🔨 (inte testat än) |
+| **Bud precis på sluttiden** | **Gäller.** Ett bud som kommer exakt på `endTime` är giltigt. Auktionen räknas som slut först när tiden har passerat `endTime`. | ✅ (`AuctionRulesTests`, AV-13) |
+| **Bud efter sluttiden** | Nekas med 409 Conflict. | ✅ (AV-12, verifierat manuellt) |
+| **Två bud samtidigt** | Två bud som kommer nästan samtidigt får inte båda godkännas som "högst" om de inte är högre än varandra. Det kräver att kontrollen och sparandet sker i ett svep i databasen. | ❓ |
+
+**Hur exakt är tiden?** Tider sparas i UTC med mikrosekunder (`DATETIME(6)`). Vem som var "först" avgörs av serverns klocka. Har två bud exakt samma tid vinner det med lägst id.
 
 ## Användare och behörighet
 
 | ID | Regel | Status |
 | --- | --- | --- |
 | R-20 | Alla registrerade användare får skapa auktioner. | ✅ |
-| R-21 | En auktion kräver namn (1–200 tecken) och en sluttid i framtiden. | ✅ |
-| R-22 | Admin-roll och vilka åtgärder som kräver admin (t.ex. avbryta auktion). | ❓ |
+| R-21 | En auktion måste ha ett namn (1–200 tecken) och en sluttid i framtiden. | ✅ |
+| R-22 | Ska det finnas en admin, och vad får den göra (t.ex. avbryta en auktion)? | ❓ |
 
 ## Öppna frågor
 
-- **Samtidiga bud:** Hur kontroll + sparande görs atomärt (transaktion med radlås).
-- **Admin:** Vilka åtgärder, och hur blir en användare admin?
+- **Samtidiga bud:** Hur ser vi till att kontrollen och sparandet sker i ett svep? Troligen med en transaktion som låser raden.
+- **Admin:** Vad ska en admin kunna göra, och hur blir man admin?
 
 ## Beslutslogg
 
+Alla beslut vi har tagit i gruppen, i den ordning de togs.
+
 | Datum | Beslut |
 | --- | --- |
-| 2026-12-01 | Auktionstyp: engelsk auktion. |
-| 2026-12-01 | Minsta bud 1,00 kr; decimaler (högst två) tillåtna. |
-| 2026-12-01 | Säljaren får inte buda på egen auktion (403). |
-| 2026-12-01 | Lika bud: det först lagda gäller. Ett enda bud vinner. Bud exakt vid sluttiden gäller. |
-| 2026-12-02 | Belopp får skickas både som tal och som text (`100` och `"100"`), R-09. AV-03 accepteras utan kodändring. |
-| 2026-12-03 | Startpris 0 kr, bud på 0 eller negativt nekas. Minsta höjning 0,50 kr, även för första budet (minst 0,50). Ersätter 1 kr-regeln (R-04, R-06). |
-| 2026-12-03 | Mockdata: produktkategori köksredskap. |
+| 2026-12-01 | Vi kör engelsk auktion. |
+| 2026-12-01 | Minsta bud är 1,00 kr, och ören (högst två decimaler) är tillåtna. *Ersatt 2026-12-03.* |
+| 2026-12-01 | Säljaren får inte buda på sin egen auktion (403). |
+| 2026-12-01 | Vid lika bud gäller det som lades först. Ett ensamt bud vinner. Ett bud precis på sluttiden gäller. |
+| 2026-12-02 | Belopp får skickas både som tal och som text (`100` och `"100"`), R-09. AV-03 är alltså inget fel och behöver ingen kodändring. |
+| 2026-12-03 | Startpriset är 0 kr, och bud på 0 eller minus nekas. Varje bud måste vara minst 0,50 kr högre än det högsta, även det första (minst 0,50). Ersätter 1 kr-regeln (R-04, R-06). |
+| 2026-12-03 | Testdatan ska vara köksredskap. |
+| 2026-12-04 | Bud efter sluttiden nekas med **409 Conflict**, och kontrollen ligger i endpointen (Peters lösning). Den andra lösningen, med kontroll i `BidRepository` och 400, valdes bort (R-07, AV-12). |
+| 2026-12-04 | AV-12 får inget eget API-test. Regeln testas med enhetstesterna för `AuctionRules.IsEnded`, och att endpointen svarar 409 är verifierat manuellt. |
