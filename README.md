@@ -12,7 +12,7 @@ Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (till exempel MySQL 8.4).
 
 ```sql
 CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'byt-till-eget-losenord';
-GRANT SELECT, INSERT, UPDATE, DELETE ON auktioner* TO 'auctionuser'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON auktioner.* TO 'auctionuser'@'%';
 ```
 
 Kör du MySQL i till exempel Docker kan du behöva ändra host-delen (`'%'`).
@@ -20,7 +20,7 @@ Kör du MySQL i till exempel Docker kan du behöva ändra host-delen (`'%'`).
 4. Spara anslutningssträngen lokalt och starta API:et:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuktionDatabase" "Server=localhost;Port=3306;Database=AuktionDatabae;User ID=auctionuser;Password=byt-till-eget-losenord;"
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=auktioner;User ID=auctionuser;Password=byt-till-eget-losenord;"
 dotnet run
 ```
 
@@ -104,7 +104,7 @@ dotnet test tests/SimpleAuctions.Tests.Api
 dotnet test tests/SimpleAuctions.Tests.Integration
 ```
 
-Integrationstesterna startar en egen MySQL-container, kör `Database/Insert_Data.sql` och lägger in känd testdata före varje test. De rör aldrig din lokala databas.
+Integrationstesterna startar en egen MySQL-container, kör `Database/Database` och lägger in känd testdata före varje test. De rör aldrig din lokala databas.
 
 ### Postman
 
