@@ -6,11 +6,10 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ## Bestämt, ska byggas (med TDD)
 
-
 - [ ] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
   - Svaret ska vara **403 Forbidden**: anropet är rätt skrivet, men användaren har inte rätt att göra det.
   - Enhetstest med en testdubbel för auktionens säljare, plus ett API-test.
- - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
+  - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
 
 ### Nya funktioner (beslut 2026-12-07, se [REQUIREMENTS.md](REQUIREMENTS.md))
 

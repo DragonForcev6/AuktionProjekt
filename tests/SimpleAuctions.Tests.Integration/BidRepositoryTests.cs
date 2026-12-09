@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
-using Xunit.Sdk;
 
 
 namespace SimpleAuctions.Tests.Integration;
@@ -49,7 +48,6 @@ public class BidRepositoryTests : IClassFixture<MySqlFixture>, IAsyncLifetime
     }
 
     [Fact] // AV-05, R-06: precis på gränsen
-
     public async Task Create_BidAtHighestBidPlusIncrement_IsSaved()
     {
         await bids.Create(auctionId: 1, 100m, buyerId: 2);

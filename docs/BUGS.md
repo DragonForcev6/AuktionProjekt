@@ -144,7 +144,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 | Felanalys | **Krav saknas**: `BidRules` kollade bara decimalerna |
 
 **Vad vi såg:** Två bud på 100 godkändes på samma auktion.
-**Beslut (2026-12-03):** Startpriset är 0. Varje bud måste vara minst 0,50 kr högre än det högsta, så det första måste vara minst 0,50. Lika bud nekas med 400 (beslut 2026-12-07: ett för lågt bud är ett ogiltligt belopp, precis som gör många decimaler). 
+**Beslut (2026-12-03):** Startpriset är 0. Varje bud måste vara minst 0,50 kr högre än det högsta, så det första måste vara minst 0,50. Lika bud nekas med 400 (beslut 2026-12-07: ett för lågt bud är ett ogiltigt belopp, precis som gör många decimaler). 
 
 **Rättning, i två TDD-varv:**
 1. **Regeln** (`Rules/BidRules.cs`): `Validate` tar emot `currentPrice` (högsta budet, eller startpriset om det byggs) och nekar belopp under `currentPrice + MinIncrement` (0,50). Felmeddelandet säger vilket belopp som krävs, t.ex. `Amount must be at least 100.50.`
