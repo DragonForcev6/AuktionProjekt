@@ -84,7 +84,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Skapa tabeller
-        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/script.sql
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -pci-root-only < Database/Database.sql
 
       - name: Starta API
         run: |
