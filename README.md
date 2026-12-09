@@ -1,6 +1,6 @@
 # Simple Auctions
 
-Ett litet auktions-API som vi bygger vidare på i kursen **Test, integration, leverans**. Det är skrivet i C#/.NET 10 som ett Minimal API, med MySQL som databas och vanliga SQL-frågor via MySqlConnector. Upplägget följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursens guider om REST och sessionsinloggning.
+En liten startpunkt för kursprojektet i **Test, integration, leverans**. C#/.NET 10 Minimal API, MySQL och explicita SQL-frågor med MySqlConnector. Strukturen följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursguiderna om REST och sessionsinloggning.
 
 ## Kom igång
 
