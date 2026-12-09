@@ -40,7 +40,7 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | TC-16 | Inloggad, en auktion finns | Bud `{"amount":99999999999999}` (för stort för databasen) | 400 | 500 | 🔁 AV-02 |
 | TC-17 | Inloggad, en auktion finns | Bud `{"amount":"100"}` (som text) | 201 (R-09, beslut 2026-12-02) | 201 | ✅ AV-03 accepterad |
 | TC-18 | Inloggad som säljaren | Bud på sin egen auktion | Regeln var inte bestämd | 201 | ⚠️ AV-04 |
-| TC-19 | Högsta budet är 100 | Nytt bud `{"amount":100}` | 400 (R-06: minst 100,50, beslut 2026-12-03) | 201 | ❌ AV-05 |
+| TC-19 | Högsta budet är 100 | Nytt bud `{"amount":100}` | 400 (R-06: minst 100,50, beslut 2026-12-03) | 201 | 🔁 AV-05 |
 
 ## Session 2: Testade igen efter rättningen av AV-01 (2026-11-30)
 
@@ -110,7 +110,8 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | Användarnamn och e-post vid registrering (R-26) | Enhetstest (`UserRegistrationRules`) | Ren regellogik med gränsvärden, snabbt och utan databas | ✅ `UserRegistrationRulesTests`: 50/51 tecken för användarnamn, 254/255 för e-post, tomt, mellanslag och fel format. Tre feländringar gav vardera ett rött test (2026-12-08) |
 | Profil utan inloggning (`GET /api/users/{id}`) | API-test | Att sessionen kontrolleras före allt annat syns bara när hela API:et körs. Ingen databas behövs, eftersom kontrollen sker först. | ✅ `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Med kontrollen bortkommenterad blev svaret 403 i stället för 401, och testet blev rött (2026-12-08) |
 | Spärr efter 5 felaktiga inloggningar (AV-14, TC-26) | Enhetstest (`LoginAttemptTracker`) och API-test | Tiden styrs med en fejkad klocka, så gränserna 4/5 försök och 4:59/5:00 minuter kan testas utan att vänta. API-testet visar att inloggningen svarar 429, utan databas. | ✅ `LoginAttemptTrackerTests` (sex fall) och `LoginBlockTests.Login_AfterFiveFailures_Returns429` (2026-12-07) |
-| TC-15, TC-18, TC-19 | Enhetstest (`BidRules`) | Regellogik, alla reglerna är bestämda | Inte påbörjat (TC-18 är AV-04, TC-19 är AV-05) |
+| TC-19 | Enhetstest (`BidRules`) och integrationstest (`BidRepository`) | Regeln går att testa utan databas, men högsta budet hämtas ur databasen, så kopplingen behöver testas mot riktig MySQL | ✅ `Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError`, `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull`, `Create_BidBelowHighestBidPlusIncrement_IsRejected`, `Create_BidAtHighestBidPlusIncrement_IsSaved` (2026-12-08) |
+| TC-15, TC-18 | Enhetstest (`BidRules`) | Regellogik, alla reglerna är bestämda | Inte påbörjat (TC-18 är AV-04) |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
 | TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |
 

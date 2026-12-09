@@ -39,6 +39,35 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 **Lärdom:** 
 - Kontrollera att kraven är aktuella innan testet skrivs. Ett test som bygger på en gammal regel blir rött eller grönt av fel anledning.
 
+## 2026-12-04 och 2026-12-07: Granskningar och scrum
+
+**PR #20 och #21 (Veronica, AV-12 och AV-06)**
+- PR #20: påpekade att den ändrade samma AV-09-rader som min PR #27. Det visade sig sedan att AV-12 hade lösts på två sätt (400 i `BidRepository` och 409 i endpointen), och gruppen valde Peters lösning med 409 på scrumen.
+- PR #21: Förutsåg att PR #20 och #21 skulle krocka i TODO.md och veronica.md. Konflikten uppstod aldrig, eftersom PR #20 inte mergades när gruppen valde Peters lösning för AV-12.
+
+**PR #31 och #32 (Veronica, skärmdumpar och omskriven dokumentation)**
+- Hittade att fyra bildtexter inte stämde med bilderna, bland annat att bild 13 inte visade vilket test som föll och att bild 09b visade min PR #27. Rättades i PR #32.
+
+**Scrum (2026-12-04):** Jag tog AV-05.
+
+**Beslut (2026-12-07):** Statuskoden för AV-05 blev 400 (ogiltigt belopp), medan 409 används när auktionens tillstånd stoppar budet.
+
+## 2026-12-08: AV-05 med TDD på två nivåer
+
+**Varv 1, regeln (enhetstester):**
+- Två nya tester i `BidRulesTests`: `100.00` och `100.49` ska nekas och `100.50` godkännas när nuvarande pris är 100.
+- Lade bara till parametern först, så att testerna kompilerade och kunde bli röda av rätt anledning (2 av 14). Sedan regeln med `MinIncrement = 0.50m` (14 av 14 gröna).
+- Döpte parametern till `currentPrice` i stället för `highestBid`, eftersom gruppen diskuterade eget startpris per auktion. Då fungerar regeln även när det inte finns några bud.
+
+**Varv 2, databasen (integrationstester):**
+- Regeln fungerade, men `BidRepository` skickade aldrig det högsta budet till den, så i API:et godkändes fortfarande två bud på 100.
+- Två integrationstester mot riktig MySQL i Docker (Testcontainers). Rött (1 av 3: `Actual: null`).
+- `BidRepository.Create` hämtar nu högsta budet med `SELECT MAX(amount)` och skickar det till regeln (3 av 3 gröna; enhets- och API-testerna fortfarande gröna).
+
+**Avsiktlig feländring:** Ändrade `<` till `<=` i regeln. Gränstestet för `100.50` blev rött, vilket visar att det skyddar regeln. Återställt utan commit.
+
+**Kvarvarande risk:** samtidiga bud kan båda läsa samma högsta bud och båda godkännas. Dokumenterat i BUGS.md och ska med i testplanen.
+
 ## AI-stöd och kontroll
 
 - AI användes för att förstå uppgiften, som stöd vid kodgranskning och för förslag på test och rättning för AV-10.

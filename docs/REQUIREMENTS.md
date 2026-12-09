@@ -19,7 +19,7 @@ Alla varor och användare i testdatan är påhittade. **Vi auktionerar ut köksr
 | R-03 | Ett bud får vara högst **9 999 999 999,99 kr**. Det är det största belopp som får plats i databasens kolumn (`DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
 | R-04 | **Säljaren väljer startpris** när auktionen skapas. Det får vara **0 kr** (det är standard om inget anges), men aldrig minus. Bud på 0 kr eller minus nekas alltid. Första budet räknas som en höjning från startpriset och måste vara minst **0,50 kr högre än startpriset**. Med startpris 0 betyder det minst 0,50 kr. (Ersätter 1 kr-regeln från 2026-12-01. Eget startpris beslutat 2026-12-07.) | ✅ med startpris 0 · 🔨 eget startpris | `BidRulesTests`; AV-09; TC-24, TC-25 |
 | R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | 🔨 | AV-04; TC-18 |
-| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas. | 🔨 | AV-05; TC-19 |
+| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ med högsta bud · 🔨 startpris | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19 |
 | R-07 | Bud tas emot till och med sluttiden. Bud efter sluttiden nekas med **409 Conflict** och meddelandet "The auction has ended." | ✅ | `AuctionRulesTests` (före, exakt vid och efter sluttiden); AV-12, AV-13 |
 | R-08 | Det är servern som bestämmer budets tid (i UTC), inte den som budar. | ✅ | Koden i `BidRepository` |
 | R-09 | Beloppet får skickas **både som tal och som text**: `100` och `"100"` fungerar båda. Samma regler (R-02 till R-06) gäller ändå, så `"10.555"` nekas precis som `10.555`. | ✅ (fungerade redan) | AV-03; TC-17 |
@@ -30,7 +30,7 @@ Det här är de knepiga lägena, och vad som ska hända i dem.
 
 | Fall | Vad som gäller | Status |
 | --- | --- | --- |
-| **Två lika höga bud** | Det bud som lades **först** (enligt serverns klocka) gäller. Ett senare bud med samma belopp är inte högre än det högsta och nekas enligt R-06. | 🔨 |
+| **Två lika höga bud** | Det bud som lades **först** (enligt serverns klocka) gäller. Ett senare bud med samma belopp är inte högre än det högsta och nekas enligt R-06. | ✅ (nekas av R-06, `BidRulesTests` och `BidRepositoryTests` med `100.00`) |
 | **Inga bud alls** | Auktionen slutar utan vinnare, och `winnerId` och `currentPrice` är `null`. | ✅ (TC-06 visar `null` innan någon budat) |
 | **Bara ett bud** | Det budet vinner, och slutpriset blir det beloppet. | 🔨 (inte testat än) |
 | **Bud precis på sluttiden** | **Gäller.** Ett bud som kommer exakt på `endTime` är giltigt. Auktionen räknas som slut först när tiden har passerat `endTime`. | ✅ (`AuctionRulesTests`, AV-13) |
@@ -93,6 +93,7 @@ Alla beslut vi har tagit i gruppen, i den ordning de togs.
 | 2026-12-03 | Testdatan ska vara köksredskap. |
 | 2026-12-04 | Bud efter sluttiden nekas med **409 Conflict**, och kontrollen ligger i endpointen (Peters lösning). Den andra lösningen, med kontroll i `BidRepository` och 400, valdes bort (R-07, AV-12). |
 | 2026-12-04 | AV-12 får inget eget API-test. Regeln testas med enhetstesterna för `AuctionRules.IsEnded`, och att endpointen svarar 409 är verifierat manuellt. |
+| 2026-12-07 | Ett för lågt bud (R-06) nekas med **400 Bad Request**, eftersom det är ett ogiltigt belopp, precis som för många decimaler, för stort belopp eller under 0,50. 409 används bara när auktionens tillstånd stoppar budet, t.ex. när den har slutat. |
 | 2026-12-07 | Inloggning med användarnamn **eller** e-post (R-23). |
 | 2026-12-07 | Säljaren väljer startpris (0 kr eller mer). Varje bud, även det första, måste vara minst 0,50 kr högre än nuvarande pris (R-04, R-06). |
 | 2026-12-07 | Auktioner har en kategori (R-31). Peter gör kategorierna. |
