@@ -48,7 +48,9 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 **PR #31 och #32 (Veronica, skärmdumpar och omskriven dokumentation)**
 - Hittade att fyra bildtexter inte stämde med bilderna, bland annat att bild 13 inte visade vilket test som föll och att bild 09b visade min PR #27. Rättades i PR #32.
 
-**Scrum (2026-12-04):** Jag tog AV-05. Statuskoden för AV-05 blev 400 (ogiltigt belopp), medan 409 används när auktionens tillstånd stoppar budet.
+**Scrum (2026-12-04):** Jag tog AV-05.
+
+**Beslut (2026-12-07):** Statuskoden för AV-05 blev 400 (ogiltigt belopp), medan 409 används när auktionens tillstånd stoppar budet.
 
 ## 2026-12-08: AV-05 med TDD på två nivåer
 
