@@ -31,4 +31,6 @@ public class LoginOrderTests : IClassFixture<WebApplicationFactory<Program>>
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+   
 }
+public partial class Program { }
