@@ -1,12 +1,3 @@
-using System.Globalization;
-
-namespace SimpleAuctions.Rules;
-
-public static class BidRules
-{
-    // R-04: startpris 0 kr, första budet måste vara minst 0,50 kr
-    public const decimal MinAmount = 0.50m;
-
 public static class BidRules
 {
     // R-04: startpris 0 kr, första budet måste vara minst 0,50 kr
@@ -17,8 +8,9 @@ public static class BidRules
 
     // Matchar Decimal(12,2) i Bud.amount
     public const decimal MaxAmount = 9_999_999_999.99m;
-}
+
     public static string? Validate(decimal amount, decimal? currentPrice = null)
+    
     {
         if (decimal.Round(amount, 2) != amount)
             return "Amount must have at most two decimal places.";
