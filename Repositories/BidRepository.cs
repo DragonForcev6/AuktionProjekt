@@ -39,7 +39,17 @@ public class BidRepository(IConfiguration configuration)
                 return (null, "Auction not found.", false);
         }
 
-        string? error = BidRules.Validate(amount);
+        // AV-05, R-06: hämta högsta budet så att regeln kan jämföra med det
+        decimal? highestBid;
+        await using (var max = new MySqlCommand(
+            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection))
+        {
+            max.Parameters.AddWithValue("@id", auctionId);
+            var value = await max.ExecuteScalarAsync();
+            highestBid = value is null or DBNull ? null : Convert.ToDecimal(value);
+        }
+
+        string? error = BidRules.Validate(amount, highestBid);
         if (error is not null)
             return (null, error, true);
 

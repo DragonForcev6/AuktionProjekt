@@ -62,7 +62,7 @@ Det här jobbet körs bara om jobb 1 blev grönt. Det testar API:et på samma s�
 | Kör Postman-samlingen | Newman kör `postman/SimpleAuctions.postman_collection.json` (20 anrop, 30 kontroller) | Ja |
 | Spara Postman-resultat | `newman.xml` och API:ets logg sparas som artefakten `postman-resultat` | – |
 
-![Newman: 16 anrop och 24 kontroller, 0 fel](bidrag/Images/veronica/03-newman-postman-ci.png)
+![Newman: 20 anrop och 30 kontroller, 0 fel](bidrag/Images/veronica/03-newman-postman-ci.png)
 
 **Varför körs API:et i Development här?** I Production kräver sessionskakan HTTPS. I CI körs API:et med vanlig http, så inloggningen skulle annars inte följa med mellan anropen.
 
