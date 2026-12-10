@@ -15,7 +15,7 @@ Alla varor och användare i testdatan är påhittade. **Vi auktionerar ut köksr
 | ID | Regel | Status | Tester / avvikelse |
 | --- | --- | --- | --- |
 | R-01 | Bara inloggade användare får lägga bud. | ✅ | TC-05, `LoginOrderTests`; AV-07 |
-| R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRules`; Postman-anrop 14 och 17 |
+| R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRulesTests` (`Validate_AmountWithThreeDecimals_ReturnsError`); Postman-anrop 14 och 17 |
 | R-03 | Ett bud får vara högst **9 999 999 999,99 kr**. Det är det största belopp som får plats i databasens kolumn (`DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
 | R-04 | **Säljaren väljer startpris** när auktionen skapas. Det får vara **0 kr** (det är standard om inget anges), men aldrig minus. Bud på 0 kr eller minus nekas alltid. Första budet räknas som en höjning från startpriset och måste vara minst **0,50 kr högre än startpriset**. Med startpris 0 betyder det minst 0,50 kr. (Ersätter 1 kr-regeln från 2026-12-01. Eget startpris beslutat 2026-12-07.) | ✅ med startpris 0 · 🔨 eget startpris | `BidRulesTests`; AV-09; TC-24, TC-25 |
 | R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | 🔨 | AV-04; TC-18 |
