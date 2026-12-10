@@ -243,6 +243,8 @@ Testet var grönt direkt, eftersom koden redan fanns. Därför gjorde jag en fel
 - Jag duplicerade anrop 17, så beloppet följde med som text (`"150.49"`). Då hade anropen testat två regler samtidigt (R-06 och R-09), och därför ändrade vi till tal.
 - Jag använde först `include` för felmeddelandet. `eql` är bättre, eftersom det kräver exakt rätt meddelande, på samma sätt som `Assert.Equal`.
 
+Feländringen: med `MinIncrement = 0.49m` blev anrop 18 rött (201 i stället för 400) och 19 rött som följd. Resten av samlingen var grön, 30 av 34 ([bild 17](Images/veronica/17-felandring-postman-rott-summering.png)). Efter `git restore` var allt grönt igen.
+
 **Gitleaks, PR #44.** Ett nytt CI-jobb som letar efter lösenord i hela git-historiken. Innan jag lade till det sökte vi igenom historiken för hand, och alla lösenord som någon gång har commitats var påhittade exempel.
 
 **Driftsättning.** Varken Azure for Students eller ett vanligt Azure-konto gick att skapa. Skolfältet tömdes, och kortkontrollen nekade två olika kort. Flera i klassen hade samma problem, och läraren bestämde att vi använder **Render**. Render har ingen MySQL, så databasen ligger på **Aiven**. Jag:
@@ -278,6 +280,7 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | 14d | [Feländring, e-post](Images/veronica/14d-felandring-epost-rott.png) | Längdregeln för e-post ändrad till `> 255`, och testet för 255 tecken blev rött. Före min rättning var testet grönt även med felet. |
 | 15 | [Postman mot Render](Images/veronica/15-postman-mot-render.png) | Samlingen körd mot `https://auktioner-api.onrender.com`: 34 av 34 kontroller gröna, med anrop 18 och 19 för minsta höjning |
 | 16 | [Render live](Images/veronica/16-render-live.png) | Första driftsättningen: Deploy succeeded, Live, och loggen visar `Hosting environment: Production` på port 8080 |
+| 17 | [Feländring, Postman](Images/veronica/17-felandring-postman-rott-summering.png) | `MinIncrement` tillfälligt 0,49: anrop 18 och 19 blev röda, 30 av 34 gröna. Visar att de nya anropen fångar felet. Bilden ligger i PR #45 |
 
 ## Hur jag har använt AI
 
