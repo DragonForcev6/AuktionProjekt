@@ -2,7 +2,7 @@
 
 Pipelinen körs med GitHub Actions och består av två filer:
 
-- `.github/workflows/ci.yml` bygger API:et och kör alla tester.
+- `.github/workflows/ci.yml` bygger API:et, kör alla tester och letar efter lösenord i historiken (Gitleaks).
 - `.github/workflows/codeql.yml` söker efter säkerhetsproblem i koden.
 
 Tanken är enkel: ingen kod ska kunna hamna i `main` utan att den byggs, testas och granskas först.
@@ -69,6 +69,24 @@ Det här jobbet körs bara om jobb 1 blev grönt. Det testar API:et på samma s�
 **Lösenorden i `ci.yml`** (`ci-root-only` och `ci-test-only`) gäller bara den tillfälliga databasen i jobbet. De är inga riktiga hemligheter.
 
 **Samma samling lokalt:** Environmentet `local` pekar på `http://localhost:5000`. I CI byts adressen med `--env-var`. När vi har driftsatt kan vi köra samma samling mot molnadressen för att kontrollera att allt fungerar där.
+
+## Jobb 3: Lösenordsskanning med Gitleaks (`secret-scan`)
+
+Jobbet letar efter lösenord, nycklar och tokens i **hela git-historiken**, inte bara i den senaste koden. Ett lösenord som har commitats en gång finns kvar i historiken även om det tas bort i nästa commit, och det räcker att någon tittar i en gammal commit för att hitta det.
+
+| Steg | Vad det gör | Stoppar vid fel? |
+| --- | --- | --- |
+| Checkout med `fetch-depth: 0` | Hämtar hela historiken. Annars ser Gitleaks bara den senaste commiten | – |
+| Installera Gitleaks | Laddar ner en låst version (8.21.2), så att resultatet inte ändras av sig självt | Ja |
+| Sök efter hemligheter | `gitleaks git . --redact`. Hittar den något blir jobbet rött | Ja |
+
+**Varför, när GitHub redan har secret scanning?** GitHubs egen skanning är påslagen, men den letar främst efter nycklar från kända tjänster (till exempel AWS och Stripe). Vanliga lösenord i en anslutningssträng, alltså den sortens misstag vi nästan gjorde i början, hittar den sällan.
+
+**`--redact`:** Hittar Gitleaks något skrivs bara filen, raden och commiten ut, aldrig själva hemligheten. Annars skulle loggen i Actions sprida lösenordet vidare.
+
+**Kontroll för hand innan jobbet lades till (2026-12-10):** Jag sökte igenom hela historiken efter `Password=`, `PASSWORD:` och `IDENTIFIED BY`. Alla träffar var påhittade exempelvärden: `ci-test-only`, `local-ci-only`, `byt-till-eget-losenord`, `change_this_...` och `${MYSQL_PASSWORD}`, som läses från en lokal `.env` som inte checkas in.
+
+**Begränsning:** Gitleaks känner igen mönster och slumpmässiga strängar. Ett enkelt lösenord som `Sommar2026` kan se ut som vanlig text och missas. Verktyget ersätter alltså inte regeln att riktiga lösenord bara ska ligga i user-secrets, `.env` eller GitHub Secrets.
 
 ## Statisk kodanalys med CodeQL
 
@@ -164,5 +182,8 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 - [x] API-test med Postman och Newman mot riktigt API och databas (2026-12-02)
 - [x] Dependency gate: High och Critical stoppar (2026-12-03)
 - [x] Statisk kodanalys med CodeQL: High och Critical stoppar (2026-12-04, PR #28)
+- [x] Lösenordsskanning med Gitleaks i hela historiken (2026-12-10)
+- [ ] Gitleaks krävs i rulesetet. Läggs till först när jobbet finns i `main` (lärdomen från CodeQL)
+- [ ] Avsiktlig feländring för Gitleaks: en demo-PR med ett påhittat lösenord ska bli röd
 - [ ] Driftsättning till en molntjänst efter godkända kontroller, med lösenorden i GitHub Secrets
 - [ ] Kontroll av det driftsatta API:et: kör Postman-samlingen mot molnadressen, plus en hälsokontroll som också testar databasen (se AV-06)
