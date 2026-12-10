@@ -115,3 +115,33 @@ jobs:
           path: |
             TestResults/newman.xml
             api.log
+
+  # Driftsättning till Render.
+  # Körs bara vid push till main (alltså efter en merge) och bara när båda
+  # testjobben ovan är gröna. CodeQL kräver rulesetet redan innan merge.
+  # Render bygger sedan Dockerfile och byter till den nya versionen först
+  # när den svarar på hälsokontrollen (GET /). Annars ligger den gamla kvar.
+  deploy:
+    name: Driftsätt till Render
+    runs-on: ubuntu-latest
+    needs: [build-and-test, api-postman]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    concurrency: deploy-render     # aldrig två driftsättningar samtidigt
+    env:
+      # Tills deploy hooken finns i GitHub Secrets hoppas driftsättningen
+      # över och jobbet blir ändå grönt, så att pipelinen inte går sönder.
+      HAS_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+    steps:
+      - name: Är Render uppsatt?
+        if: env.HAS_DEPLOY_HOOK != 'true'
+        run: echo "::notice::Ingen deploy hook i GitHub Secrets än. Driftsättningen hoppas över."
+
+      - name: Starta driftsättningen på Render
+        if: env.HAS_DEPLOY_HOOK == 'true'
+        env:
+          # Adressen är hemlig: den som har den kan starta en driftsättning.
+          # Den skrivs aldrig ut i loggen.
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
+          echo "Render har tagit emot driftsättningen. Följ bygget i Renders dashboard."
