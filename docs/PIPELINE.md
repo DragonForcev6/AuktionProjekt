@@ -125,9 +125,26 @@ Beslut 2026-12-10: läraren bestämde att klassen använder **Render**, efter at
 5. **Auto-Deploy:** **Off**. Annars driftsätter Render vid varje push till `main` utan att vänta på testerna.
 6. Kopiera **Deploy Hook** under *Settings* och lägg in den i GitHub under *Settings → Secrets and variables → Actions* som `RENDER_DEPLOY_HOOK_URL`.
 
-**Databasen:** Render har ingen MySQL, så databasen ligger hos en annan tjänst. Tabellerna skapas en gång med `Database/Database.sql`.
+**Databasen:** Render har ingen MySQL, så databasen ligger på **Aiven** (MySQL 8.4, samma version som i testerna, i Frankfurt som Render). Anslutningen kräver SSL (`SslMode=Required`). Tabellerna skapades en gång med `Database/Database.sql`. API:et använder ett eget konto, `auctionuser`, som bara får `SELECT`, `INSERT`, `UPDATE` och `DELETE`, precis som lokalt. Administratörskontot används inte av API:et.
 
 **Gratisnivån somnar:** Efter cirka 15 minuter utan anrop stängs API:et av och startar igen vid nästa anrop. Det första anropet kan då ta ungefär en minut.
+
+### Första driftsättningen (2026-12-10)
+
+API:et är live på **https://auktioner-api.onrender.com**. Första bygget gjordes direkt från `main` (commit `3c40ab3`), innan deploy-jobbet fanns i `main`.
+
+- `GET /` svarade `{"message":"Simple Auctions API"}` och `GET /api/auctions` svarade `[]` med 200. Det andra anropet läser från databasen, så det visar att API:et når Aiven med kontot `auctionuser`.
+- **Postman-samlingen mot molnet:** 22 anrop och **34 av 34 kontroller gröna**, med en egen environment där `baseUrl` är Render-adressen.
+- Loggen visar `Hosting environment: Production` och port 8080.
+
+![Postman mot Render: 34 av 34 kontroller gröna](bidrag/Images/veronica/15-postman-mot-render.png)
+
+![Render: Deploy succeeded och Live, med loggen från starten](bidrag/Images/veronica/16-render-live.png)
+
+**Kända begränsningar i molnet:**
+- **Sessioner och spärr nollställs vid omstart.** Nycklarna till sessionskakorna sparas bara i containern (varningen `No XML encryptor configured` i loggen), och inloggningsspärren från AV-14 sparas i minnet. När gratisnivån somnar och startar igen blir alla utloggade och räkningen av misslyckade inloggningar börjar om.
+- **Databasen är öppen för alla IP-adresser**, eftersom Renders gratisnivå inte har en fast adress. Skyddet är lösenordet och SSL.
+- **Aiven körs på provkrediter** (planen Developer-1, ingen gratisplan fanns att välja och inget kort är kopplat). Databasen stängs av när provperioden tar slut, omkring 2027-01-09, alltså efter inlämningen.
 
 ## Regler för att slå ihop med `main`
 
@@ -196,5 +213,6 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 - [x] Dependency gate: High och Critical stoppar (2026-12-03)
 - [x] Statisk kodanalys med CodeQL: High och Critical stoppar (2026-12-04, PR #28)
 - [x] Deploy-jobb till Render efter godkända kontroller, med deploy hooken i GitHub Secrets (2026-12-10)
-- [ ] Render och MySQL-databasen uppsatta, och första driftsättningen gjord
+- [x] Render och MySQL-databasen (Aiven) uppsatta, första driftsättningen gjord och Postman grön mot molnet (2026-12-10)
+- [ ] Deploy hooken i GitHub Secrets och första driftsättningen via CI efter merge
 - [ ] Kontroll av det driftsatta API:et: kör Postman-samlingen mot molnadressen, plus en hälsokontroll som också testar databasen (se AV-06)
