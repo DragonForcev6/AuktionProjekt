@@ -58,6 +58,7 @@ app.MapUserEndpoints();
 app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
 app.MapBidEndpoints();
+app.MapAdminEndpoints();
 app.Run();
 
 public partial class Program { }
