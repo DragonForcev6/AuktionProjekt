@@ -153,6 +153,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Regressionstester:**
 - Enhetstester: `BidRulesTests.Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError` (`100.00` och `100.49` med pris 100) och `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull` (`100.50`).
 - Integrationstester mot MySQL: `BidRepositoryTests.Create_BidBelowHighestBidPlusIncrement_IsRejected` (bud på 100, sedan 100,49 - exakt felmeddelande och bara ett bud sparat) och `Create_BidAtHighestBidPlusIncrement_IsSaved` (100, sedan 100,50 - båda sparade).
+- Postman (2026-12-10): anrop 18 (`150.49` efter budet 150 → 400 och exakt felmeddelande `Amount must be at least 150.50.`) och 19 (`150.50` → 201). Körs i CI och har körts mot Render.
 
 **Verifiering:**
 - Varv 1: rött först (2 av 14 enhetstester föll: `100.00` och `100.49` godkändes), grönt efter (14 av 14).
