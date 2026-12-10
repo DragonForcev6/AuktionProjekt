@@ -53,7 +53,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
-- [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.
+- [x] **Postman, minsta höjning (AV-05):** Anrop 18 (150,49 → 400 med exakt felmeddelande) och 19 (150,50 → 201), efter anrop 16 som lägger budet 150 (2026-12-10).
 - [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
 
 ## Klart
@@ -63,7 +63,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CI-pipeline, första versionen:** Bygge, enhetstester, API-tester och testresultat som artefakt (2026-11-30).
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på maxbeloppet i en riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev det rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (2026-12-02).
-- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07).
+- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07) och till 22 anrop och 34 kontroller (2026-12-10).
 - [x] **GitHub-issues:** Alla öppna avvikelser upplagda som issues #10–#17 (2026-12-02).
 - [x] **AV-10, felmeddelandet berodde på datorns språk:** Enhetstest med svensk inställning (rött), rättat med `InvariantCulture` (grönt) (2026-12-02).
 - [x] **Grön pipeline krävs för merge:** Båda CI-jobben måste vara gröna (2026-12-03).
