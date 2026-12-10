@@ -45,6 +45,14 @@ public class BidRulesTests
         Assert.Null(BidRules.Validate(100.50m, currentPrice: 100m));
     }
 
+    [Theory] // TC-15, R-02: högst två decimaler
+    [InlineData("10.555")]  // samma belopp som Postman-anrop 14
+    [InlineData("100.505")] // tre decimaler, men annars ett giltigt bud
+    public void Validate_AmountWithThreeDecimals_ReturnsError(string amount)
+    {
+        Assert.Equal("Amount must have at most two decimal places.", BidRules.Validate(decimal.Parse(amount, CultureInfo.InvariantCulture)));
+    }
+
     [Fact] // AV-10
     public void Validate_AmountAboveMax_MessageIsCultureInvariant()
     {
