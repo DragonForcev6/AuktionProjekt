@@ -2,7 +2,7 @@
 
 Här beskriver vi **vad** vi testar, **varför** vi testar just det och **hur**. Testplanen är en översikt: detaljerna står i de andra dokumenten, och här länkar vi till dem.
 
-Planen uppdateras under hela projektet. Senast uppdaterad: 2026-12-10 (Sandra).
+Planen uppdateras under hela projektet. Senast uppdaterad: 2026-12-11 (Sandra).
 
 | Dokument | Vad som står där |
 | --- | --- |
@@ -22,8 +22,9 @@ Vi har inte tid att testa allt lika noga. Därför har vi gått igenom vad som k
 | **Lösenordsgissning** | Ett konto kan tas över. | Medel | Hög | **Hög** | Enhetstester med fejkad klocka, API-test för 429, manuellt test med 30 försök | AV-14 klar. |
 | **Ogiltig indata** ger 500 eller sparas (trasig JSON, för stora belopp, för många decimaler, minusbelopp) | Ger krascher eller felaktig data i databasen. | Hög | Medel | **Medel** | Ekvivalensklasser och gränsvärden i enhetstester, API-tester, Postman | AV-01, AV-02, AV-09 klara. |
 | **Koden och databasen stämmer inte** (kolumnstorlek, tabellnamn) | Felet syns först när något sparas på riktigt. | Medel | Medel | **Medel** | Integrationstester mot riktig MySQL | TC-23 och AV-05 testade. Testerna var gröna även efter att tabellerna fick svenska namn (PR #41, 2026-12-09). |
-| **Fungerar lokalt men inte i CI eller molnet** (språkinställning, saknade inställningar, fel .NET-version) | "Det funkar hos mig" räcker inte för en leverans. | Medel | Medel | **Medel** | CI i en ren miljö, API-tester i miljön *Testing* utan lokala inställningar, kontroll efter driftsättning | AV-06, AV-08, AV-10, AV-11 klara. Driftsättning återstår. |
+| **Fungerar lokalt men inte i CI eller molnet** (språkinställning, saknade inställningar, fel .NET-version, databasen hos en annan tjänst än API:et) | "Det funkar hos mig" räcker inte för en leverans. Driftsättning är nytt för oss, och API:et och databasen ligger hos två olika tjänster. | Hög | Medel | **Hög** | CI i en ren miljö, API-tester i miljön *Testing* utan lokala inställningar, Postman-samlingen mot molnet efter driftsättning | AV-06, AV-08, AV-10, AV-11 klara. Driftsatt på Render 2026-12-10, och Postman var grön mot molnet. |
 | **Sårbara beroenden och osäker kod** | Kända säkerhetshål följer med i leveransen. | Låg | Hög | **Medel** | Dependency gate och CodeQL i CI | Båda körs vid varje PR. |
+| **Lösenord läcker via repot** | Ett lösenord i git-historiken finns kvar även om filen ändras senare. | Låg | Hög | **Medel** | Gitleaks i CI söker igenom hela historiken. Lokalt ligger anslutningssträngen i user-secrets, och hemligheten för driftsättningen i GitHub-miljön *production*. | Gitleaks i PR #44. |
 | **Samtidiga bud** | Två bud kan godkännas fast bara ett borde. | Låg | Hög | **Medel** | Inte testat än | Kvarvarande risk, se avsnitt 4. |
 
 ## 2. Testmetoder och varför vi använder dem
@@ -49,18 +50,18 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 
 ## 3. Testdata och testmiljöer
 
-**Testdatan** i testerna är påhittad: användare med adresser på `@example.test`, lösenord som bara används i test och auktioner med påhittade namn. Undantag: tabellen `Köksredskap` i `Database/Insert_Data.sql` innehåller riktiga produktnamn från en lista på nätet. Tabellen används inte av API:et eller av testerna, så gruppen beslutade att behålla den (se beslutsloggen i REQUIREMENTS.md). Riktiga lösenord och anslutningssträngar ligger aldrig i repot, utan i user-secrets lokalt och i GitHub Secrets i CI.
+**Testdatan** i testerna är påhittad: användare med adresser på `@example.test`, lösenord som bara används i test och auktioner med påhittade namn. Undantag: tabellen `Köksredskap` i `Database/Insert_Data.sql` innehåller riktiga produktnamn från en lista på nätet. Tabellen används inte av API:et eller av testerna, så gruppen beslutade att behålla den (se beslutsloggen i REQUIREMENTS.md). Riktiga lösenord ligger aldrig i repot. Lokalt ligger anslutningssträngen i user-secrets. CI använder bara påhittade lösenord (`ci-root-only`, `ci-test-only`) till en tillfällig databas, så de kan stå direkt i `ci.yml`. Hemligheten för driftsättningen ligger i GitHub-miljön *production*.
 
 | Miljö | Databas | Testdata | Används till |
 | --- | --- | --- | --- |
 | **Lokal utveckling** | Egen MySQL (t.ex. i Docker) | Det man själv lägger in | Manuell testning med Postman och `.http`-filer |
-| **Integrationstester** | MySQL 8.4 i Docker (Testcontainers), en ny för varje körning. Tabellerna skapas med `Database/Database.sql` | Känd data som återställs före **varje** test: en säljare, en köpare, en pågående auktion och en som slutade 2020 | `BidRepositoryTests` |
+| **Integrationstester** | MySQL 8.4 i Docker (Testcontainers), en ny för varje körning. Tabellerna skapas med `Database/Database.sql` | Känd data som återställs före **varje** test: en säljare, en köpare och en pågående auktion som slutar 2030 | `BidRepositoryTests` |
 | **Enhets- och API-tester** | Ingen | Värden direkt i testerna. API-testerna körs i miljön *Testing*, utan lokala inställningar, precis som i CI | Regler, statuskoder, inloggningsordning |
 | **CI, jobb 1** | MySQL i Docker (för integrationstesterna) | Som ovan | Bygge, dependency gate, alla tre testprojekten |
 | **CI, jobb 2** | MySQL som tjänst i GitHub Actions (databasen `auktioner`) | Tabellerna skapas med `Database/Database.sql`, Postman lägger in resten | Postman-samlingen mot ett riktigt körande API |
-| **Molnet (Azure)** | Azure Database for MySQL | – | Ej driftsatt än. Postman-samlingen ska köras mot den publika adressen efter driftsättning. |
+| **Molnet** | API:et på **Render**, databasen på **Aiven** (MySQL 8.4, Frankfurt, kräver SSL) | Tabellerna skapade med `Database/Database.sql`. Postman lägger in resten | Postman-samlingen mot https://auktioner-api.onrender.com efter driftsättning |
 
-**Skillnader mellan miljöerna som kan ge fel:** Azure erbjuder MySQL 8.0, medan testerna kör 8.4. API:et körs i *Development* i CI-jobb 2, eftersom sessionskakan kräver HTTPS i *Production*.
+**Skillnader mellan miljöerna som kan ge fel:** Databasen i molnet kör samma MySQL-version som testerna (8.4), men den ligger hos en annan tjänst än API:et och kräver SSL. Renders gratisnivå somnar när ingen använder API:et, och då nollställs inloggningsspärren (AV-14). API:et körs i *Development* i CI-jobb 2, eftersom sessionskakan kräver HTTPS i *Production*.
 
 ## 4. Resultat, avvikelser och begränsningar
 
@@ -93,10 +94,11 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 - **AV-05** testas inte i Postman än (bud på 100,49 → 400 och 100,50 → 201).
 - **Exakt vid sluttiden** testas med enhetstester, men att endpointen svarar 409 är bara testat för hand.
 - **Inloggningsspärren** har kända begränsningar, se AV-14.
-- **Driftsättningen** är inte gjord, så inget är testat i molnet än.
+- **I molnet** testas bara det som Postman-samlingen täcker. Enhets- och integrationstesterna körs i CI, inte mot molnet.
 
 ## Ändringar i testplanen
 
 | Datum | Ändring | Vem |
 | --- | --- | --- |
 | 2026-12-10 | Första versionen | Sandra |
+| 2026-12-11 | Rättade testdatan för integrationstesterna och hur lösenorden hanteras i CI. Molnet är nu Render och Aiven. Höjde risken för molnet till Hög och lade till risken för läckta lösenord (efter Veronicas granskning) | Sandra |
