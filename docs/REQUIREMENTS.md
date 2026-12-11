@@ -101,3 +101,4 @@ Alla beslut vi har tagit i gruppen, i den ordning de togs.
 | 2026-12-07 | Listan kan sorteras på namn, nuvarande bud, antal bud och säljare. Avslutade auktioner visas bara med ett filter (R-32, R-33). |
 | 2026-12-07 | Admin kan ta bort en auktion när som helst (R-22). |
 | 2026-12-07 | Vi driftsätter på **Azure**: App Service för API:et och Azure Database for MySQL. Skäl: stöd för .NET direkt, riktig MySQL, HTTPS ingår (behövs för sessionskakan i Production), färdiga GitHub Actions för deploy, och studentkonto utan kreditkort. |
+| 2026-12-10 | Produktlistan i `Insert_Data.sql` (tabellen `Köksredskap`) behålls som den är, trots riktiga produktnamn. Den används inte av API:et eller testerna. Användare, auktioner och bud i testerna är påhittade. |
