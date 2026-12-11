@@ -127,8 +127,14 @@ jobs:
     needs: [build-and-test, api-postman]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     concurrency: deploy-render     # aldrig två driftsättningar samtidigt
+    # GitHub Environment "production": deploy hooken ligger som secret i
+    # miljön, så bara det här jobbet kan läsa den. Repots startsida visar
+    # senaste driftsättningen med en länk till API:et.
+    environment:
+      name: production
+      url: https://auktioner-api.onrender.com
     env:
-      # Tills deploy hooken finns i GitHub Secrets hoppas driftsättningen
+      # Tills deploy hooken finns som secret i miljön production hoppas driftsättningen
       # över och jobbet blir ändå grönt, så att pipelinen inte går sönder.
       HAS_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
     steps:

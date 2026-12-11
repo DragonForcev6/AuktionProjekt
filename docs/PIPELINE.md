@@ -113,6 +113,14 @@ Beslut 2026-12-10: läraren bestämde att klassen använder **Render**, efter at
 
 **Hälsokontroll:** Render byter till den nya versionen först när den svarar på `GET /`. Startar den inte ligger den gamla versionen kvar, så ett trasigt bygge tar inte ner sidan.
 
+### Miljön `production` (GitHub Environments)
+
+Deploy-jobbet kör i en GitHub Environment som heter `production` (`environment:` i `ci.yml`).
+
+- **Hemligheten ligger i miljön, inte i hela repot.** `RENDER_DEPLOY_HOOK_URL` sparas som *environment secret* i `production`. Då kan bara jobb som kör i den miljön läsa den. Bygget, testerna och Postman-jobbet kommer inte åt den.
+- **Bara `main` får driftsätta.** Miljön har regeln *Deployment branches: Selected branches → `main`*. Det är ett extra skydd utöver `if:` i jobbet: även om någon ändrar villkoret i en gren vägrar GitHub att lämna ut hemligheten.
+- **Historik.** Varje driftsättning syns under *Deployments* på repots startsida, med tid, commit och en länk till https://auktioner-api.onrender.com.
+
 ### Inställningar på Render (görs en gång)
 
 1. Logga in på render.com med GitHub och välj **New → Web Service** och vårt repo.
@@ -123,7 +131,7 @@ Beslut 2026-12-10: läraren bestämde att klassen använder **Render**, efter at
    - `PORT`: `8080`, samma port som i `Dockerfile`.
 4. **Health Check Path:** `/`.
 5. **Auto-Deploy:** **Off**. Annars driftsätter Render vid varje push till `main` utan att vänta på testerna.
-6. Kopiera **Deploy Hook** under *Settings* och lägg in den i GitHub under *Settings → Secrets and variables → Actions* som `RENDER_DEPLOY_HOOK_URL`.
+6. Kopiera **Deploy Hook** under *Settings* och lägg in den i GitHub under *Settings → Environments → production → Environment secrets* som `RENDER_DEPLOY_HOOK_URL`.
 
 **Databasen:** Render har ingen MySQL, så databasen ligger på **Aiven** (MySQL 8.4, samma version som i testerna, i Frankfurt som Render). Anslutningen kräver SSL (`SslMode=Required`). Tabellerna skapades en gång med `Database/Database.sql`. API:et använder ett eget konto, `auctionuser`, som bara får `SELECT`, `INSERT`, `UPDATE` och `DELETE`, precis som lokalt. Administratörskontot används inte av API:et.
 
@@ -178,7 +186,7 @@ Och när någon pushar nya ändringar efter ett godkännande tas godkännandet b
 
 ## Säkerhet
 
-Alla jobb har bara läsrätt till repot (`permissions: contents: read`). Det enda undantaget är att CodeQL-jobbet får spara sina fynd. Ett jobb ska aldrig ha mer behörighet än det behöver.
+Alla jobb har bara läsrätt till repot (`permissions: contents: read`). Det enda undantaget är att CodeQL-jobbet får spara sina fynd. Ett jobb ska aldrig ha mer behörighet än det behöver. Samma tanke gäller hemligheter: deploy hooken finns bara i miljön `production`, så bara deploy-jobbet kan läsa den.
 
 ## Så granskar du resultatet
 
