@@ -1,0 +1,11 @@
+# Det här ska inte följa med in i Docker-bygget.
+# .env innehåller lokala lösenord och får aldrig hamna i en image.
+.env
+.git
+.github
+**/bin
+**/obj
+tests
+postman
+docs
+*.md

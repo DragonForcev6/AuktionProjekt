@@ -49,7 +49,7 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | R-25 | Efter **5 misslyckade inloggningar** mot **samma konto** är kontot spärrat i **5 minuter**. Under tiden svarar inloggningen **429 Too Many Requests**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren. Spärren gäller kontot, oavsett om man loggar in med e-post eller användarnamn. | ✅ för e-post · 🔨 användarnamn (kommer med R-23) | `LoginAttemptTrackerTests`, `LoginBlockTests`; AV-14; TC-26 |
 | R-26 | Ett användarnamn måste ha **1–50 tecken** och får inte innehålla mellanslag. E-posten måste ha ett giltigt format och högst **254 tecken**. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests` (gränsvärden 50/51 och 254/255) |
 
-**Inte spärr per IP-adress:** På Azure och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
+**Inte spärr per IP-adress:** I molnet och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
 
 ## Användare och behörighet
 
@@ -101,3 +101,4 @@ Alla beslut vi har tagit i gruppen, i den ordning de togs.
 | 2026-12-07 | Listan kan sorteras på namn, nuvarande bud, antal bud och säljare. Avslutade auktioner visas bara med ett filter (R-32, R-33). |
 | 2026-12-07 | Admin kan ta bort en auktion när som helst (R-22). |
 | 2026-12-07 | Vi driftsätter på **Azure**: App Service för API:et och Azure Database for MySQL. Skäl: stöd för .NET direkt, riktig MySQL, HTTPS ingår (behövs för sessionskakan i Production), färdiga GitHub Actions för deploy, och studentkonto utan kreditkort. |
+| 2026-12-10 | Vi driftsätter på **Render** i stället för Azure, efter beslut från läraren. Varken Azure for Students eller ett vanligt Azure-konto gick att skapa. Render bygger API:et från `Dockerfile`, och MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt) eftersom Render inte har MySQL. |

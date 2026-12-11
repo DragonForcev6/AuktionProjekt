@@ -35,8 +35,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Produkter:** Beslut 2026-12-03: köksredskap, påhittade.
   - [ ] Använd köksredskap som auktionsnamn i testdata och Postman, t.ex. "Gjutjärnsgryta 4 l" i stället för "Gammal synt".
 - [x] **AV-12, statuskod för bud efter sluttiden:** Beslut 2026-12-04: 409 Conflict, Peters lösning.
-- [x] **Molntjänst:** Beslut 2026-12-07: **Azure**, med App Service för API:et och Azure Database for MySQL. Skälen står i beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
-  - [ ] Bestäm vem som skapar *Azure for Students*-kontot och resurserna. Tänk på att stänga av dem efter inlämningen, så att krediten inte tar slut.
+- [x] **Molntjänst:** Beslut 2026-12-10: **Render** (läraren), i stället för Azure som vi valde 2026-12-07. Azure-kontot gick inte att skapa. Se beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
+  - [x] MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt), eftersom Render inte har MySQL. Veronica satte upp Render och Aiven (2026-12-10).
 - [x] **Funktioner och regler:** Beslut 2026-12-07 om inloggning, startpris, kategori, starttid, sortering, filter och admin. Se "Nya funktioner" ovan.
   - [ ] Kvar att bestämma: hur man blir admin, statuskod för bud före starttiden, standardsortering.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (2026-11-30). Alla är inbjudna.
@@ -48,9 +48,9 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Säkerhetsfynd:** [AV-14](BUGS.md#av-14): inloggningen har ingen spärr mot att gissa lösenord. Visat med TC-26 (30 felaktiga inloggningar, alla 401, inget 429). Åtgärd: krav på lösenordet och spärr i 5 minuter efter 5 felaktiga försök (2026-12-07, Veronica).
   - [x] **Lösenordskrav:** minst 12 tecken, stor och liten bokstav och siffra, annars 400. `UserRegistrationRulesTests` (2026-12-07).
   - [x] **Spärr:** 429 i 5 minuter efter 5 felaktiga inloggningar, per konto. `LoginAttemptTrackerTests` och `LoginBlockTests` (2026-12-07).
-  - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` på Azure och en högre gräns. Se kända begränsningar i AV-14.
-- [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
-- [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
+  - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` i molnet och en högre gräns. Se kända begränsningar i AV-14.
+- [ ] **Driftsättning:** Till Render, se [PIPELINE.md](PIPELINE.md). Deploy-jobbet är klart (2026-12-10) och körs bara efter merge när testerna är gröna. Render och Aiven är uppsatta och API:et är live på https://auktioner-api.onrender.com (2026-12-10). Kvar: deploy hooken i GitHub Secrets.
+- [x] **Postman efter driftsättning:** Samlingen körd mot Render: 34 av 34 kontroller gröna (2026-12-10). Görs för hand i Postman med en egen environment, inte i CI.
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.

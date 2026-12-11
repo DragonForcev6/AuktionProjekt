@@ -4,7 +4,7 @@ Här skriver jag ner vad jag har gjort i projektet, så att jag har underlag til
 
 ## Mina grenar och PR:ar
 
-Läget 2026-12-09. 🗑️ betyder att grenen är borttagen (se nedan).
+Läget 2026-12-10. 🗑️ betyder att grenen är borttagen (se nedan).
 
 | Gren | PR | Status | Vad |
 | --- | --- | --- | --- |
@@ -27,7 +27,11 @@ Läget 2026-12-09. 🗑️ betyder att grenen är borttagen (se nedan).
 | `veronica-feature/registreringstester` | Ingen egen | ✅ Ingår i #34 🗑️ | Testerna för användarnamn och e-post (R-26) och API-testet för profil utan inloggning. Bara lokal. |
 | `veronica-feature/scrumbeslut` | #35 | ✅ Ihopslagen 🗑️ | Scrumbesluten från 2026-12-07 och valet av Azure. |
 | `veronica-feature/grenstadning` | #37 | ✅ Ihopslagen | Min logg efter #33–#35, borttagna grenar, ny bild 03 och uppdaterade dokument. |
-| `veronica-feature/tc-15-decimaler` | #40 | ⏳ Väntar på granskning | Enhetstest för tre decimaler (TC-15, R-02). |
+| `veronica-feature/tc-15-decimaler` | #40 | ✅ Ihopslagen | Enhetstest för tre decimaler (TC-15, R-02). |
+| `veronica-feature/azure-deploy` | Ingen | ❌ Bara lokal | Deploy-jobb till Azure. Ersatt av Render när Azure-kontot inte gick att skapa. |
+| `veronica-feature/gitleaks` | #44 | ⏳ Väntar på granskning | Lösenordsskanning med Gitleaks i hela historiken. |
+| `veronica-feature/postman-minsta-hojning` | #45 | ⏳ Väntar på granskning | Postman: minsta höjning (AV-05), anrop 18 och 19. 22 anrop, 34 kontroller. |
+| `veronica-feature/render-deploy` | #46 | ⏳ Väntar på granskning | Deploy-jobb till Render, `.dockerignore` och dokumentationen av driftsättningen. |
 
 **Borttagna grenar (2026-12-08):** När #33, #34 och #35 var ihopslagna tog jag bort `postman-utokning`, `av-14-losenordskrav`, `sakerhetsfynd`, `scrumbeslut` och `registreringstester`, både på GitHub och lokalt. Innan dess kontrollerade jag att varje gren fanns helt i `main`, så inget gick förlorat. Alla commits finns kvar i historiken och syns i PR:arna. Jag tog bort dem för att listan med grenar ska visa vad som pågår just nu och inte vara full av gamla grenar. De äldre grenarna från #1–#32 ligger kvar än så länge.
 
@@ -228,6 +232,29 @@ Testet var grönt direkt, eftersom koden redan fanns. Därför gjorde jag en fel
 
 **TC-15, tre decimaler.** Det fanns inget enhetstest för att tre decimaler nekas, bara Postman. Jag skrev `Validate_AmountWithThreeDecimals_ReturnsError` med `10.555` och `100.505`. Jag valde belopp som är över 0,50 och under maxbeloppet, så att de bara kan nekas för decimalernas skull. Det var samma fälla som med e-posttestet. Testet kontrollerar dessutom själva felmeddelandet. Feländringen `decimal.Round(amount, 3)` gjorde båda fallen röda.
 
+## 2026-12-10: Postman för minsta höjning, Gitleaks och driftsättning på Render
+
+**Granskningar.** Peters #39 kom tillbaka som #41. Där hittade jag tre fel i README som hade gjort att en ny utvecklare inte kom igång: `ON auktioner*` utan punkt, fel nyckel (`AuktionDatabase`) och ett felstavat databasnamn. Peter rättade dem och #41 slogs ihop. I hans gamla #36 låg admin-koden, som han sedan flyttade till #42. Jag granskade också Sandras testplan (#43) och hittade bland annat att integrationstesterna bara har en auktion, inte två som det stod.
+
+**Ny lokal databas.** Efter #41 heter databasen `auktioner`, så jag körde `Database.sql`, `GRANT` och nya user-secrets. Registreringen gav sedan 500. Felet var mitt eget: jag hade klistrat in kommandot med platshållaren `DITT-LÖSENORD` kvar. Loggen visade `Access denied for user 'auctionuser'`. **Lärdom:** ett API som redan kör läser inte om user-secrets, och ett 500 kan bero på miljön och inte på koden.
+
+**Postman för minsta höjning (AV-05), PR #45.** Två nya anrop: 150,49 → 400 och 150,50 → 201. TODO sa 100,49 och 100,50, men anrop 16 lägger budet 150, så gränsen låg där. Tre saker gick fel på vägen:
+- Jag körde anrop 18 ensamt och fick 401. Anropen hänger ihop: inloggningen och auktionen skapas i tidigare anrop, så samlingen måste köras i ordning.
+- Jag duplicerade anrop 17, så beloppet följde med som text (`"150.49"`). Då hade anropen testat två regler samtidigt (R-06 och R-09), och därför ändrade vi till tal.
+- Jag använde först `include` för felmeddelandet. `eql` är bättre, eftersom det kräver exakt rätt meddelande, på samma sätt som `Assert.Equal`.
+
+Feländringen: med `MinIncrement = 0.49m` blev anrop 18 rött (201 i stället för 400) och 19 rött som följd. Resten av samlingen var grön, 30 av 34 ([bild 17](Images/veronica/17-felandring-postman-rott-summering.png)). Efter `git restore` var allt grönt igen.
+
+**Gitleaks, PR #44.** Ett nytt CI-jobb som letar efter lösenord i hela git-historiken. Innan jag lade till det sökte vi igenom historiken för hand, och alla lösenord som någon gång har commitats var påhittade exempel.
+
+**Driftsättning.** Varken Azure for Students eller ett vanligt Azure-konto gick att skapa. Skolfältet tömdes, och kortkontrollen nekade två olika kort. Flera i klassen hade samma problem, och läraren bestämde att vi använder **Render**. Render har ingen MySQL, så databasen ligger på **Aiven**. Jag:
+- skapade databasen på Aiven och anslöt med DBeaver (det krävde SSL och `allowPublicKeyRetrieval=true` i adressen)
+- körde `Database.sql` och skapade ett eget konto för API:et med bara de rättigheter det behöver
+- skapade webbtjänsten på Render med Docker och anslutningssträngen som miljövariabel, inte i repot
+- körde Postman-samlingen mot `https://auktioner-api.onrender.com`: **34 av 34 kontroller gröna** ([bild 15](Images/veronica/15-postman-mot-render.png), [bild 16](Images/veronica/16-render-live.png))
+
+Deploy-jobbet i CI (anropar Renders deploy hook efter merge, när alla tester är gröna) ligger i PR:en för `veronica-feature/render-deploy`.
+
 ## Skärmdumpar
 
 Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica](Images/veronica/).
@@ -251,6 +278,9 @@ Bilder jag har tagit som underlag till rapporten. Alla ligger i [Images/veronica
 | 14, 14b | [30 felaktiga inloggningar](Images/veronica/14-30-felaktiga-inloggningar.png) och [summering](Images/veronica/14b-30-felaktiga-inloggningar-summering.png) | Säkerhetsfyndet AV-14: alla 30 försök gav 401 och inget stoppade dem |
 | 14c | [Efter spärren](Images/veronica/14c-efter-sparr-429.png) | Samma test efter åtgärden: de första 5 ger 401, de 25 som kommer efter stoppas med 429 |
 | 14d | [Feländring, e-post](Images/veronica/14d-felandring-epost-rott.png) | Längdregeln för e-post ändrad till `> 255`, och testet för 255 tecken blev rött. Före min rättning var testet grönt även med felet. |
+| 15 | [Postman mot Render](Images/veronica/15-postman-mot-render.png) | Samlingen körd mot `https://auktioner-api.onrender.com`: 34 av 34 kontroller gröna, med anrop 18 och 19 för minsta höjning |
+| 16 | [Render live](Images/veronica/16-render-live.png) | Första driftsättningen: Deploy succeeded, Live, och loggen visar `Hosting environment: Production` på port 8080 |
+| 17 | [Feländring, Postman](Images/veronica/17-felandring-postman-rott-summering.png) | `MinIncrement` tillfälligt 0,49: anrop 18 och 19 blev röda, 30 av 34 gröna. Visar att de nya anropen fångar felet. Bilden ligger i PR #45 |
 
 ## Hur jag har använt AI
 

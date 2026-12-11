@@ -2,7 +2,7 @@
 
 Pipelinen körs med GitHub Actions och består av två filer:
 
-- `.github/workflows/ci.yml` bygger API:et och kör alla tester.
+- `.github/workflows/ci.yml` bygger API:et, kör alla tester och driftsätter till Render efter merge.
 - `.github/workflows/codeql.yml` söker efter säkerhetsproblem i koden.
 
 Tanken är enkel: ingen kod ska kunna hamna i `main` utan att den byggs, testas och granskas först.
@@ -98,6 +98,62 @@ Själva CodeQL-jobbet blir grönt även när det hittar något. Det är regeln i
 
 **Regeln kom för tidigt (2026-12-04):** Vi slog på regeln innan `codeql.yml` fanns i `main`. Då väntade alla andra pull requests på ett CodeQL-resultat som aldrig kom, och PR #21 gick inte att slå ihop trots godkännande och grön CI. Vi stängde av regeln tillfälligt och slog på den igen när PR #28 var ihopslagen. **Lärdom:** en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
 
+## Jobb 3: Driftsättning till Render (`deploy`)
+
+Beslut 2026-12-10: läraren bestämde att klassen använder **Render**, efter att varken Azure for Students eller ett vanligt Azure-konto gick att skapa (skolfältet tömdes och kortkontrollen nekades, även för andra i klassen).
+
+**När körs det?** Bara vid push till `main`, alltså efter en merge, och bara när `build-and-test` och `API-test med Postman (Newman)` är gröna. CodeQL och godkännandet har rulesetet redan krävt innan merge. På en pull request syns jobbet som *skipped*.
+
+| Steg | Vad det gör |
+| --- | --- |
+| Är Render uppsatt? | Finns ingen deploy hook i GitHub Secrets skrivs en notis ut och resten hoppas över. Pipelinen blir grön även innan Render är uppsatt |
+| Starta driftsättningen | Anropar Renders *deploy hook*, en hemlig adress som startar ett nytt bygge på Render |
+
+**Så bygger Render API:et:** Render har inget inbyggt stöd för .NET, så det bygger vår `Dockerfile`. Den bygger API:et med .NET SDK och kör det i en mindre image med bara .NET-runtime, på port 8080. `.dockerignore` ser till att `.env`, `.git`, testerna och dokumentationen inte följer med in i bygget. Provbyggt lokalt 2026-12-10: imagen startade och `GET /` svarade `{"message":"Simple Auctions API"}`.
+
+**Hälsokontroll:** Render byter till den nya versionen först när den svarar på `GET /`. Startar den inte ligger den gamla versionen kvar, så ett trasigt bygge tar inte ner sidan.
+
+### Miljön `production` (GitHub Environments)
+
+Deploy-jobbet kör i en GitHub Environment som heter `production` (`environment:` i `ci.yml`).
+
+- **Hemligheten ligger i miljön, inte i hela repot.** `RENDER_DEPLOY_HOOK_URL` sparas som *environment secret* i `production`. Då kan bara jobb som kör i den miljön läsa den. Bygget, testerna och Postman-jobbet kommer inte åt den.
+- **Bara `main` får driftsätta.** Miljön har regeln *Deployment branches: Selected branches → `main`*. Det är ett extra skydd utöver `if:` i jobbet: även om någon ändrar villkoret i en gren vägrar GitHub att lämna ut hemligheten.
+- **Historik.** Varje driftsättning syns under *Deployments* på repots startsida, med tid, commit och en länk till https://auktioner-api.onrender.com.
+
+### Inställningar på Render (görs en gång)
+
+1. Logga in på render.com med GitHub och välj **New → Web Service** och vårt repo.
+2. **Language:** Docker. **Instance type:** Free.
+3. **Environment variables:**
+   - `ConnectionStrings__AuctionDatabase`: anslutningssträngen till MySQL-databasen. Läggs bara här, aldrig i repot.
+   - `ASPNETCORE_ENVIRONMENT`: `Production`. Då kräver sessionskakan HTTPS, och det har Render.
+   - `PORT`: `8080`, samma port som i `Dockerfile`.
+4. **Health Check Path:** `/`.
+5. **Auto-Deploy:** **Off**. Annars driftsätter Render vid varje push till `main` utan att vänta på testerna.
+6. Kopiera **Deploy Hook** under *Settings* och lägg in den i GitHub under *Settings → Environments → production → Environment secrets* som `RENDER_DEPLOY_HOOK_URL`.
+
+**Databasen:** Render har ingen MySQL, så databasen ligger på **Aiven** (MySQL 8.4, samma version som i testerna, i Frankfurt som Render). Anslutningen kräver SSL (`SslMode=Required`). Tabellerna skapades en gång med `Database/Database.sql`. API:et använder ett eget konto, `auctionuser`, som bara får `SELECT`, `INSERT`, `UPDATE` och `DELETE`, precis som lokalt. Administratörskontot används inte av API:et.
+
+**Gratisnivån somnar:** Efter cirka 15 minuter utan anrop stängs API:et av och startar igen vid nästa anrop. Det första anropet kan då ta ungefär en minut.
+
+### Första driftsättningen (2026-12-10)
+
+API:et är live på **https://auktioner-api.onrender.com**. Första bygget gjordes direkt från `main` (commit `3c40ab3`), innan deploy-jobbet fanns i `main`.
+
+- `GET /` svarade `{"message":"Simple Auctions API"}` och `GET /api/auctions` svarade `[]` med 200. Det andra anropet läser från databasen, så det visar att API:et når Aiven med kontot `auctionuser`.
+- **Postman-samlingen mot molnet:** 22 anrop och **34 av 34 kontroller gröna**, med en egen environment där `baseUrl` är Render-adressen.
+- Loggen visar `Hosting environment: Production` och port 8080.
+
+![Postman mot Render: 34 av 34 kontroller gröna](bidrag/Images/veronica/15-postman-mot-render.png)
+
+![Render: Deploy succeeded och Live, med loggen från starten](bidrag/Images/veronica/16-render-live.png)
+
+**Kända begränsningar i molnet:**
+- **Sessioner och spärr nollställs vid omstart.** Nycklarna till sessionskakorna sparas bara i containern (varningen `No XML encryptor configured` i loggen), och inloggningsspärren från AV-14 sparas i minnet. När gratisnivån somnar och startar igen blir alla utloggade och räkningen av misslyckade inloggningar börjar om.
+- **Databasen är öppen för alla IP-adresser**, eftersom Renders gratisnivå inte har en fast adress. Skyddet är lösenordet och SSL.
+- **Aiven körs på provkrediter** (planen Developer-1, ingen gratisplan fanns att välja och inget kort är kopplat). Databasen stängs av när provperioden tar slut, omkring 2027-01-09, alltså efter inlämningen.
+
 ## Regler för att slå ihop med `main`
 
 Rulesetet **Skydda main** kräver allt det här innan en pull request kan slås ihop:
@@ -130,7 +186,7 @@ Och när någon pushar nya ändringar efter ett godkännande tas godkännandet b
 
 ## Säkerhet
 
-Alla jobb har bara läsrätt till repot (`permissions: contents: read`). Det enda undantaget är att CodeQL-jobbet får spara sina fynd. Ett jobb ska aldrig ha mer behörighet än det behöver.
+Alla jobb har bara läsrätt till repot (`permissions: contents: read`). Det enda undantaget är att CodeQL-jobbet får spara sina fynd. Ett jobb ska aldrig ha mer behörighet än det behöver. Samma tanke gäller hemligheter: deploy hooken finns bara i miljön `production`, så bara deploy-jobbet kan läsa den.
 
 ## Så granskar du resultatet
 
@@ -164,5 +220,7 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 - [x] API-test med Postman och Newman mot riktigt API och databas (2026-12-02)
 - [x] Dependency gate: High och Critical stoppar (2026-12-03)
 - [x] Statisk kodanalys med CodeQL: High och Critical stoppar (2026-12-04, PR #28)
-- [ ] Driftsättning till en molntjänst efter godkända kontroller, med lösenorden i GitHub Secrets
+- [x] Deploy-jobb till Render efter godkända kontroller, med deploy hooken i GitHub Secrets (2026-12-10)
+- [x] Render och MySQL-databasen (Aiven) uppsatta, första driftsättningen gjord och Postman grön mot molnet (2026-12-10)
+- [ ] Deploy hooken i GitHub Secrets och första driftsättningen via CI efter merge
 - [ ] Kontroll av det driftsatta API:et: kör Postman-samlingen mot molnadressen, plus en hälsokontroll som också testar databasen (se AV-06)
