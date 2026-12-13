@@ -90,6 +90,14 @@ Jobbet letar efter lösenord, nycklar och tokens i **hela git-historiken**, inte
 
 **Begränsning:** Gitleaks känner igen mönster och slumpmässiga strängar. Ett enkelt lösenord som `Sommar2026` kan se ut som vanlig text och missas. Verktyget ersätter alltså inte regeln att riktiga lösenord bara ska ligga i user-secrets, `.env` eller GitHub Secrets.
 
+**Avsiktlig feländring (2026-12-13, PR #48):** En demo-PR lade till filen `demo-gitleaks.txt` med en påhittad GitHub-token. Gitleaks gick igenom 147 commits, hittade token (`RuleID: github-pat`, fil och rad) och blev rött. Själva värdet visas bara som `REDACTED` i loggen. Gitleaks är ett krav i rulesetet, så merge blockerades. PR:en stängdes utan merge och grenen togs bort.
+
+![Demo-PR: Gitleaks rött, bygget och Postman gröna](bidrag/Images/veronica/18-gitleaks-rod.png)
+
+![Loggen från Gitleaks: fil, rad och commit, men värdet som REDACTED](bidrag/Images/veronica/18b-gitleaks-rod-details.png)
+
+![PR #48: Gitleaks är ett krav (Required), rött, och merge är blockerad](bidrag/Images/veronica/18c-gitleaks-merging-blocked.png)
+
 ## Statisk kodanalys med CodeQL
 
 `codeql.yml` innehåller jobbet *Kodanalys (CodeQL)*. CodeQL bygger API:et, gör en sökbar databas av koden och letar efter kända säkerhetsmönster, till exempel SQL-injektion, osäker hantering av indata och lösenord i koden.
