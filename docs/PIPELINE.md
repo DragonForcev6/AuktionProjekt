@@ -182,7 +182,7 @@ Rulesetet **Skydda main** kräver allt det här innan en pull request kan slås 
 | Minst 1 godkännande från någon annan | Ingen godkänner sin egen kod |
 | Nytt godkännande efter ändringar | Pushar någon något nytt efter ett godkännande måste det granskas igen |
 | Alla kommentarstrådar lösta | Frågor i granskningen måste vara besvarade och markerade som lösta |
-| `build-and-test` och `API-test med Postman (Newman)` måste vara gröna | Röda tester stoppar, även om PR:en är godkänd |
+| `build-and-test`, `API-test med Postman (Newman)` och `Lösenordsskanning (Gitleaks)` måste vara gröna | Röda tester eller ett hittat lösenord stoppar, även om PR:en är godkänd. Gitleaks lades till 2026-12-13 |
 | Inga CodeQL-fynd av nivå High eller Critical | Se CodeQL ovan |
 | Ingen force push och ingen borttagning av `main` | Historiken kan inte skrivas om |
 
@@ -239,7 +239,7 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 - [x] Dependency gate: High och Critical stoppar (2026-12-03)
 - [x] Statisk kodanalys med CodeQL: High och Critical stoppar (2026-12-04, PR #28)
 - [x] Lösenordsskanning med Gitleaks i hela historiken (2026-12-10)
-- [ ] Gitleaks krävs i rulesetet. Läggs till först när jobbet finns i `main` (lärdomen från CodeQL)
+- [x] Gitleaks krävs i rulesetet. Lades till efter att jobbet fanns i `main` (lärdomen från CodeQL) (2026-12-13)
 - [ ] Avsiktlig feländring för Gitleaks: en demo-PR med ett påhittat lösenord ska bli röd
 - [x] Deploy-jobb till Render efter godkända kontroller (2026-12-10)
 - [x] Render och MySQL-databasen (Aiven) uppsatta, första driftsättningen gjord och Postman grön mot molnet (2026-12-10)
