@@ -241,7 +241,6 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 - [x] Lösenordsskanning med Gitleaks i hela historiken (2026-12-10)
 - [ ] Gitleaks krävs i rulesetet. Läggs till först när jobbet finns i `main` (lärdomen från CodeQL)
 - [ ] Avsiktlig feländring för Gitleaks: en demo-PR med ett påhittat lösenord ska bli röd
-- [ ] Kontrollsumma för Gitleaks: kontrollera den nedladdade filen mot `checksums.txt` innan den körs (förslag från Sandra i #44)
 - [x] Deploy-jobb till Render efter godkända kontroller (2026-12-10)
 - [x] Render och MySQL-databasen (Aiven) uppsatta, första driftsättningen gjord och Postman grön mot molnet (2026-12-10)
 - [x] Deploy hooken som secret i GitHub Environment `production`, bara för `main` (2026-12-11)
