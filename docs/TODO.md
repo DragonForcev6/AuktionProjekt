@@ -54,7 +54,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [x] **Postman, minsta höjning (AV-05):** Anrop 18 (150,49 → 400 med exakt felmeddelande) och 19 (150,50 → 201), efter anrop 16 som lägger budet 150 (2026-12-10).
-- [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
+- [x] **Gitleaks:** Letar efter lösenord och nycklar i hela git-historiken (jobbet `secret-scan` i `ci.yml`, 2026-12-10). Kvar: lägg till det som krav i rulesetet efter merge, och en demo-PR som visar att det blir rött.
 
 ## Klart
 
@@ -78,3 +78,4 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Tester för användarnamn och e-post vid registrering (R-26):** Gränsvärden 50/51 och 254/255, tomt, mellanslag och fel format. Tre feländringar, där rätt test blev rött varje gång (2026-12-08, Veronica, PR #34).
 - [x] **API-test: profil utan inloggning ger 401:** `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Feländring: utan kontrollen blev svaret 403, och testet blev rött (2026-12-08, Veronica, PR #34).
 - [x] **AV-05, varje bud måste vara minst 0,50 kr över högsta budet:** Två TDD-varv: enhetstester i `BidRulesTests` (rött → grönt) och integrationstester mot MySQL i `BidRepositoryTests` (rött → grönt). Feländring `<` → `<=` fångades av gränstestet (2026-12-08, issue #12).
+- [x] **TC-15, enhetstest för tre decimaler (R-02):** `Validate_AmountWithThreeDecimals_ReturnsError` med `10.555` och `100.505`. Feländring: `decimal.Round(amount, 3)` gav två röda (2026-12-09, Veronica).
