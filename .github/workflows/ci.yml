@@ -65,8 +65,18 @@ jobs:
           fetch-depth: 0             # hela historiken, inte bara senaste commit
 
       - name: Installera Gitleaks
+        env:
+          VERSION: 8.21.2
         run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar xz gitleaks
+          FILE="gitleaks_${VERSION}_linux_x64.tar.gz"
+          URL="https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}"
+          curl -fsSLO "$URL/$FILE"
+          curl -fsSLO "$URL/gitleaks_${VERSION}_checksums.txt"
+          # Kontrollsumman visar att filen är den som Gitleaks publicerade
+          # och inte har ändrats på vägen. Stämmer den inte blir jobbet rött
+          # innan programmet körs.
+          grep " ${FILE}\$" "gitleaks_${VERSION}_checksums.txt" | sha256sum --check -
+          tar xzf "$FILE" gitleaks
           ./gitleaks version
 
       - name: Sök efter hemligheter i historiken
