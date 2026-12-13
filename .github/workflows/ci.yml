@@ -52,6 +52,28 @@ jobs:
           name: testresultat
           path: TestResults/*.trx
 
+  # Letar efter lösenord, nycklar och tokens i hela git-historiken, inte bara i
+  # den senaste koden. Ett lösenord som har commitats en gång finns kvar i
+  # historiken även om det tas bort senare. GitHubs egen secret scanning hittar
+  # mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
+  secret-scan:
+    name: Lösenordsskanning (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0             # hela historiken, inte bara senaste commit
+
+      - name: Installera Gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks version
+
+      - name: Sök efter hemligheter i historiken
+        # --redact: visa aldrig själva hemligheten i loggen, bara var den ligger.
+        # Hittas något blir jobbet rött (exit code 1).
+        run: ./gitleaks git . --redact --verbose
+
   # Kör Postman-samlingen mot det riktiga API:et och en riktig MySQL.
   # Testar hela kedjan: HTTP, sessioner/inloggning, validering och databas.
   api-postman:
