@@ -54,7 +54,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.
-- [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
+- [x] **Gitleaks:** Letar efter lösenord och nycklar i hela git-historiken (jobbet `secret-scan` i `ci.yml`, 2026-12-10). Kvar: lägg till det som krav i rulesetet efter merge, och en demo-PR som visar att det blir rött.
 
 ## Klart
 

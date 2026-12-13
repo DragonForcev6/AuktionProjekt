@@ -2,7 +2,7 @@
 
 Pipelinen körs med GitHub Actions och består av två filer:
 
-- `.github/workflows/ci.yml` bygger API:et, kör alla tester och driftsätter till Render efter merge.
+- `.github/workflows/ci.yml` bygger API:et, kör alla tester, letar efter lösenord i historiken (Gitleaks) och driftsätter till Render efter merge.
 - `.github/workflows/codeql.yml` söker efter säkerhetsproblem i koden.
 
 Tanken är enkel: ingen kod ska kunna hamna i `main` utan att den byggs, testas och granskas först.
@@ -70,6 +70,24 @@ Det här jobbet körs bara om jobb 1 blev grönt. Det testar API:et på samma s�
 
 **Samma samling lokalt:** Environmentet `local` pekar på `http://localhost:5000`. I CI byts adressen med `--env-var`. När vi har driftsatt kan vi köra samma samling mot molnadressen för att kontrollera att allt fungerar där.
 
+## Jobb 3: Lösenordsskanning med Gitleaks (`secret-scan`)
+
+Jobbet letar efter lösenord, nycklar och tokens i **hela git-historiken**, inte bara i den senaste koden. Ett lösenord som har commitats en gång finns kvar i historiken även om det tas bort i nästa commit, och det räcker att någon tittar i en gammal commit för att hitta det.
+
+| Steg | Vad det gör | Stoppar vid fel? |
+| --- | --- | --- |
+| Checkout med `fetch-depth: 0` | Hämtar hela historiken. Annars ser Gitleaks bara den senaste commiten | – |
+| Installera Gitleaks | Laddar ner en låst version (8.21.2), så att resultatet inte ändras av sig självt | Ja |
+| Sök efter hemligheter | `gitleaks git . --redact`. Hittar den något blir jobbet rött | Ja |
+
+**Varför, när GitHub redan har secret scanning?** GitHubs egen skanning är påslagen, men den letar främst efter nycklar från kända tjänster (till exempel AWS och Stripe). Vanliga lösenord i en anslutningssträng, alltså den sortens misstag vi nästan gjorde i början, hittar den sällan.
+
+**`--redact`:** Hittar Gitleaks något skrivs bara filen, raden och commiten ut, aldrig själva hemligheten. Annars skulle loggen i Actions sprida lösenordet vidare.
+
+**Kontroll för hand innan jobbet lades till (2026-12-10):** Jag sökte igenom hela historiken efter `Password=`, `PASSWORD:` och `IDENTIFIED BY`. Alla träffar var påhittade exempelvärden: `ci-test-only`, `local-ci-only`, `byt-till-eget-losenord`, `change_this_...` och `${MYSQL_PASSWORD}`, som läses från en lokal `.env` som inte checkas in.
+
+**Begränsning:** Gitleaks känner igen mönster och slumpmässiga strängar. Ett enkelt lösenord som `Sommar2026` kan se ut som vanlig text och missas. Verktyget ersätter alltså inte regeln att riktiga lösenord bara ska ligga i user-secrets, `.env` eller GitHub Secrets.
+
 ## Statisk kodanalys med CodeQL
 
 `codeql.yml` innehåller jobbet *Kodanalys (CodeQL)*. CodeQL bygger API:et, gör en sökbar databas av koden och letar efter kända säkerhetsmönster, till exempel SQL-injektion, osäker hantering av indata och lösenord i koden.
@@ -98,11 +116,11 @@ Själva CodeQL-jobbet blir grönt även när det hittar något. Det är regeln i
 
 **Regeln kom för tidigt (2026-12-04):** Vi slog på regeln innan `codeql.yml` fanns i `main`. Då väntade alla andra pull requests på ett CodeQL-resultat som aldrig kom, och PR #21 gick inte att slå ihop trots godkännande och grön CI. Vi stängde av regeln tillfälligt och slog på den igen när PR #28 var ihopslagen. **Lärdom:** en regel som kräver ett verktyg ska införas *efter* att verktyget finns i `main`.
 
-## Jobb 3: Driftsättning till Render (`deploy`)
+## Jobb 4: Driftsättning till Render (`deploy`)
 
 Beslut 2026-12-10: läraren bestämde att klassen använder **Render**, efter att varken Azure for Students eller ett vanligt Azure-konto gick att skapa (skolfältet tömdes och kortkontrollen nekades, även för andra i klassen).
 
-**När körs det?** Bara vid push till `main`, alltså efter en merge, och bara när `build-and-test` och `API-test med Postman (Newman)` är gröna. CodeQL och godkännandet har rulesetet redan krävt innan merge. På en pull request syns jobbet som *skipped*.
+**När körs det?** Bara vid push till `main`, alltså efter en merge, och bara när `build-and-test`, `API-test med Postman (Newman)` och `Lösenordsskanning (Gitleaks)` är gröna. CodeQL och godkännandet har rulesetet redan krävt innan merge. På en pull request syns jobbet som *skipped*.
 
 | Steg | Vad det gör |
 | --- | --- |
@@ -220,7 +238,12 @@ Vilket test som föll (`Validate_AmountBelowMinimum_ReturnsError` med `0.49`) sy
 - [x] API-test med Postman och Newman mot riktigt API och databas (2026-12-02)
 - [x] Dependency gate: High och Critical stoppar (2026-12-03)
 - [x] Statisk kodanalys med CodeQL: High och Critical stoppar (2026-12-04, PR #28)
-- [x] Deploy-jobb till Render efter godkända kontroller, med deploy hooken i GitHub Secrets (2026-12-10)
+- [x] Lösenordsskanning med Gitleaks i hela historiken (2026-12-10)
+- [ ] Gitleaks krävs i rulesetet. Läggs till först när jobbet finns i `main` (lärdomen från CodeQL)
+- [ ] Avsiktlig feländring för Gitleaks: en demo-PR med ett påhittat lösenord ska bli röd
+- [ ] Kontrollsumma för Gitleaks: kontrollera den nedladdade filen mot `checksums.txt` innan den körs (förslag från Sandra i #44)
+- [x] Deploy-jobb till Render efter godkända kontroller (2026-12-10)
 - [x] Render och MySQL-databasen (Aiven) uppsatta, första driftsättningen gjord och Postman grön mot molnet (2026-12-10)
-- [ ] Deploy hooken i GitHub Secrets och första driftsättningen via CI efter merge
+- [x] Deploy hooken som secret i GitHub Environment `production`, bara för `main` (2026-12-11)
+- [ ] Första driftsättningen via CI efter merge
 - [ ] Kontroll av det driftsatta API:et: kör Postman-samlingen mot molnadressen, plus en hälsokontroll som också testar databasen (se AV-06)
