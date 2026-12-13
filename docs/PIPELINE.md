@@ -92,6 +92,8 @@ Jobbet letar efter lösenord, nycklar och tokens i **hela git-historiken**, inte
 
 **Avsiktlig feländring (2026-12-13, PR #48):** En demo-PR lade till filen `demo-gitleaks.txt` med en påhittad GitHub-token. Gitleaks gick igenom 147 commits, hittade token (`RuleID: github-pat`, fil och rad) och blev rött. Själva värdet visas bara som `REDACTED` i loggen. Gitleaks är ett krav i rulesetet, så merge blockerades. PR:en stängdes utan merge och grenen togs bort.
 
+**Lärdom: Gitleaks söker i alla grenar.** Med `fetch-depth: 0` hämtas alla grenar, och Gitleaks går igenom hela historiken i dem. Så länge demo-grenen fanns kvar blev Gitleaks rött även i #47, som inte hade något med den att göra. När grenen var borttagen och jobbet kördes om blev det grönt. Hamnar ett riktigt lösenord i en gren stoppas alltså alla PR:ar tills det är borta, och det är rätt: lösenordet ligger då i repot, oavsett gren.
+
 ![Demo-PR: Gitleaks rött, bygget och Postman gröna](bidrag/Images/veronica/18-gitleaks-rod.png)
 
 ![Loggen från Gitleaks: fil, rad och commit, men värdet som REDACTED](bidrag/Images/veronica/18b-gitleaks-rod-details.png)
