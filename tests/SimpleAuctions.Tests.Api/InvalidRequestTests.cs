@@ -2,6 +2,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net.Http.Json;
 
 namespace SimpleAuctions.Tests.Api;
 
@@ -46,5 +47,15 @@ public class InvalidRequestTests : IClassFixture<ApiWebApplicationFactory>
 
         var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
         Assert.Contains("ConnectionStrings:AuctionDatabase", ex.ToString());
+    }
+
+    [Fact] // R-23
+    public async Task Login_WithBothEmailAndUsername_Returns400()
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/login",
+            new { username = "anna", email = " anna@example.test ", password = "DemoPassword123!" });
+
+        // Kontrollera
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); 
     }
 }
