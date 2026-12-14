@@ -14,6 +14,9 @@ public static class AuthEndpoints
         group.MapPost("", async (LoginDto data, HttpContext context, UserRepository repository,
             IPasswordHasher<User> hasher, LoginAttemptTracker tracker) =>
         {
+            if (!string.IsNullOrWhiteSpace(data.Email) && !string.IsNullOrWhiteSpace(data.Username))
+               return Results.BadRequest(new { message = "Use either email or username, not both." }); 
+  
             if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
                 || data.Email.Length > 254 || data.Password.Length > 128)
                 return Results.BadRequest(new { message = "Email and password are required." });
