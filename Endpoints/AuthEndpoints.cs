@@ -17,24 +17,27 @@ public static class AuthEndpoints
             if (!string.IsNullOrWhiteSpace(data.Email) && !string.IsNullOrWhiteSpace(data.Username))
                return Results.BadRequest(new { message = "Use either email or username, not both." }); 
   
-            if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
-                || data.Email.Length > 254 || data.Password.Length > 128)
-                return Results.BadRequest(new { message = "Email and password are required." });
-            string email = data.Email.Trim().ToLowerInvariant();
+            if ((string.IsNullOrWhiteSpace(data.Email) && string.IsNullOrWhiteSpace(data.Username)) || string.IsNullOrEmpty(data.Password)
+                || data.Password.Length > 128)
+                return Results.BadRequest(new { message = "Email or username and password are required." });
+            bool useUsername = string.IsNullOrWhiteSpace(data.Email);
+            string login = (useUsername ? data.Username! : data.Email).Trim().ToLowerInvariant();
+            if (login.Length > 254)
+                return Results.BadRequest(new { message = "Email or username and password are required." });
 
             // AV-14: spärrat konto får 429 innan databasen ens används
-            if (tracker.IsBlocked(email))
+            if (tracker.IsBlocked(login))
                 return Results.Json(new { message = "Too many failed login attempts. Try again later." },
                     statusCode: StatusCodes.Status429TooManyRequests);
 
-            var user = await repository.GetByEmail(email);
+            var user = useUsername ? await repository.GetByUsername(login) : await repository.GetByEmail(login);
             if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, data.Password)
                 == PasswordVerificationResult.Failed)
             {
-                tracker.RegisterFailure(email);
+                tracker.RegisterFailure(login);
                 return Results.Unauthorized();
             }
-            tracker.Reset(email);
+            tracker.Reset(login);
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
             return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email) });
