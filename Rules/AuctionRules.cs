@@ -8,4 +8,9 @@ public static class AuctionRules
     {
         return timeProvider.GetUtcNow() > endTime;
     }
+
+     public static string? ValidateStartPrice(decimal startPrice)
+    {
+        return null;
+    }
 }
