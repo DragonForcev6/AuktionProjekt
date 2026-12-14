@@ -21,6 +21,19 @@ public class UserRepository(IConfiguration configuration)
             : null;
     }
 
+    public async Task<User?> GetByUsername(string username)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "SELECT id, email, password_hash FROM `Användare` WHERE username = @username;", connection);
+        command.Parameters.AddWithValue("@username", username);
+        await using var reader = await command.ExecuteReaderAsync();
+        return await reader.ReadAsync()
+            ? new User(reader.GetInt32("id"), reader.GetString("email"), reader.GetString("password_hash"))
+            : null;
+    }
+
     public async Task<User?> GetById(int id)
     {
         await using var connection = new MySqlConnection(connectionString);
