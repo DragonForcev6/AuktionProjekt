@@ -32,6 +32,39 @@ public class AuctionRepository(IConfiguration configuration)
         return await reader.ReadAsync() ? ReadAuction(reader) : null;
     }
 
+    public async Task<bool> DeleteWithBids(int id)
+{
+    await using var connection = new MySqlConnection(connectionString);
+    await connection.OpenAsync();
+    await using var transaction = await connection.BeginTransactionAsync();
+
+    await using (var deleteBids = new MySqlCommand(
+        "DELETE FROM `Bud` WHERE auction_id = @id;",
+        connection,
+        transaction))
+    {
+        deleteBids.Parameters.AddWithValue("@id", id);
+        await deleteBids.ExecuteNonQueryAsync();
+    }
+
+    await using var deleteAuction = new MySqlCommand(
+        "DELETE FROM `Auktioner` WHERE id = @id;",
+        connection,
+        transaction);
+    deleteAuction.Parameters.AddWithValue("@id", id);
+
+    var deletedRows = await deleteAuction.ExecuteNonQueryAsync();
+
+    if (deletedRows == 0)
+    {
+        await transaction.RollbackAsync();
+        return false;
+    }
+
+    await transaction.CommitAsync();
+    return true;
+}
+
     public async Task<Auction> Create(string name, DateTimeOffset endTime, int sellerId)
     {
         await using var connection = new MySqlConnection(connectionString);

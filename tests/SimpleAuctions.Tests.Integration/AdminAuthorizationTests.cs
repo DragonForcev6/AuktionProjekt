@@ -2,22 +2,43 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Tests.Integration;
 
-public class AdminAuthorizationTests(MySqlFixture db) : IClassFixture<MySqlFixture>,
-    IAsyncLifetime, IDisposable
+public class AdminAuthorizationTests : IClassFixture<MySqlFixture>, IAsyncLifetime, IDisposable
 {
-    private readonly WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>()
-        .WithWebHostBuilder(builder =>
-        {
-            var contentRoot = Path.GetFullPath(Path.Combine(
-                AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+    private readonly MySqlFixture db;
+    private readonly AuctionRepository auctions;
+    private readonly BidRepository bids;
+    private readonly WebApplicationFactory<Program> factory;
 
-            builder.UseContentRoot(contentRoot);
-            builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:AuctionDatabase", db.ConnectionString);
-        });
+    public AdminAuthorizationTests(MySqlFixture db)
+    {
+        this.db = db;
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:AuctionDatabase"] = db.ConnectionString
+            })
+            .Build();
+
+        auctions = new AuctionRepository(config);
+        bids = new BidRepository(config);
+
+        factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                var contentRoot = Path.GetFullPath(Path.Combine(
+                    AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+
+                builder.UseContentRoot(contentRoot);
+                builder.UseEnvironment("Testing");
+                builder.UseSetting("ConnectionStrings:AuctionDatabase", db.ConnectionString);
+            });
+    }
 
     public Task InitializeAsync() => db.ResetAsync();
 
@@ -68,5 +89,44 @@ public class AdminAuthorizationTests(MySqlFixture db) : IClassFixture<MySqlFixtu
         var response = await client.GetAsync("/api/admin");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteAuction_WithoutLogin_Returns401()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.DeleteAsync("/api/admin/auctions/1");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.NotNull(await auctions.GetById(1));
+    }
+
+    [Fact]
+    public async Task DeleteAuction_NormalUser_Returns403()
+    {
+        using var client = await LoginAsync("user@example.test", "UserPassword123!");
+
+        var response = await client.DeleteAsync("/api/admin/auctions/1");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.NotNull(await auctions.GetById(1));
+    }
+
+    [Fact]
+    public async Task DeleteAuction_AdminUser_RemovesAuctionAndBids()
+    {
+        var firstBid = await bids.Create(auctionId: 1, amount: 100m, buyerId: 2);
+        var secondBid = await bids.Create(auctionId: 1, amount: 100.50m, buyerId: 2);
+        Assert.Null(firstBid.Error);
+        Assert.Null(secondBid.Error);
+
+        using var client = await LoginAsync("admin@example.test", "AdminPassword123!");
+
+        var response = await client.DeleteAsync("/api/admin/auctions/1");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Null(await auctions.GetById(1));
+        Assert.Empty(await bids.GetByAuction(1));
     }
 }

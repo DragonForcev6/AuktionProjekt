@@ -6,9 +6,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ## Bestämt, ska byggas (med TDD)
 
-- [ ] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
-  - Svaret ska vara **403 Forbidden**: anropet är rätt skrivet, men användaren har inte rätt att göra det.
-  - Enhetstest med en testdubbel för auktionens säljare, plus ett API-test.
+- [x] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
+  - Kodändringen och manuellt Postman-omtest (403) är klara; enhetstest och API-regressionstest återstår.
   - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
 
 ### Nya funktioner (beslut 2026-12-07, se [REQUIREMENTS.md](REQUIREMENTS.md))
@@ -20,7 +19,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Kategori på auktioner** (R-31). Peter.
 - [ ] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).
 - [ ] **Mina auktioner** (även de som inte har startat) och **auktioner jag har budat på** (R-34).
-- [ ] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Andra får 403 (R-22).
+- [x] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Utan session 401, vanlig användare 403, admin 204 och efterföljande GET 404 (R-22; Postman, session 5 i `MANUAL_TESTS.md`).
 - [ ] **401 och 403 testade** på alla skyddade endpoints.
   - [x] `GET /api/users/{id}` utan inloggning → 401 (`UserProfileTests`, 2026-12-08).
   - [ ] `GET /api/users/{id}` för någon annans profil → 403 (kräver inloggning, alltså databas eller Postman).
@@ -51,7 +50,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
   - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` på Azure och en högre gräns. Se kända begränsningar i AV-14.
 - [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
-- [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
+- [x] **Postman, AV-04:** Säljaren försökte buda på sin egen auktion → 403 (2026-12-13; `MANUAL_TESTS.md`, session 5). Automatiska regressionstester återstår.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.
 - [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.

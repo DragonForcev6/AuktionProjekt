@@ -39,7 +39,7 @@ public static class UserEndpoints
                  username,
                  email,
                   hash);
-                return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email));
+                return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email, user.IsAdmin));
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {

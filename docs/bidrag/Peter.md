@@ -292,3 +292,522 @@ Passed: 7, Failed: 0
 **Conclusion:** All seven API tests pass with the explicit content root;
 the tests no longer need a solution file to locate the application.
 
+# December 8, 2026 -- Admin Authorization Review Notes
+
+## Purpose
+
+Today we implemented and verified an admin-only API endpoint using both
+automated integration tests and manual Postman requests.
+
+The goal was to confirm three authorization outcomes:
+
+-   An unauthenticated request is rejected with **401 Unauthorized**.
+-   An authenticated normal user is rejected with **403 Forbidden**.
+-   An authenticated administrator is allowed through with **200 OK**.
+
+------------------------------------------------------------------------
+
+## 1. Automated integration tests
+
+We added/used an admin authorization integration test setup in:
+
+-   `Endpoints/AdminEndpoints.cs`
+-   `tests/SimpleAuctions.Tests.Integration/AdminAuthorizationTests.cs`
+-   `tests/SimpleAuctions.Tests.Integration/MySqlFixture.cs`
+
+The test project uses `WebApplicationFactory<Program>` and a MySQL
+Testcontainers database.
+
+### Admin endpoint behaviour
+
+The endpoint is:
+
+``` http
+GET /api/admin
+```
+
+Its logic is:
+
+1.  Read `UserId` from the current session.
+2.  If there is no session user ID, return `401 Unauthorized`.
+3.  Retrieve the user from `UserRepository`.
+4.  If the user does not exist, return `401 Unauthorized`.
+5.  If `user.IsAdmin` is false, return `403 Forbidden`.
+6.  Otherwise, return `200 OK` with an admin-access response.
+
+The endpoint uses:
+
+``` csharp
+return Results.StatusCode(StatusCodes.Status403Forbidden);
+```
+
+rather than `Results.Forbid()`. In this application, authentication is
+session-based and no ASP.NET authentication handler is registered.
+`Results.Forbid()` attempted to invoke an authentication service and
+resulted in a 500 error. Returning the explicit 403 status code fixed
+that.
+
+`Program.cs` also contains:
+
+``` csharp
+public partial class Program { }
+```
+
+This makes the top-level `Program` class accessible to
+`WebApplicationFactory<Program>`.
+
+### Test users and database fixture
+
+`MySqlFixture.ResetAsync()` creates two test accounts with real password
+hashes:
+
+  Account       Email                  Password              Admin
+  ------------- ---------------------- --------------------- ---------
+  Normal user   `user@example.test`    `UserPassword123!`    `false`
+  Admin user    `admin@example.test`   `AdminPassword123!`   `true`
+
+The fixture creates password hashes with `PasswordHasher<User>` and
+resets the test database before the test class runs.
+
+The fixture executes `Database.sql` and `Insert_Data.sql` by splitting
+each script on semicolons and executing the resulting statements. This
+works with the current scripts, but it is a simple approach and is not a
+general-purpose SQL script parser.
+
+### Test results
+
+Command used:
+
+``` bash
+dotnet test tests/SimpleAuctions.Tests.Integration/SimpleAuctions.Tests.Integration.csproj
+```
+
+Result:
+
+``` text
+Test summary: total: 4; failed: 0; succeeded: 4; skipped: 0
+```
+
+The four passing tests were:
+
+-   `AdminEndpoint_WithoutLogin_Returns401`
+-   `AdminEndpoint_NormalUser_Returns403`
+-   `AdminEndpoint_AdminUser_Returns200`
+-   `BidRepositoryTests.Create_BidAtMaxAmount_IsSavedAndReadBackUnchanged`
+
+### Important test-environment detail
+
+The MySQL database created by Testcontainers is separate from the MySQL
+database running through Docker Compose. Test users created by
+`MySqlFixture` therefore do not automatically exist in the database used
+by Postman.
+
+The integration-test clients also needed HTTPS when logging in because
+the application uses `CookieSecurePolicy.Always` in the `Testing`
+environment. Without HTTPS, the secure session cookie was not sent on
+the next request.
+
+------------------------------------------------------------------------
+
+## 2. Docker Compose and Postman troubleshooting
+
+At first, Postman could not reach:
+
+``` http
+http://localhost:5000/api/admin
+```
+
+Postman showed:
+
+``` text
+ECONNREFUSED 127.0.0.1:5000
+```
+
+We checked the running containers with:
+
+``` bash
+docker compose ps
+```
+
+The API container was running, but its port output showed only:
+
+``` text
+8080/tcp
+```
+
+The database had a published port mapping:
+
+``` text
+0.0.0.0:3306->3306/tcp
+```
+
+The `api` section in `compose.yaml` already contained the correct
+mapping:
+
+``` yaml
+ports:
+  - "5000:8080"
+```
+
+The running container had not been created with the current mapping. We
+recreated the API service using:
+
+``` bash
+docker compose up -d --build api
+```
+
+After that, the API port was published as expected:
+
+``` text
+0.0.0.0:5000->8080/tcp
+```
+
+Postman could then reach the API.
+
+------------------------------------------------------------------------
+
+## 3. Manual Postman verification
+
+We used the Docker Compose database for the manual tests.
+
+### Test A -- No login
+
+Request:
+
+``` http
+GET http://localhost:5000/api/admin
+```
+
+Expected: `401 Unauthorized`
+
+Actual: **401 Unauthorized -- passed**
+
+This confirmed that an unauthenticated request was rejected.
+
+### Test B -- Register a normal user
+
+Request:
+
+``` http
+POST http://localhost:5000/api/users
+```
+
+Body:
+
+``` json
+{
+  "username": "postmanuser",
+  "email": "postmanuser@example.com",
+  "password": "UserPassword123!"
+}
+```
+
+Expected: `201 Created`
+
+Actual: **201 Created -- passed**
+
+Response included:
+
+``` json
+{
+  "id": 1,
+  "email": "postmanuser@example.com",
+  "isAdmin": false
+}
+```
+
+This confirmed that public registration created a normal user.
+
+The registration implementation sets the new user's admin flag to
+`false`:
+
+``` csharp
+var user = new User(0, email, "", username, false);
+```
+
+The registration endpoint validates the username, email and password
+using `UserRegistrationRules.Validate(...)`, hashes the password using
+`IPasswordHasher<User>`, and creates the user through `UserRepository`.
+
+### Test C -- Log in as the normal user
+
+Request:
+
+``` http
+POST http://localhost:5000/api/auth/login
+```
+
+Body:
+
+``` json
+{
+  "email": "postmanuser@example.com",
+  "password": "UserPassword123!"
+}
+```
+
+Expected: `200 OK`
+
+Actual: **200 OK -- passed**
+
+Postman received a session cookie. The login endpoint stores the user's
+ID in the session:
+
+``` csharp
+context.Session.SetInt32("UserId", user.Id);
+```
+
+### Test D -- Normal user accesses the admin endpoint
+
+Request:
+
+``` http
+GET http://localhost:5000/api/admin
+```
+
+We reused the same Postman cookie jar from the login request.
+
+Expected: `403 Forbidden`
+
+Actual: **403 Forbidden -- passed**
+
+This confirmed that the user was authenticated but did not have admin
+privileges.
+
+### Test E -- Register an admin candidate
+
+We registered a second account through the public registration endpoint:
+
+``` http
+POST http://localhost:5000/api/users
+```
+
+Body:
+
+``` json
+{
+  "username": "postmanadmin",
+  "email": "postmanadmin@example.com",
+  "password": "AdminPassword123!"
+}
+```
+
+Actual: **201 Created -- passed**
+
+As expected, this account was initially created with `is_admin = 0`.
+Public registration does not grant admin privileges.
+
+### Test F -- Promote the development test account
+
+We used DBeaver's SQL editor connected to the Docker Compose `auktioner`
+database to promote the account manually:
+
+``` sql
+UPDATE `Användare`
+SET is_admin = TRUE
+WHERE email = 'postmanadmin@example.com';
+```
+
+We verified the result with:
+
+``` sql
+SELECT id, username, email, is_admin
+FROM `Användare`
+WHERE email = 'postmanadmin@example.com';
+```
+
+DBeaver showed:
+
+    id username       email                        is_admin
+  ---- -------------- -------------------------- ----------
+     2 postmanadmin   postmanadmin@example.com            1
+
+This was a development/testing operation, not a public API feature.
+
+### Test G -- Log in as the admin
+
+Request:
+
+``` http
+POST http://localhost:5000/api/auth/login
+```
+
+Body:
+
+``` json
+{
+  "email": "postmanadmin@example.com",
+  "password": "AdminPassword123!"
+}
+```
+
+Expected: `200 OK`
+
+Actual: **200 OK -- passed**
+
+The response confirmed:
+
+``` json
+{
+  "user": {
+    "id": 2,
+    "email": "postmanadmin@example.com",
+    "isAdmin": true
+  }
+}
+```
+
+### Test H -- Admin accesses the admin endpoint
+
+Request:
+
+``` http
+GET http://localhost:5000/api/admin
+```
+
+We used the same Postman cookie jar so the admin session was sent.
+
+Expected: `200 OK`
+
+Actual: **200 OK -- passed**
+
+This confirmed that an authenticated administrator could access the
+endpoint.
+
+------------------------------------------------------------------------
+
+## 4. Postman results summary
+
+  Scenario                            Expected status   Actual status Result
+  --------------------------------- ----------------- --------------- --------
+  No session → `GET /api/admin`                   401             401 Passed
+  Register normal user                            201             201 Passed
+  Normal user login                               200             200 Passed
+  Normal user → `GET /api/admin`                  403             403 Passed
+  Register admin candidate                        201             201 Passed
+  Promote admin in development DB      `is_admin = 1`             `1` Passed
+  Admin login                                     200             200 Passed
+  Admin → `GET /api/admin`                        200             200 Passed
+
+------------------------------------------------------------------------
+
+## 5. Points to review tomorrow
+
+These are review questions and follow-up checks, not claims that the
+work is incomplete or incorrect.
+
+1.  **Review `AdminEndpoints.cs` line by line.**
+    -   Why do we read `UserId` from the session?
+    -   Why do we retrieve the user from the database?
+    -   Why do we distinguish between 401 and 403?
+    -   Why do we return a limited response rather than the complete
+        user object?
+2.  **Review `AdminAuthorizationTests.cs` line by line.**
+    -   What does `WebApplicationFactory<Program>` do?
+    -   Why do we use a test database?
+    -   Why do we log in through the API in the normal-user and admin
+        tests?
+    -   Why must the login client use HTTPS in the `Testing`
+        environment?
+3.  **Review session-cookie handling.**
+    -   How does the login response set the session cookie?
+    -   How does Postman retain and send it?
+    -   What happens when we log in as a different user?
+4.  **Review registration and privilege boundaries.**
+    -   Confirm that public registration always sets `IsAdmin` to
+        `false`.
+    -   Check that no public endpoint allows a user to promote
+        themselves.
+    -   Discuss how administrator accounts should be created or managed
+        outside public registration.
+5.  **Review the manual test documentation.**
+    -   Decide where to record the Postman requests, expected results
+        and actual results.
+    -   Keep the manual Postman evidence distinct from the automated
+        integration-test results.
+6.  **Check the final Git changes.**
+    -   Review `git status` and `git diff`.
+    -   Confirm which files should be committed.
+    -   Avoid committing secrets or local-only configuration.
+
+------------------------------------------------------------------------
+
+## 6. Key distinction to remember
+
+-   **Authentication** answers: "Who are you?" In this application,
+    login establishes a session and stores the user's ID.
+-   **Authorization** answers: "Are you allowed to do this?" The admin
+    endpoint checks the user's `IsAdmin` property.
+
+The three main outcomes are:
+
+-   `401 Unauthorized` -- no valid authenticated session.
+-   `403 Forbidden` -- authenticated, but insufficient permission.
+-   `200 OK` -- authenticated and authorized.
+
+**Status at the end of December 8:** The admin authorization integration
+tests passed (4/4), and the manual Postman checks confirmed the
+unauthenticated, normal-user and administrator scenarios.
+
+------------------------------------------------------------------------
+
+# December 13, 2026 -- Seller Bid Restriction and Admin Auction Deletion
+
+## Purpose
+
+We manually verified two behaviors through Postman:
+
+- A seller cannot place a bid on their own auction. The API returns **403
+  Forbidden** (R-05 / AV-04). The restriction applies when the seller is
+  an administrator as well; an administrator may still bid on another
+  user's auction.
+- Only an administrator can delete an auction through the admin route.
+  The auction and its bids are removed together.
+
+## Isolated Postman environment
+
+The manual deletion checks used the separate Compose setup in
+`compose.postman-test.yaml`:
+
+- API: `http://localhost:5001`
+- MySQL host port: `localhost:3310`
+- Auction used: ID `3`, named `Postman Admin Delete Test`
+- Three bids existed on the auction before deletion.
+
+This test target was separate from the regular local API/database ports.
+The checks below were made against the isolated test environment; no
+production database was involved.
+
+## Manual results
+
+| Scenario | Request/result | Data check |
+| --- | --- | --- |
+| Seller bids on their own auction | Bid request returned **403 Forbidden** | The bid was not accepted. |
+| No login attempts admin deletion | `DELETE /api/admin/auctions/3` returned **401 Unauthorized** | The auction and its bids remained. |
+| Normal user attempts admin deletion | `DELETE /api/admin/auctions/3` returned **403 Forbidden** | The auction and its bids remained. |
+| Admin deletes the auction | `DELETE /api/admin/auctions/3` returned **204 No Content** | Subsequent `GET /api/auctions/3` and `GET /api/auctions/3/bids` returned **404 Not Found**. |
+
+These are manual Postman results. They do not mean the automated test
+suite was run during this review.
+
+## Implementation and remaining automated coverage
+
+The admin deletion route is in `Endpoints/AdminEndpoints.cs` at
+`DELETE /api/admin/auctions/{id:int}`. The repository operation in
+`Repositories/AuctionRepository.cs` removes the auction's bids and the
+auction in a database transaction. The authorization outcomes are 401
+for a missing/invalid session, 403 for a non-admin, 204 for a successful
+deletion, and 404 when the auction does not exist.
+
+The seller restriction is implemented in `Endpoints/BidEndpoints.cs`,
+where the authenticated user's ID is compared with the auction's
+`SellerId` before accepting the bid.
+
+AV-04 remains open for automated regression coverage: add a unit-level
+test for the seller restriction and an API test that verifies the 403
+response. The manual Postman retest is recorded as TC-18 in
+`docs/MANUAL_TESTS.md`. Admin deletion cases are documented there as
+TC-27 through TC-29; the integration test code is in
+`tests/SimpleAuctions.Tests.Integration/AdminAuthorizationTests.cs`, but
+its results should only be reported after that suite has actually been
+run.
