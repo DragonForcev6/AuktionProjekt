@@ -34,9 +34,6 @@ private readonly MySqlFixture db;
         Assert.NotNull(found);
         Assert.Equal("anna@example.test", found.Email);
     }
-
-
-
 }
 
 
