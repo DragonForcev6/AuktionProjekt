@@ -34,8 +34,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Produkter:** Beslut 2026-12-03: köksredskap, påhittade.
   - [ ] Använd köksredskap som auktionsnamn i testdata och Postman, t.ex. "Gjutjärnsgryta 4 l" i stället för "Gammal synt".
 - [x] **AV-12, statuskod för bud efter sluttiden:** Beslut 2026-12-04: 409 Conflict, Peters lösning.
-- [x] **Molntjänst:** Beslut 2026-12-07: **Azure**, med App Service för API:et och Azure Database for MySQL. Skälen står i beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
-  - [ ] Bestäm vem som skapar *Azure for Students*-kontot och resurserna. Tänk på att stänga av dem efter inlämningen, så att krediten inte tar slut.
+- [x] **Molntjänst:** Beslut 2026-12-10: **Render** (läraren), i stället för Azure som vi valde 2026-12-07. Azure-kontot gick inte att skapa. Se beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
+  - [x] MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt), eftersom Render inte har MySQL. Veronica satte upp Render och Aiven (2026-12-10).
 - [x] **Funktioner och regler:** Beslut 2026-12-07 om inloggning, startpris, kategori, starttid, sortering, filter och admin. Se "Nya funktioner" ovan.
   - [ ] Kvar att bestämma: hur man blir admin, statuskod för bud före starttiden, standardsortering.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (2026-11-30). Alla är inbjudna.
@@ -51,9 +51,13 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [x] **Postman, AV-04:** Säljaren försökte buda på sin egen auktion → 403 (2026-12-13; `MANUAL_TESTS.md`, session 5).
+  - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` i molnet och en högre gräns. Se kända begränsningar i AV-14.
+- [ ] **Driftsättning:** Till Render, se [PIPELINE.md](PIPELINE.md). Deploy-jobbet är klart (2026-12-10) och körs bara efter merge när testerna är gröna. Render och Aiven är uppsatta och API:et är live på https://auktioner-api.onrender.com (2026-12-10). Kvar: deploy hooken i GitHub Secrets.
+- [x] **Postman efter driftsättning:** Samlingen körd mot Render: 34 av 34 kontroller gröna (2026-12-10). Görs för hand i Postman med en egen environment, inte i CI.
+- [x] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
-- [ ] **Postman, minsta höjning (AV-05):** Bud på 100,49 → 400 och 100,50 → 201, **efter** anrop 15, annars blir priskontrollen där röd.
-- [ ] **Gitleaks (förslag):** Letar efter lösenord och nycklar i hela git-historiken. GitHubs egen skanning hittar mest nycklar från kända tjänster, inte vanliga lösenord i anslutningssträngar.
+- [x] **Postman, minsta höjning (AV-05):** Anrop 18 (150,49 → 400 med exakt felmeddelande) och 19 (150,50 → 201), efter anrop 16 som lägger budet 150 (2026-12-10).
+- [x] **Gitleaks:** Letar efter lösenord och nycklar i hela git-historiken (jobbet `secret-scan` i `ci.yml`, 2026-12-10). Kvar: lägg till det som krav i rulesetet efter merge, och en demo-PR som visar att det blir rött.
 
 ## Klart
 
@@ -62,7 +66,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CI-pipeline, första versionen:** Bygge, enhetstester, API-tester och testresultat som artefakt (2026-11-30).
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på maxbeloppet i en riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev det rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (2026-12-02).
-- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07).
+- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07) och till 22 anrop och 34 kontroller (2026-12-10).
 - [x] **GitHub-issues:** Alla öppna avvikelser upplagda som issues #10–#17 (2026-12-02).
 - [x] **AV-10, felmeddelandet berodde på datorns språk:** Enhetstest med svensk inställning (rött), rättat med `InvariantCulture` (grönt) (2026-12-02).
 - [x] **Grön pipeline krävs för merge:** Båda CI-jobben måste vara gröna (2026-12-03).
@@ -77,3 +81,4 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Tester för användarnamn och e-post vid registrering (R-26):** Gränsvärden 50/51 och 254/255, tomt, mellanslag och fel format. Tre feländringar, där rätt test blev rött varje gång (2026-12-08, Veronica, PR #34).
 - [x] **API-test: profil utan inloggning ger 401:** `UserProfileTests.GetUser_NotLoggedIn_Returns401`. Feländring: utan kontrollen blev svaret 403, och testet blev rött (2026-12-08, Veronica, PR #34).
 - [x] **AV-05, varje bud måste vara minst 0,50 kr över högsta budet:** Två TDD-varv: enhetstester i `BidRulesTests` (rött → grönt) och integrationstester mot MySQL i `BidRepositoryTests` (rött → grönt). Feländring `<` → `<=` fångades av gränstestet (2026-12-08, issue #12).
+- [x] **TC-15, enhetstest för tre decimaler (R-02):** `Validate_AmountWithThreeDecimals_ReturnsError` med `10.555` och `100.505`. Feländring: `decimal.Round(amount, 3)` gav två röda (2026-12-09, Veronica).

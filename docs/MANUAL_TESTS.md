@@ -113,7 +113,7 @@ Resultaten ovan är manuella Postman-kontroller. De ska inte tolkas som att auto
 | TC-21 | API-test | Att appen vägrar starta syns först när hela appen byggs upp | ✅ `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (2026-12-03) |
 | TC-11, TC-13, TC-14 (inloggad) | API-test (regression för AV-01) | Samma orsak som TC-10 men andra indata, passar som `[Theory]` | Inte påbörjat |
 | TC-13, TC-14 (inte inloggad) | API-test | Kontrollerar att inloggningen kollas innan bodyn (AV-07) | ✅ `LoginOrderTests.Post_NotLoggedIn_WithInvalidBody_Returns401` (tre fall, 2026-12-03) |
-| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (20 anrop, 30 kontroller), körs i CI (2026-12-02, utökad 2026-12-07) |
+| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (22 anrop, 34 kontroller), körs i CI (2026-12-02, utökad 2026-12-07 och 2026-12-10) |
 | TC-15, TC-16 via API:et | API-test i Postman | Tre decimaler och för stort belopp ger 400 hela vägen | ✅ Anrop 13 och 14 i Postman-samlingen |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och utan databas | ✅ `BidRulesTests` |
 | TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gränsen för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
@@ -125,7 +125,7 @@ Resultaten ovan är manuella Postman-kontroller. De ska inte tolkas som att auto
 | Spärr efter 5 felaktiga inloggningar (AV-14, TC-26) | Enhetstest (`LoginAttemptTracker`) och API-test | Tiden styrs med en fejkad klocka, så gränserna 4/5 försök och 4:59/5:00 minuter kan testas utan att vänta. API-testet visar att inloggningen svarar 429, utan databas. | ✅ `LoginAttemptTrackerTests` (sex fall) och `LoginBlockTests.Login_AfterFiveFailures_Returns429` (2026-12-07) |
 | TC-19 | Enhetstest (`BidRules`) och integrationstest (`BidRepository`) | Regeln går att testa utan databas, men högsta budet hämtas ur databasen, så kopplingen behöver testas mot riktig MySQL | ✅ `Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError`, `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull`, `Create_BidBelowHighestBidPlusIncrement_IsRejected`, `Create_BidAtHighestBidPlusIncrement_IsSaved` (2026-12-08) |
 | TC-15 | Enhetstest (`BidRules`) | Tre decimaler nekas. Regellogik, snabbt och utan databas | Enhetstest saknas. Täcks än så länge av Postman-anrop 14 och 17 |
-| AV-04 | Integrationstest av API:t mot MySQL | Kontrollera att säljaren får 403 när hen försöker buda på sin egen auktion och att inget bud sparas | ✅ `AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid`; manuellt omtest i session 5 |
+| TC-18/AV-04 | Integrationstest av API:t mot MySQL | Kontrollera att säljaren får 403 när hen försöker buda på sin egen auktion och att inget bud sparas | ✅ `AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid`; manuellt omtest i session 5 |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
 | TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |
 
