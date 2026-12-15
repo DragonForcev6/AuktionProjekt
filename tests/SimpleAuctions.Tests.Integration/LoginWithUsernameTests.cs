@@ -77,4 +77,16 @@ public class LoginWithUsernameTests : IClassFixture<MySqlFixture>, IAsyncLifetim
 
         Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
     }
+
+    [Fact] // R-23
+    public async Task Register_WithTakenUsername_Returns409()
+    {
+        var hash = new PasswordHasher<User>().HashPassword(null!, "AnnaPassword123!");
+        await users.Create("anna", "anna@example.test", hash);
+        var client = factory.CreateClient();
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { username = "anna", email = "other@example.test", password = "AnnaPassword123!" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
 }
