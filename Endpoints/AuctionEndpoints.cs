@@ -8,7 +8,30 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
+        group.MapGet("", async (
+    bool? includeEnded,
+    string? sortBy,
+    string? sortOrder,
+    AuctionRepository repository,
+    TimeProvider timeProvider) =>
+{
+    string selectedSort = (sortBy ?? "ending").ToLowerInvariant();
+    string selectedOrder = (sortOrder ?? "asc").ToLowerInvariant();
+
+    if (selectedSort is not ("ending" or "name" or "currentbid" or "bidcount" or "seller"))
+        return Results.BadRequest(new { message = "Invalid sortBy value." });
+
+    if (selectedOrder is not ("asc" or "desc"))
+        return Results.BadRequest(new { message = "sortOrder must be 'asc' or 'desc'." });
+
+    var auctions = await repository.GetAll(
+        includeEnded ?? false,
+        selectedSort,
+        selectedOrder,
+        timeProvider.GetUtcNow());
+
+    return Results.Ok(auctions);
+});
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids,TimeProvider timeProvider) =>
         {
             var auction = await auctions.GetById(id);

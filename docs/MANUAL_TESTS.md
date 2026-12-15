@@ -39,7 +39,7 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | TC-15 | Inloggad, en auktion finns | Bud `{"amount":100.555}` (tre decimaler) | 400 | 400 | ✅ |
 | TC-16 | Inloggad, en auktion finns | Bud `{"amount":99999999999999}` (för stort för databasen) | 400 | 500 | 🔁 AV-02 |
 | TC-17 | Inloggad, en auktion finns | Bud `{"amount":"100"}` (som text) | 201 (R-09, beslut 2026-12-02) | 201 | ✅ AV-03 accepterad |
-| TC-18 | Inloggad som säljaren | Bud på sin egen auktion | Regeln var inte bestämd | 201 | ⚠️ AV-04 |
+| TC-18 | Inloggad som säljaren | Bud på sin egen auktion | Regeln var inte bestämd | 201 (ursprungligt test) | 🔁 AV-04; omtest efter rättning finns i session 5 |
 | TC-19 | Högsta budet är 100 | Nytt bud `{"amount":100}` | 400 (R-06: minst 100,50, beslut 2026-12-03) | 201 | 🔁 AV-05 |
 
 ## Session 2: Testade igen efter rättningen av AV-01 (2026-11-30)
@@ -92,6 +92,19 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 
 **Testat igen efter rättningen av AV-14 (2026-12-07):** Samma Runner-test gav 401 på försök 1–5 och **429** på försök 6–30 ✅.
 
+## Session 5: Säljarspärr och adminradering (2026-12-13)
+
+**Miljö:** Den isolerade Postman-testmiljön körde API:et på `http://localhost:5001` och MySQL på `localhost:3310`, via `compose.postman-test.yaml`. Auktion 3 (`Postman Admin Delete Test`) användes. Före raderingen fanns auktionen och dess tre bud.
+
+| ID | Förutsättning och anrop | Förväntat | Faktiskt | Status |
+| --- | --- | --- | --- | --- |
+| TC-18, omtest | Inloggad som säljaren; lägg bud på den egna auktionen | 403 | 403 | ✅ AV-04 manuellt omtestad |
+| TC-27 | Ingen inloggning; `DELETE /api/admin/auctions/3` | 401; auktion och bud finns kvar | 401; data finns kvar | ✅ |
+| TC-28 | Inloggad som vanlig användare; `DELETE /api/admin/auctions/3` | 403; auktion och bud finns kvar | 403; data finns kvar | ✅ |
+| TC-29 | Inloggad som admin; `DELETE /api/admin/auctions/3`, följt av `GET /api/auctions/3` och `GET /api/auctions/3/bids` | 204; därefter 404 för auktion och bud |  ✅ |
+
+Resultaten ovan är manuella Postman-kontroller. De ska inte tolkas som att automatiska testkörningar har körts.
+
 ## Vilka tester har vi gjort automatiska?
 
 | Testfall | Testnivå | Varför den nivån | Status |
@@ -112,8 +125,8 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | Spärr efter 5 felaktiga inloggningar (AV-14, TC-26) | Enhetstest (`LoginAttemptTracker`) och API-test | Tiden styrs med en fejkad klocka, så gränserna 4/5 försök och 4:59/5:00 minuter kan testas utan att vänta. API-testet visar att inloggningen svarar 429, utan databas. | ✅ `LoginAttemptTrackerTests` (sex fall) och `LoginBlockTests.Login_AfterFiveFailures_Returns429` (2026-12-07) |
 | Inloggning med användarnamn och spärr per konto (R-23, R-25) | Integrationstest, API-test och Postman | Lösenordskontrollen och spärren per konto syns bara när hela API:et körs mot en riktig databas. Att både e-post och användarnamn ger 400 behöver ingen databas. | ✅ `UsernameTests` (tre fall), `UserRepositoryTests`, `InvalidRequestTests.Login_WithBothEmailAndUsername_Returns400` och Postman-anrop 11. Testerna skrevs först och var röda innan koden fanns (TDD, 2026-12-14–15). Testet för upptaget användarnamn blev rött med ett ledigt namn |
 | TC-19 | Enhetstest (`BidRules`) och integrationstest (`BidRepository`) | Regeln går att testa utan databas, men högsta budet hämtas ur databasen, så kopplingen behöver testas mot riktig MySQL | ✅ `Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError`, `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull`, `Create_BidBelowHighestBidPlusIncrement_IsRejected`, `Create_BidAtHighestBidPlusIncrement_IsSaved` (2026-12-08) |
-| TC-15 | Enhetstest (`BidRules`) | Tre decimaler nekas. Regellogik, snabbt och utan databas | ✅ `BidRulesTests.Validate_AmountWithThreeDecimals_ReturnsError` (`10.555`, `100.505`). Kontrollerar felmeddelandet, så att budet nekas av rätt anledning. Feländringen `decimal.Round(amount, 3)` gav två röda (2026-12-09). Också Postman-anrop 14 och 17 |
-| TC-18 | Enhetstest (`BidRules`) | Regellogik, regeln är bestämd | Inte påbörjat (AV-04, Peter) |
+| TC-15 | Enhetstest (`BidRules`) | Tre decimaler nekas. Regellogik, snabbt och utan databas | Enhetstest saknas. Täcks än så länge av Postman-anrop 14 och 17 |
+| TC-18/AV-04 | Integrationstest av API:t mot MySQL | Kontrollera att säljaren får 403 när hen försöker buda på sin egen auktion och att inget bud sparas | ✅ `AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid`; manuellt omtest i session 5 |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
 | TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |
 

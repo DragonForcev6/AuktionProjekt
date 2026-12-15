@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
@@ -24,6 +25,9 @@ public static class BidEndpoints
 
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
+
+            if (auction.SellerId == buyerId.Value)
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             if (AuctionRules.IsEnded(auction.EndTime, timeProvider))
                 return Results.Conflict(new { message = "The auction has ended." });

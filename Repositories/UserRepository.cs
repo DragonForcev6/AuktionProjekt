@@ -13,11 +13,16 @@ public class UserRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash FROM `Användare` WHERE email = @email;", connection);
+            "SELECT id, email, password_hash, username, is_admin FROM `Användare` WHERE email = @email;", connection);
         command.Parameters.AddWithValue("@email", email);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync()
-            ? new User(reader.GetInt32("id"), reader.GetString("email"), reader.GetString("password_hash"))
+            ? new User(
+                reader.GetInt32("id"),
+                reader.GetString("email"),
+                reader.GetString("password_hash"),
+                reader.IsDBNull(reader.GetOrdinal("username")) ? null : reader.GetString("username"),
+                reader.GetBoolean("is_admin"))
             : null;
     }
 
@@ -39,11 +44,16 @@ public class UserRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, email, password_hash FROM `Användare` WHERE id = @id;", connection);
+            "SELECT id, email, password_hash, username, is_admin FROM `Användare` WHERE id = @id;", connection);
         command.Parameters.AddWithValue("@id", id);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync()
-            ? new User(reader.GetInt32("id"), reader.GetString("email"), reader.GetString("password_hash"))
+            ? new User(
+                reader.GetInt32("id"),
+                reader.GetString("email"),
+                reader.GetString("password_hash"),
+                reader.IsDBNull(reader.GetOrdinal("username")) ? null : reader.GetString("username"),
+                reader.GetBoolean("is_admin"))
             : null;
     }
 

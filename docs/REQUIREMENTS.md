@@ -18,8 +18,8 @@ Alla varor och användare i testdatan är påhittade. **Vi auktionerar ut köksr
 | R-02 | Belopp anges i kronor med **högst två decimaler** (t.ex. 19,90). | ✅ | TC-15, `BidRulesTests` (`Validate_AmountWithThreeDecimals_ReturnsError`); Postman-anrop 14 och 17 |
 | R-03 | Ett bud får vara högst **9 999 999 999,99 kr**. Det är det största belopp som får plats i databasens kolumn (`DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
 | R-04 | **Säljaren väljer startpris** när auktionen skapas. Det får vara **0 kr** (det är standard om inget anges), men aldrig minus. Bud på 0 kr eller minus nekas alltid. Första budet räknas som en höjning från startpriset och måste vara minst **0,50 kr högre än startpriset**. Med startpris 0 betyder det minst 0,50 kr. (Ersätter 1 kr-regeln från 2026-12-01. Eget startpris beslutat 2026-12-07.) | ✅ med startpris 0 · 🔨 eget startpris | `BidRulesTests`; AV-09; TC-24, TC-25 |
-| R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | 🔨 | AV-04; TC-18 |
-| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ med högsta bud · 🔨 startpris | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19; Postman-anrop 18 och 19 |
+| R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | ✅ Kod och manuell kontroll klara; regressionstestet verifierar 403 och att inget bud sparas. | `AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid`; AV-04; TC-18; `MANUAL_TESTS.md`, session 5 |
+| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ med högsta bud · 🔨 startpris | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19 |
 | R-07 | Bud tas emot till och med sluttiden. Bud efter sluttiden nekas med **409 Conflict** och meddelandet "The auction has ended." | ✅ | `AuctionRulesTests` (före, exakt vid och efter sluttiden); AV-12, AV-13 |
 | R-08 | Det är servern som bestämmer budets tid (i UTC), inte den som budar. | ✅ | Koden i `BidRepository` |
 | R-09 | Beloppet får skickas **både som tal och som text**: `100` och `"100"` fungerar båda. Samma regler (R-02 till R-06) gäller ändå, så `"10.555"` nekas precis som `10.555`. | ✅ (fungerade redan) | AV-03; TC-17; Postman-anrop 16 och 17 |
@@ -57,7 +57,7 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | --- | --- | --- |
 | R-20 | Alla registrerade användare får skapa auktioner. | ✅ |
 | R-21 | En auktion måste ha ett namn (1–200 tecken) och en sluttid i framtiden. | ✅ |
-| R-22 | Det finns **admin**-användare (`is_admin`). En admin kan **ta bort en auktion när som helst**, även en som pågår. Auktionens bud tas bort samtidigt. Den som inte är admin får **403 Forbidden**. | 🔨 |
+| R-22 | Det finns **admin**-användare (`is_admin`). En admin kan **ta bort en auktion när som helst**, även en som pågår. Auktionens bud tas bort samtidigt. Utan giltig session svarar API:et **401 Unauthorized**; en inloggad icke-admin får **403 Forbidden**; lyckad radering svarar **204 No Content**; saknad auktion svarar **404 Not Found**. | ✅ Manuellt verifierad i Postman | `AdminAuthorizationTests`; TC-27–TC-29 i MANUAL_TESTS.md |
 | R-23 | Man kan logga in med **användarnamn eller e-post**, tillsammans med lösenordet. Båda är unika. Skickar man båda, eller ingen av dem, blir svaret **400**. | ✅ `UserRepositoryTests`, `InvalidRequestTests.Login_WithBothEmailAndUsername_Returns400`, `UsernameTests` (inloggning 200, upptaget användarnamn 409); Postman-anrop 11 |
 
 ## Auktioner: starttid, kategori och listor
@@ -66,8 +66,8 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | --- | --- | --- |
 | R-30 | Säljaren kan välja en **starttid**. Om ingen anges startar auktionen direkt. Sluttiden måste vara efter starttiden. Före starttiden går det inte att buda. | 🔨 |
 | R-31 | Varje auktion har en **kategori**. Kategorierna ligger i en egen tabell i databasen. | 🔨 |
-| R-32 | Listan med auktioner visar som standard bara **aktiva** auktioner (har startat och inte slutat). Med ett **filter** kan man också se avslutade. | 🔨 |
-| R-33 | Listan kan **sorteras** på namn, nuvarande bud, antal bud och säljare. | 🔨 |
+| R-32 | Som standard visar listan aktiva auktioner. Med `includeEnded=true` visas även avslutade auktioner. | ✅ |
+| R-33 | Listan kan sorteras på namn, effektivt aktuellt pris, antal bud och säljarens användarnamn. Standardordningen är sluttid stigande; lika värden sorteras efter id stigande. | ✅ |
 | R-34 | En inloggad användare kan se **sina egna auktioner**, även de som inte har startat än, och **auktioner man har budat på**. | 🔨 |
 
 ## Öppna frågor
@@ -75,7 +75,6 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 - **Samtidiga bud:** Hur ser vi till att kontrollen och sparandet sker i ett svep? Troligen med en transaktion som låser raden.
 - **Hur blir man admin?** Till exempel genom att sätta `is_admin` direkt i databasen. Det finns ingen endpoint för det.
 - **Bud före starttiden:** Vilken statuskod ska svaret ha? 409, som vid bud efter sluttiden, vore konsekvent.
-- **Standardsortering:** Vilken ordning ska listan ha om man inte väljer någon? Förslag: den som slutar snart överst.
 - **Kategorierna** behöver läggas in i `Database/Database.sql`, så att alla och CI har dem (de finns än så länge bara i Peters lokala databas).
 
 ## Beslutslogg
