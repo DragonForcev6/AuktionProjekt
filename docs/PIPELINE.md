@@ -84,7 +84,9 @@ Jobbet letar efter lösenord, nycklar och tokens i **hela git-historiken**, inte
 
 **`--redact`:** Hittar Gitleaks något skrivs bara filen, raden och commiten ut, aldrig själva hemligheten. Annars skulle loggen i Actions sprida lösenordet vidare.
 
-**Kontrollsumma (förslag från Sandra i #44):** Gitleaks laddas ner från internet varje gång jobbet körs. Därför hämtas också `gitleaks_8.21.2_checksums.txt` från samma release, och `sha256sum --check` jämför filens SHA-256 med den publicerade. Stämmer den inte, till exempel om filen blivit trasig eller ändrats på vägen, blir jobbet rött innan programmet körs. Kontrollsumman kommer från samma ställe som filen, så den skyddar inte om någon har tagit över själva releasen. Det starkaste vore att skriva in kontrollsumman direkt i `ci.yml`.
+**Kontrollsumma (förslag från Sandra i #44):** Gitleaks laddas ner från internet varje gång jobbet körs. Därför jämför `sha256sum --check` filens SHA-256 med en kontrollsumma som står direkt i `ci.yml`. Stämmer den inte, till exempel om filen blivit trasig eller ändrats på vägen, blir jobbet rött innan programmet körs.
+
+Först hämtades kontrollsumman från `gitleaks_8.21.2_checksums.txt` i samma release som filen. Då skyddade den inte om någon tog över själva releasen, eftersom båda filerna kunde bytas ut. Sandra föreslog i granskningen av #47 att skriva in den i `ci.yml` i stället. Nu ligger den i vårt repo och kan bara ändras via en granskad PR. Byts Gitleaks-versionen måste kontrollsumman bytas samtidigt.
 
 **Kontroll för hand innan jobbet lades till (2026-12-10):** Jag sökte igenom hela historiken efter `Password=`, `PASSWORD:` och `IDENTIFIED BY`. Alla träffar var påhittade exempelvärden: `ci-test-only`, `local-ci-only`, `byt-till-eget-losenord`, `change_this_...` och `${MYSQL_PASSWORD}`, som läses från en lokal `.env` som inte checkas in.
 
