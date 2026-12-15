@@ -155,21 +155,17 @@ jobs:
     environment:
       name: production
       url: https://auktioner-api.onrender.com
-    env:
-      # Tills deploy hooken finns som secret i miljön production hoppas driftsättningen
-      # över och jobbet blir ändå grönt, så att pipelinen inte går sönder.
-      HAS_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
     steps:
-      - name: Är Render uppsatt?
-        if: env.HAS_DEPLOY_HOOK != 'true'
-        run: echo "::notice::Ingen deploy hook i GitHub Secrets än. Driftsättningen hoppas över."
-
       - name: Starta driftsättningen på Render
-        if: env.HAS_DEPLOY_HOOK == 'true'
         env:
           # Adressen är hemlig: den som har den kan starta en driftsättning.
           # Den skrivs aldrig ut i loggen.
           DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
+          # Saknas hooken ska jobbet bli rött, inte grönt utan att något driftsätts.
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::RENDER_DEPLOY_HOOK_URL saknas i miljön production. Inget driftsattes."
+            exit 1
+          fi
           curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
           echo "Render har tagit emot driftsättningen. Följ bygget i Renders dashboard."

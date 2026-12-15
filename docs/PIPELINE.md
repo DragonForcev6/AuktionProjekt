@@ -124,8 +124,9 @@ Beslut 2026-12-10: läraren bestämde att klassen använder **Render**, efter at
 
 | Steg | Vad det gör |
 | --- | --- |
-| Är Render uppsatt? | Finns ingen deploy hook i GitHub Secrets skrivs en notis ut och resten hoppas över. Pipelinen blir grön även innan Render är uppsatt |
-| Starta driftsättningen | Anropar Renders *deploy hook*, en hemlig adress som startar ett nytt bygge på Render |
+| Starta driftsättningen | Anropar Renders *deploy hook*, en hemlig adress som startar ett nytt bygge på Render. Saknas hooken i miljön `production` blir jobbet rött med ett felmeddelande |
+
+Först fanns ett extra steg som hoppade över driftsättningen när hooken saknades, så att pipelinen inte gick sönder innan Render var uppsatt. Sandra föreslog i granskningen av #46 att ta bort det: när hooken väl finns döljer steget fel. Försvinner hemligheten eller byts ut fel blir jobbet grönt fast inget driftsätts. Nu blir det rött i stället.
 
 **Så bygger Render API:et:** Render har inget inbyggt stöd för .NET, så det bygger vår `Dockerfile`. Den bygger API:et med .NET SDK och kör det i en mindre image med bara .NET-runtime, på port 8080. `.dockerignore` ser till att `.env`, `.git`, testerna och dokumentationen inte följer med in i bygget. Provbyggt lokalt 2026-12-10: imagen startade och `GET /` svarade `{"message":"Simple Auctions API"}`.
 
