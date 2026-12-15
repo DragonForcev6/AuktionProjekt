@@ -41,20 +41,31 @@ public static class AuctionEndpoints
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
-                auction.Id, auction.Name, auction.EndTime, auction.SellerId,
+                auction.Id, auction.Name, auction.Description, auction.EndTime, auction.SellerId,
+                auction.StartPrice,
                 ended, currentPrice = highest?.Amount,
                 winnerId = ended ? highest?.BuyerId : null,
                 bids = history
             });
         });
-        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
+       group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
                 || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)
                 return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
-            var auction = await repository.Create(data.Name.Trim(), data.EndTime, sellerId.Value);
+
+            string? priceError = AuctionRules.ValidateStartPrice(data.StartPrice);
+            if (priceError is not null)
+                return Results.BadRequest(new { message = priceError });
+
+            string? description = string.IsNullOrWhiteSpace(data.Description) ? null : data.Description.Trim();
+            if (description is { Length: > 2000 })
+                return Results.BadRequest(new { message = "Description must be at most 2000 characters." });
+
+            var auction = await repository.Create(data.Name.Trim(), data.EndTime, sellerId.Value,
+                data.StartPrice, description);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         }).WithMetadata(new RequiresLogin());
     }
