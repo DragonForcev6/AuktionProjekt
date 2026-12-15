@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Models;
 
 namespace SimpleAuctions.Tests.Integration;
 
@@ -69,6 +70,28 @@ public class AdminAuthorizationTests : IClassFixture<MySqlFixture>, IAsyncLifeti
         var response = await client.GetAsync("/api/admin");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+    [Fact] // AV-04, R-05, TC-18
+public async Task SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid()
+    {
+    using var client = await LoginAsync("user@example.test", "UserPassword123!");
+
+    var auctionResponse = await client.PostAsJsonAsync("/api/auctions", new
+    {
+        name = "Test seller auction",
+        endTime = DateTimeOffset.UtcNow.AddDays(1)
+    });
+
+    Assert.Equal(HttpStatusCode.Created, auctionResponse.StatusCode);
+    var auction = await auctionResponse.Content.ReadFromJsonAsync<Auction>();
+    Assert.NotNull(auction);
+
+    var bidResponse = await client.PostAsJsonAsync(
+        $"/api/auctions/{auction.Id}/bids",
+        new { amount = 100m });
+
+    Assert.Equal(HttpStatusCode.Forbidden, bidResponse.StatusCode);
+    Assert.Empty(await bids.GetByAuction(auction.Id));
     }
 
     [Fact]

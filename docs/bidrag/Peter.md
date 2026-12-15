@@ -811,3 +811,52 @@ TC-27 through TC-29; the integration test code is in
 `tests/SimpleAuctions.Tests.Integration/AdminAuthorizationTests.cs`, but
 its results should only be reported after that suite has actually been
 run.
+
+------------------------------------------------------------------------
+
+# December 15, 2026 -- Auction Listing Integration Tests
+
+## Automated test run
+
+After Docker was available, the integration test project was run from the
+repository root:
+
+```powershell
+dotnet test tests/SimpleAuctions.Tests.Integration
+```
+
+**Result:** 16 passed, 0 failed, 0 skipped.
+
+The passing suite included the auction listing tests for R-32 and R-33:
+
+- `AuctionRepositoryTests.GetAll_ExcludesEndedAuctionsByDefault`
+- `AuctionRepositoryTests.GetAll_IncludeEndedTrue_ReturnsEndedAndActiveAuctions`
+- `AuctionRepositoryTests.GetAll_AuctionEndingExactlyNow_IsStillActive`
+- `AuctionRepositoryTests.GetAll_SortsAllFieldsAscendingAndDescending`
+
+These integration tests use the disposable MySQL database started through
+Testcontainers. The successful run confirms the listing filter and sort
+queries worked against MySQL, including both sort directions and the
+auction ID tie-breaker.
+
+The same run also included the AV-04 seller-bid regression test in
+`AdminAuthorizationTests`; the test verifies the seller receives **403
+Forbidden** and no bid is saved.
+
+## Manual Postman check of the auction list
+
+The Postman test environment was used at `http://localhost:5001` to send:
+
+```http
+GET /api/auctions?sortBy=name&sortOrder=asc
+```
+
+**Result:** `200 OK`; the response contained one auction (ID 2,
+`Postman Admin Delete Test`). This confirms the request returned a list,
+but one result is not enough to verify ascending or descending ordering.
+
+The normal-user account from the `MySqlFixture` is documented in the
+"Test users and database fixture" section above. It is in the disposable
+MySQL container started by integration tests. The Postman Compose
+environment uses a separate database and does not seed this account
+automatically.

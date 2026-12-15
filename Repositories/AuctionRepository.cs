@@ -8,18 +8,58 @@ public class AuctionRepository(IConfiguration configuration)
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
-    public async Task<List<Auction>> GetAll()
+    public async Task<List<Auction>> GetAll(
+    bool includeEnded,
+    string sortBy,
+    string sortOrder,
+    DateTimeOffset now)
+{
+    string orderColumn = sortBy switch
     {
-        await using var connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand(
-            "SELECT id, name, end_time, seller_id FROM `Auktioner` ORDER BY id;", connection);
-        await using var reader = await command.ExecuteReaderAsync();
-        List<Auction> auctions = [];
-        while (await reader.ReadAsync())
-            auctions.Add(ReadAuction(reader));
-        return auctions;
-    }
+        "ending" => "a.end_time",
+        "name" => "a.name",
+        "currentbid" => "COALESCE(b.highest_bid, a.start_price)",
+        "bidcount" => "COALESCE(b.bid_count, 0)",
+        "seller" => "seller.username",
+        _ => throw new ArgumentOutOfRangeException(nameof(sortBy))
+    };
+
+    string direction = sortOrder switch
+    {
+        "asc" => "ASC",
+        "desc" => "DESC",
+        _ => throw new ArgumentOutOfRangeException(nameof(sortOrder))
+    };
+
+    string endedFilter = includeEnded ? "" : "WHERE a.end_time >= @now";
+
+    await using var connection = new MySqlConnection(connectionString);
+    await connection.OpenAsync();
+
+    await using var command = new MySqlCommand($"""
+        SELECT a.id, a.name, a.end_time, a.seller_id
+        FROM `Auktioner` AS a
+        JOIN `Användare` AS seller ON seller.id = a.seller_id
+        LEFT JOIN (
+            SELECT auction_id, MAX(amount) AS highest_bid, COUNT(*) AS bid_count
+            FROM `Bud`
+            GROUP BY auction_id
+        ) AS b ON b.auction_id = a.id
+        {endedFilter}
+        ORDER BY {orderColumn} {direction}, a.id ASC;
+        """, connection);
+
+    if (!includeEnded)
+        command.Parameters.AddWithValue("@now", now.UtcDateTime);
+
+    await using var reader = await command.ExecuteReaderAsync();
+
+    List<Auction> auctions = [];
+    while (await reader.ReadAsync())
+        auctions.Add(ReadAuction(reader));
+
+    return auctions;
+}
 
     public async Task<Auction?> GetById(int id)
     {
