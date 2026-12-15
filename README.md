@@ -73,7 +73,7 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 | --- | --- | --- |
 | POST | /api/users | Registrera en användare |
 | GET | /api/users/{id} | Visa din egen användare (kräver inloggning) |
-| POST | /api/auth/login | Logga in |
+| POST | /api/auth/login | Logga in med e-post eller användarnamn |
 | GET | /api/auth/login | Kolla om du är inloggad |
 | DELETE | /api/auth/login | Logga ut |
 | GET | /api/auctions | Lista auktioner |
@@ -84,11 +84,22 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 
 Exempel på vad man skickar in:
 
+Registrering:
+
 ```json
-{ "email": "seller@example.test", "password": "DemoPassword123!" }
+{ "username": "seller", "email": "seller@example.test", "password": "DemoPassword123!" }
 ```
 
-Samma format används för både registrering och inloggning.
+Inloggning, med **antingen** e-post **eller** användarnamn (skickar man båda blir svaret 400):
+
+```json
+{ "email": "seller@example.test", "password": "DemoPassword123!" }
+{ "username": "seller", "password": "DemoPassword123!" }
+```
+
+Efter 5 misslyckade inloggningar spärras kontot i 5 minuter (429). Försök med e-post och med användarnamn räknas ihop, eftersom det är samma konto.
+
+Skapa auktion:
 
 ```json
 { "name": "Gjutjärnsgryta 4 l", "endTime": "2030-01-01T12:00:00Z" }
@@ -100,7 +111,7 @@ Samma format används för både registrering och inloggning.
 | --- | --- | --- |
 | `tests/SimpleAuctions.Tests.Unit` | Reglerna, t.ex. `BidRules`, `AuctionRules`, registreringsreglerna och spärren mot lösenordsgissning | Nej |
 | `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering, inloggningsordning, spärren (429) och profil utan inloggning (401) | Nej |
-| `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers) | Ja, Docker Desktop måste vara igång |
+| `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers), och hela API:et mot samma databas, t.ex. inloggning med användarnamn och spärren per konto (`UsernameTests`) | Ja, Docker Desktop måste vara igång |
 
 Kör dem från projektmappen. Testprojekten anges med sökväg, eftersom `SimpleAuctions.csproj` ligger i roten:
 

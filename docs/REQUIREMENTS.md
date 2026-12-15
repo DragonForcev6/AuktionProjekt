@@ -46,7 +46,7 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | ID | Regel | Status | Tester / avvikelse |
 | --- | --- | --- | --- |
 | R-24 | Ett lösenord måste ha minst **12 tecken**, med minst en **stor bokstav**, en **liten bokstav** och en **siffra**. Specialtecken är tillåtna men inget krav. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests`; AV-14 |
-| R-25 | Efter **5 misslyckade inloggningar** mot **samma konto** är kontot spärrat i **5 minuter**. Under tiden svarar inloggningen **429 Too Many Requests**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren. Spärren gäller kontot, oavsett om man loggar in med e-post eller användarnamn. | ✅ för e-post · 🔨 användarnamn (kommer med R-23) | `LoginAttemptTrackerTests`, `LoginBlockTests`; AV-14; TC-26 |
+| R-25 | Efter **5 misslyckade inloggningar** mot **samma konto** är kontot spärrat i **5 minuter**. Under tiden svarar inloggningen **429 Too Many Requests**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren. Spärren gäller kontot, oavsett om man loggar in med e-post eller användarnamn. | ✅ | `LoginAttemptTrackerTests`, `LoginBlockTests`, `UsernameTests.Login_FailuresWithEmailAndUsername_CountTogether_Returns429`; AV-14; TC-26 |
 | R-26 | Ett användarnamn måste ha **1–50 tecken** och får inte innehålla mellanslag. E-posten måste ha ett giltigt format och högst **254 tecken**. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests` (gränsvärden 50/51 och 254/255) |
 
 **Inte spärr per IP-adress:** I molnet och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
@@ -58,7 +58,7 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | R-20 | Alla registrerade användare får skapa auktioner. | ✅ |
 | R-21 | En auktion måste ha ett namn (1–200 tecken) och en sluttid i framtiden. | ✅ |
 | R-22 | Det finns **admin**-användare (`is_admin`). En admin kan **ta bort en auktion när som helst**, även en som pågår. Auktionens bud tas bort samtidigt. Den som inte är admin får **403 Forbidden**. | 🔨 |
-| R-23 | Man kan logga in med **användarnamn eller e-post**, tillsammans med lösenordet. Båda är unika. | 🔨 |
+| R-23 | Man kan logga in med **användarnamn eller e-post**, tillsammans med lösenordet. Båda är unika. Skickar man båda, eller ingen av dem, blir svaret **400**. | ✅ `UserRepositoryTests`, `InvalidRequestTests.Login_WithBothEmailAndUsername_Returns400`, `UsernameTests` (inloggning 200, upptaget användarnamn 409); Postman-anrop 11 |
 
 ## Auktioner: starttid, kategori och listor
 
@@ -103,3 +103,4 @@ Alla beslut vi har tagit i gruppen, i den ordning de togs.
 | 2026-12-07 | Vi driftsätter på **Azure**: App Service för API:et och Azure Database for MySQL. Skäl: stöd för .NET direkt, riktig MySQL, HTTPS ingår (behövs för sessionskakan i Production), färdiga GitHub Actions för deploy, och studentkonto utan kreditkort. |
 | 2026-12-10 | Vi driftsätter på **Render** i stället för Azure, efter beslut från läraren. Varken Azure for Students eller ett vanligt Azure-konto gick att skapa. Render bygger API:et från `Dockerfile`, och MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt) eftersom Render inte har MySQL. |
 | 2026-12-10 | Produktlistan i `Insert_Data.sql` (tabellen `Köksredskap`) behålls som den är, trots riktiga produktnamn. Den används inte av API:et eller testerna. Användare, auktioner och bud i testerna är påhittade. |
+| 2026-12-15 | Inloggningen tar emot **antingen** `email` **eller** `username`, aldrig båda (400). Spärren räknas per **konto-id**, så misslyckade försök med e-post och med användarnamn räknas ihop (R-23, R-25). Inmatning som inte är ett konto räknas fortfarande på texten (AV-14). |
