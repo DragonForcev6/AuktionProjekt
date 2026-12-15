@@ -122,13 +122,15 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Regeln bestämd 2026-12-01: 403 Forbidden (R-05). Issue #11 |
+| Status | 🔴 Öppen för automatiska regressionstester. Kodändringen och manuellt Postman-omtest (403) är gjorda. Regeln bestämd 2026-12-01: 403 Forbidden (R-05). Issue #11 |
 | Hittad | 2026-11-29, utforskande testning (TC-18). Syntes igen 2026-12-02 i Postman, där säljarens bud gav 201 |
 | Allvarlighet | Hög: säljaren kan driva upp priset på sin egen vara |
 | Felanalys | **Krav saknas**: det fanns varken regel eller kontroll |
 
 **Beslut:** Säljaren får inte buda på sin egen auktion, och svaret ska vara 403.
-**Förslag på rättning:** En kontroll i budlogiken, som behöver veta auktionens säljare (`SellerId`). Enhetstest med en testdubbel, plus ett API-test.
+**Genomförd ändring:** `Endpoints/BidEndpoints.cs` kontrollerar auktionens `SellerId` mot den inloggade användaren och svarar 403 när säljaren försöker buda på sin egen auktion. Manuell Postman-omtestning gav 403 (TC-18, session 5 i [MANUAL_TESTS.md](MANUAL_TESTS.md)).
+
+**Kvar:** Lägg till automatiskt enhets-/regressionstest och API-test som låser beteendet. AV-04 förblir öppen tills dessa tester finns.
 
 ---
 
