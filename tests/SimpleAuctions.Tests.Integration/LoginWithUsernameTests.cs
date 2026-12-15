@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Org.BouncyCastle.Asn1.Anssi;
+using Org.BouncyCastle.Asn1.Ocsp;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
@@ -38,7 +40,6 @@ public class LoginWithUsernameTests : IClassFixture<MySqlFixture>, IAsyncLifetim
     public Task DisposeAsync() => Task.CompletedTask;
     public void Dispose() => factory.Dispose();
 
-    
     [Fact] // R-23
     public async Task Login_WithUsername_Returns200()
     {
@@ -50,5 +51,30 @@ public class LoginWithUsernameTests : IClassFixture<MySqlFixture>, IAsyncLifetim
 
         // Kontrollera
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact] // R-25
+    public async Task Login_FailuresWithEmailAndUsername_CountTogether_Return429()
+    {
+        var hash = new PasswordHasher<User>().HashPassword(null!, "AnnaPassword123!");
+        await users.Create("anna", "anna@exampel.test", hash);
+        var client = factory.CreateClient();
+
+        for (int i = 0; i < 3; i++)
+        {
+            await client.PostAsJsonAsync("/api/auth/login",
+                new { email = "anna@exampel.test", password = "WrongPassword!"});
+        }
+
+        for (int i = 0; i < 2; i++)
+        {
+            await client.PostAsJsonAsync("/api/auth/login",
+                new { username = "anna", password = "WrongPassword!" });
+        }
+
+        var response = await client.PostAsJsonAsync("/api/auth/login",
+            new { username = "anna", password = "AnnaPassword123!" });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
     }
 }
