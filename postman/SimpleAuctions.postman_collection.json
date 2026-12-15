@@ -944,6 +944,7 @@
       "request": {
         "method": "POST",
         "header": [],
+        "description": "Kräver att anrop 16 (bud 150) har körts före, annars blir minsta tillåtna bud ett annat. Kör samlingen i ordning.",
         "body": {
           "mode": "raw",
           "raw": "{ \"amount\": 150.49 }",
@@ -992,6 +993,7 @@
       "request": {
         "method": "POST",
         "header": [],
+        "description": "Kräver att anrop 16 (bud 150) har körts före, annars blir minsta tillåtna bud ett annat. Kör samlingen i ordning.",
         "body": {
           "mode": "raw",
           "raw": "{ \"amount\": 150.50 }",
