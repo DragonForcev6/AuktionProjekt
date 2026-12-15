@@ -137,3 +137,35 @@ jobs:
           path: |
             TestResults/newman.xml
             api.log
+
+  # Driftsättning till Render.
+  # Körs bara vid push till main (alltså efter en merge) och bara när båda
+  # testjobben ovan är gröna. CodeQL kräver rulesetet redan innan merge.
+  # Render bygger sedan Dockerfile och byter till den nya versionen först
+  # när den svarar på hälsokontrollen (GET /). Annars ligger den gamla kvar.
+  deploy:
+    name: Driftsätt till Render
+    runs-on: ubuntu-latest
+    needs: [build-and-test, api-postman, secret-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    concurrency: deploy-render     # aldrig två driftsättningar samtidigt
+    # GitHub Environment "production": deploy hooken ligger som secret i
+    # miljön, så bara det här jobbet kan läsa den. Repots startsida visar
+    # senaste driftsättningen med en länk till API:et.
+    environment:
+      name: production
+      url: https://auktioner-api.onrender.com
+    steps:
+      - name: Starta driftsättningen på Render
+        env:
+          # Adressen är hemlig: den som har den kan starta en driftsättning.
+          # Den skrivs aldrig ut i loggen.
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          # Saknas hooken ska jobbet bli rött, inte grönt utan att något driftsätts.
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::RENDER_DEPLOY_HOOK_URL saknas i miljön production. Inget driftsattes."
+            exit 1
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
+          echo "Render har tagit emot driftsättningen. Följ bygget i Renders dashboard."
