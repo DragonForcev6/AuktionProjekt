@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -69,6 +70,22 @@ public class UsernameTests : IClassFixture<MySqlFixture>, IAsyncLifetime, IDispo
 
         // Kontrollera
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact] // R-23 + R-22: en admin är admin oavsett hur hen loggar in
+    public async Task Login_AdminWithUsername_ResponseSaysIsAdmin()
+    {
+        // Förbered: adminuser finns redan i testdatan (MySqlFixture), med riktigt lösenord
+        var client = factory.CreateClient();
+
+        // Gör: logga in med användarnamn i stället för e-post
+        var response = await client.PostAsJsonAsync("/api/auth/login",
+            new { username = "adminuser", password = "AdminPassword123!" });
+
+        // Kontrollera: samma svar som vid inloggning med e-post, isAdmin = true
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("user").GetProperty("isAdmin").GetBoolean());
     }
 
     [Fact] // R-25
