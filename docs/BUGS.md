@@ -153,6 +153,8 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Regressionstester:**
 - Enhetstester: `BidRulesTests.Validate_AmountBelowCurrentPricePlusIncrement_ReturnsError` (`100.00` och `100.49` med pris 100) och `Validate_AmountAtCurrentPricePlusIncrement_ReturnsNull` (`100.50`).
 - Integrationstester mot MySQL: `BidRepositoryTests.Create_BidBelowHighestBidPlusIncrement_IsRejected` (bud på 100, sedan 100,49 - exakt felmeddelande och bara ett bud sparat) och `Create_BidAtHighestBidPlusIncrement_IsSaved` (100, sedan 100,50 - båda sparade).
+- Postman (2026-12-10): anrop 18 (`150.49` efter budet 150 → 400 och exakt felmeddelande `Amount must be at least 150.50.`) och 19 (`150.50` → 201). Körs i CI och har körts mot Render.
+- Avsiktlig feländring i Postman (2026-12-10): `MinIncrement` ändrades tillfälligt till `0.49m`. Anrop 18 blev rött (201 i stället för 400, och inget felmeddelande), och 19 blev rött som följd, eftersom 150,49 då redan var högsta bud. 30 av 34 kontroller gröna, de 4 röda bara i anrop 18 och 19 ([bild 17](bidrag/Images/veronica/17-felandring-postman-rott-summering.png)). Återställd, 34 av 34 gröna.
 
 **Verifiering:**
 - Varv 1: rött först (2 av 14 enhetstester föll: `100.00` och `100.49` godkändes), grönt efter (14 av 14).
@@ -443,7 +445,7 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 **Varför vi behöver båda delarna:** Spärren gör att man bara hinner prova vanliga lösenord, och kravet gör att de vanligaste korta lösenorden inte går att välja. Men människor väljer ofta förutsägbara lösenord som ändå uppfyller kraven, till exempel `Sommaren2024`. En angripare, eller en AI som vet något om användaren (namn, födelseår, husdjur), börjar med sådana gissningar. Då kan det räcka med några tiotal försök.
 
 **Kända begränsningar:**
-- **Ingen spärr per IP-adress.** Vi valde att bara spärra per konto. Spärren per konto fungerar oavsett hur många datorer angriparen har, och det var huvudpoängen. En spärr per IP med gränsen 5 vore farlig för oss: bakom Azures lastbalanserare kan alla användare se ut att ha samma IP-adress, och i ett skolnätverk delar hela klassen en adress. Då skulle 5 felskrivningar från vem som helst spärra alla. En IP-spärr kräver `ForwardedHeaders` och en mycket högre gräns.
+- **Ingen spärr per IP-adress.** Vi valde att bara spärra per konto. Spärren per konto fungerar oavsett hur många datorer angriparen har, och det var huvudpoängen. En spärr per IP med gränsen 5 vore farlig för oss: bakom molntjänstens lastbalanserare kan alla användare se ut att ha samma IP-adress, och i ett skolnätverk delar hela klassen en adress. Då skulle 5 felskrivningar från vem som helst spärra alla. En IP-spärr kräver `ForwardedHeaders` och en mycket högre gräns.
 - **En angripare kan prova *ett* vanligt lösenord mot *många* konton** (password spraying). Spärren per konto stoppar inte det, men lösenordskraven gör det svårare.
 - **Vem som helst kan låsa ute någon annan i 5 minuter** genom att skriva fel lösenord med flit. Därför är spärren tillfällig och låser inte kontot för gott.
 - **Bara en server:** Räkningen sparas i serverns minne, precis som sessionerna. Den nollställs när appen startas om. Det räcker för oss.

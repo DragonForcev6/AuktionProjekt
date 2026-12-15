@@ -19,7 +19,7 @@ Alla varor och användare i testdatan är påhittade. **Vi auktionerar ut köksr
 | R-03 | Ett bud får vara högst **9 999 999 999,99 kr**. Det är det största belopp som får plats i databasens kolumn (`DECIMAL(12,2)`). | ✅ | `BidRulesTests`, TC-16, TC-22, TC-23; AV-02 |
 | R-04 | **Säljaren väljer startpris** när auktionen skapas. Det får vara **0 kr** (det är standard om inget anges), men aldrig minus. Bud på 0 kr eller minus nekas alltid. Första budet räknas som en höjning från startpriset och måste vara minst **0,50 kr högre än startpriset**. Med startpris 0 betyder det minst 0,50 kr. (Ersätter 1 kr-regeln från 2026-12-01. Eget startpris beslutat 2026-12-07.) | ✅ med startpris 0 · 🔨 eget startpris | `BidRulesTests`; AV-09; TC-24, TC-25 |
 | R-05 | Säljaren får **inte** buda på sin egen auktion. Svaret blir **403 Forbidden**. | 🔨 | AV-04; TC-18 |
-| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ med högsta bud · 🔨 startpris | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19 |
+| R-06 | Ett nytt bud måste vara minst **0,50 kr högre än nuvarande pris**. Nuvarande pris är det högsta budet hittills, eller startpriset om ingen har budat än. Är högsta budet 100 kr måste nästa vara minst 100,50 kr. Både 100,49 och 100 nekas med **400 Bad Request**. | ✅ med högsta bud · 🔨 startpris | `BidRulesTests`, `BidRepositoryTests`; AV-05; TC-19; Postman-anrop 18 och 19 |
 | R-07 | Bud tas emot till och med sluttiden. Bud efter sluttiden nekas med **409 Conflict** och meddelandet "The auction has ended." | ✅ | `AuctionRulesTests` (före, exakt vid och efter sluttiden); AV-12, AV-13 |
 | R-08 | Det är servern som bestämmer budets tid (i UTC), inte den som budar. | ✅ | Koden i `BidRepository` |
 | R-09 | Beloppet får skickas **både som tal och som text**: `100` och `"100"` fungerar båda. Samma regler (R-02 till R-06) gäller ändå, så `"10.555"` nekas precis som `10.555`. | ✅ (fungerade redan) | AV-03; TC-17; Postman-anrop 16 och 17 |
@@ -49,7 +49,7 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | R-25 | Efter **5 misslyckade inloggningar** mot **samma konto** är kontot spärrat i **5 minuter**. Under tiden svarar inloggningen **429 Too Many Requests**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren. Spärren gäller kontot, oavsett om man loggar in med e-post eller användarnamn. | ✅ för e-post · 🔨 användarnamn (kommer med R-23) | `LoginAttemptTrackerTests`, `LoginBlockTests`; AV-14; TC-26 |
 | R-26 | Ett användarnamn måste ha **1–50 tecken** och får inte innehålla mellanslag. E-posten måste ha ett giltigt format och högst **254 tecken**. Annars nekas registreringen med 400. | ✅ | `UserRegistrationRulesTests` (gränsvärden 50/51 och 254/255) |
 
-**Inte spärr per IP-adress:** På Azure och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
+**Inte spärr per IP-adress:** I molnet och i skolnätverk kan många användare dela samma IP-adress. En spärr per IP skulle då låsa ute alla. Se kända begränsningar i AV-14.
 
 ## Användare och behörighet
 
@@ -101,4 +101,5 @@ Alla beslut vi har tagit i gruppen, i den ordning de togs.
 | 2026-12-07 | Listan kan sorteras på namn, nuvarande bud, antal bud och säljare. Avslutade auktioner visas bara med ett filter (R-32, R-33). |
 | 2026-12-07 | Admin kan ta bort en auktion när som helst (R-22). |
 | 2026-12-07 | Vi driftsätter på **Azure**: App Service för API:et och Azure Database for MySQL. Skäl: stöd för .NET direkt, riktig MySQL, HTTPS ingår (behövs för sessionskakan i Production), färdiga GitHub Actions för deploy, och studentkonto utan kreditkort. |
+| 2026-12-10 | Vi driftsätter på **Render** i stället för Azure, efter beslut från läraren. Varken Azure for Students eller ett vanligt Azure-konto gick att skapa. Render bygger API:et från `Dockerfile`, och MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt) eftersom Render inte har MySQL. |
 | 2026-12-10 | Produktlistan i `Insert_Data.sql` (tabellen `Köksredskap`) behålls som den är, trots riktiga produktnamn. Den används inte av API:et eller testerna. Användare, auktioner och bud i testerna är påhittade. |
