@@ -54,16 +54,16 @@ public class LoginWithUsernameTests : IClassFixture<MySqlFixture>, IAsyncLifetim
     }
 
     [Fact] // R-25
-    public async Task Login_FailuresWithEmailAndUsername_CountTogether_Return429()
+    public async Task Login_FailuresWithEmailAndUsername_CountTogether_Returns429()
     {
         var hash = new PasswordHasher<User>().HashPassword(null!, "AnnaPassword123!");
-        await users.Create("anna", "anna@exampel.test", hash);
+        await users.Create("anna", "anna@example.test", hash);
         var client = factory.CreateClient();
 
         for (int i = 0; i < 3; i++)
         {
             await client.PostAsJsonAsync("/api/auth/login",
-                new { email = "anna@exampel.test", password = "WrongPassword!"});
+                new { email = "anna@example.test", password = "WrongPassword!"});
         }
 
         for (int i = 0; i < 2; i++)

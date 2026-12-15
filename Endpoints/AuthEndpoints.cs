@@ -25,19 +25,25 @@ public static class AuthEndpoints
             if (login.Length > 254)
                 return Results.BadRequest(new { message = "Email or username and password are required." });
 
-            // AV-14: spärrat konto får 429 innan databasen ens används
+            // AV-14: inmatning som inte är ett konto spärras på texten, innan databasen används
             if (tracker.IsBlocked(login))
                 return Results.Json(new { message = "Too many failed login attempts. Try again later." },
                     statusCode: StatusCodes.Status429TooManyRequests);
 
             var user = useUsername ? await repository.GetByUsername(login) : await repository.GetByEmail(login);
+            // R-25: spärren räknas per konto, så e-post och användarnamn delar räknare
+            string key = user is null ? login : $"user:{user.Id}";
+            if (tracker.IsBlocked(key))
+                return Results.Json(new { message = "Too many failed login attempts. Try again later." },
+                    statusCode: StatusCodes.Status429TooManyRequests);
+
             if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, data.Password)
                 == PasswordVerificationResult.Failed)
             {
-                tracker.RegisterFailure(login);
+                tracker.RegisterFailure(key);
                 return Results.Unauthorized();
             }
-            tracker.Reset(login);
+            tracker.Reset(key);
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
             return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email) });
