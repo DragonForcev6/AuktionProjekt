@@ -49,13 +49,14 @@ public class InvalidRequestTests : IClassFixture<ApiWebApplicationFactory>
         Assert.Contains("ConnectionStrings:AuctionDatabase", ex.ToString());
     }
 
-    [Fact] // R-23
+    [Fact] // R-23: man loggar in med e-post ELLER användarnamn, inte båda
     public async Task Login_WithBothEmailAndUsername_Returns400()
     {
+        // Gör: skicka både e-post och användarnamn
         var response = await client.PostAsJsonAsync("/api/auth/login",
-            new { username = "anna", email = " anna@example.test ", password = "DemoPassword123!" });
+            new { username = "anna", email = "anna@example.test", password = "DemoPassword123!" });
 
-        // Kontrollera
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); 
+        // Kontrollera: 400 redan innan databasen används (därför räcker låtsasdatabasen)
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }
