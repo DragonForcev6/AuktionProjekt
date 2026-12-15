@@ -122,13 +122,15 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen. Regeln bestämd 2026-12-01: 403 Forbidden (R-05). Issue #11 |
+| Status | 🔴 Öppen för automatiska regressionstester. Kodändringen och manuellt Postman-omtest (403) är gjorda. Regeln bestämd 2026-12-01: 403 Forbidden (R-05). Issue #11 |
 | Hittad | 2026-11-29, utforskande testning (TC-18). Syntes igen 2026-12-02 i Postman, där säljarens bud gav 201 |
 | Allvarlighet | Hög: säljaren kan driva upp priset på sin egen vara |
 | Felanalys | **Krav saknas**: det fanns varken regel eller kontroll |
 
 **Beslut:** Säljaren får inte buda på sin egen auktion, och svaret ska vara 403.
-**Förslag på rättning:** En kontroll i budlogiken, som behöver veta auktionens säljare (`SellerId`). Enhetstest med en testdubbel, plus ett API-test.
+**Genomförd ändring:** `Endpoints/BidEndpoints.cs` kontrollerar auktionens `SellerId` mot den inloggade användaren och svarar 403 när säljaren försöker buda på sin egen auktion. Manuell Postman-omtestning gav 403 (TC-18, session 5 i [MANUAL_TESTS.md](MANUAL_TESTS.md)).
+
+**Kvar:** Lägg till automatiskt enhets-/regressionstest och API-test som låser beteendet. AV-04 förblir öppen tills dessa tester finns.
 
 ---
 
@@ -445,7 +447,7 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 **Varför vi behöver båda delarna:** Spärren gör att man bara hinner prova vanliga lösenord, och kravet gör att de vanligaste korta lösenorden inte går att välja. Men människor väljer ofta förutsägbara lösenord som ändå uppfyller kraven, till exempel `Sommaren2024`. En angripare, eller en AI som vet något om användaren (namn, födelseår, husdjur), börjar med sådana gissningar. Då kan det räcka med några tiotal försök.
 
 **Kända begränsningar:**
-- **Ingen spärr per IP-adress.** Vi valde att bara spärra per konto. Spärren per konto fungerar oavsett hur många datorer angriparen har, och det var huvudpoängen. En spärr per IP med gränsen 5 vore farlig för oss: bakom Azures lastbalanserare kan alla användare se ut att ha samma IP-adress, och i ett skolnätverk delar hela klassen en adress. Då skulle 5 felskrivningar från vem som helst spärra alla. En IP-spärr kräver `ForwardedHeaders` och en mycket högre gräns.
+- **Ingen spärr per IP-adress.** Vi valde att bara spärra per konto. Spärren per konto fungerar oavsett hur många datorer angriparen har, och det var huvudpoängen. En spärr per IP med gränsen 5 vore farlig för oss: bakom molntjänstens lastbalanserare kan alla användare se ut att ha samma IP-adress, och i ett skolnätverk delar hela klassen en adress. Då skulle 5 felskrivningar från vem som helst spärra alla. En IP-spärr kräver `ForwardedHeaders` och en mycket högre gräns.
 - **En angripare kan prova *ett* vanligt lösenord mot *många* konton** (password spraying). Spärren per konto stoppar inte det, men lösenordskraven gör det svårare.
 - **Vem som helst kan låsa ute någon annan i 5 minuter** genom att skriva fel lösenord med flit. Därför är spärren tillfällig och låser inte kontot för gott.
 - **Bara en server:** Räkningen sparas i serverns minne, precis som sessionerna. Den nollställs när appen startas om. Det räcker för oss.

@@ -34,7 +34,7 @@ public static class AuthEndpoints
             tracker.Reset(email);
             context.Session.Clear();
             context.Session.SetInt32("UserId", user.Id);
-            return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email) });
+            return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email, user.IsAdmin) });
         });
         group.MapGet("", async (HttpContext context, UserRepository repository) =>
         {
@@ -42,7 +42,7 @@ public static class AuthEndpoints
             if (id is null) return Results.Unauthorized();
             var user = await repository.GetById(id.Value);
             return user is null ? Results.Unauthorized()
-                : Results.Ok(new { authenticated = true, user = new UserResponseDto(user.Id, user.Email) });
+                : Results.Ok(new { authenticated = true, user = new UserResponseDto(user.Id, user.Email, user.IsAdmin) });
         });
         group.MapDelete("", (HttpContext context) =>
         {

@@ -6,9 +6,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ## Bestämt, ska byggas (med TDD)
 
-- [ ] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
-  - Svaret ska vara **403 Forbidden**: anropet är rätt skrivet, men användaren har inte rätt att göra det.
-  - Enhetstest med en testdubbel för auktionens säljare, plus ett API-test.
+- [x] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
+  - Kodändringen, manuellt Postman-omtest (403) och API-regressionstestet är klara; testet finns i `AdminAuthorizationTests`.
   - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
 
 ### Nya funktioner (beslut 2026-12-07, se [REQUIREMENTS.md](REQUIREMENTS.md))
@@ -18,9 +17,9 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Eget startpris** (R-04, R-06). Regeln är förberedd: `BidRules.Validate` tar emot `currentPrice`, så när startpriset finns i databasen behöver `BidRepository.Create` bara skicka högsta budet, eller startpriset om det inte finns några bud (AV-05).
 - [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
 - [ ] **Kategori på auktioner** (R-31). Peter.
-- [ ] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).
+- [x] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).
 - [ ] **Mina auktioner** (även de som inte har startat) och **auktioner jag har budat på** (R-34).
-- [ ] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Andra får 403 (R-22).
+- [x] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Utan session 401, vanlig användare 403, admin 204 och efterföljande GET 404 (R-22; Postman, session 5 i `MANUAL_TESTS.md`).
 - [ ] **401 och 403 testade** på alla skyddade endpoints.
   - [x] `GET /api/users/{id}` utan inloggning → 401 (`UserProfileTests`, 2026-12-08).
   - [ ] `GET /api/users/{id}` för någon annans profil → 403 (kräver inloggning, alltså databas eller Postman).
@@ -35,8 +34,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Produkter:** Beslut 2026-12-03: köksredskap, påhittade.
   - [ ] Använd köksredskap som auktionsnamn i testdata och Postman, t.ex. "Gjutjärnsgryta 4 l" i stället för "Gammal synt".
 - [x] **AV-12, statuskod för bud efter sluttiden:** Beslut 2026-12-04: 409 Conflict, Peters lösning.
-- [x] **Molntjänst:** Beslut 2026-12-07: **Azure**, med App Service för API:et och Azure Database for MySQL. Skälen står i beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
-  - [ ] Bestäm vem som skapar *Azure for Students*-kontot och resurserna. Tänk på att stänga av dem efter inlämningen, så att krediten inte tar slut.
+- [x] **Molntjänst:** Beslut 2026-12-10: **Render** (läraren), i stället för Azure som vi valde 2026-12-07. Azure-kontot gick inte att skapa. Se beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
+  - [x] MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt), eftersom Render inte har MySQL. Veronica satte upp Render och Aiven (2026-12-10).
 - [x] **Funktioner och regler:** Beslut 2026-12-07 om inloggning, startpris, kategori, starttid, sortering, filter och admin. Se "Nya funktioner" ovan.
   - [ ] Kvar att bestämma: hur man blir admin, statuskod för bud före starttiden, standardsortering.
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (2026-11-30). Alla är inbjudna.
@@ -51,7 +50,11 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
   - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` på Azure och en högre gräns. Se kända begränsningar i AV-14.
 - [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
-- [ ] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
+- [x] **Postman, AV-04:** Säljaren försökte buda på sin egen auktion → 403 (2026-12-13; `MANUAL_TESTS.md`, session 5).
+  - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` i molnet och en högre gräns. Se kända begränsningar i AV-14.
+- [ ] **Driftsättning:** Till Render, se [PIPELINE.md](PIPELINE.md). Deploy-jobbet är klart (2026-12-10) och körs bara efter merge när testerna är gröna. Render och Aiven är uppsatta och API:et är live på https://auktioner-api.onrender.com (2026-12-10). Kvar: deploy hooken i GitHub Secrets.
+- [x] **Postman efter driftsättning:** Samlingen körd mot Render: 34 av 34 kontroller gröna (2026-12-10). Görs för hand i Postman med en egen environment, inte i CI.
+- [x] **Postman när AV-04 är klar:** Ett anrop där säljaren budar på sin egen auktion → 403.
 - [x] **Postman, läsa utan att vara inloggad:** Visa att `GET /api/auctions` och `GET /api/auctions/{id}/bids` ger 200 utan inloggning. Klart med anrop 10b och 10c (2026-12-07).
 - [x] **Postman, minsta höjning (AV-05):** Anrop 18 (150,49 → 400 med exakt felmeddelande) och 19 (150,50 → 201), efter anrop 16 som lägger budet 150 (2026-12-10).
 - [x] **Gitleaks:** Letar efter lösenord och nycklar i hela git-historiken (jobbet `secret-scan` i `ci.yml`, 2026-12-10). Kvar: lägg till det som krav i rulesetet efter merge, och en demo-PR som visar att det blir rött.

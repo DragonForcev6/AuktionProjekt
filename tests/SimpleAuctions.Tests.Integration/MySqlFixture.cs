@@ -1,5 +1,7 @@
 using System.Text;
+using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
+using SimpleAuctions.Models;
 using Testcontainers.MySql;
 
 namespace SimpleAuctions.Tests.Integration;
@@ -31,16 +33,30 @@ public class MySqlFixture : IAsyncLifetime
     // Känd testdata: töms och läggs in på nytt för varje test.
     public async Task ResetAsync()
     {
+        var hasher = new PasswordHasher<User>();
+        var regularUser = new User(3, "user@example.test", "", "normaluser", false);
+        var adminUser = new User(4, "admin@example.test", "", "adminuser", true);
+        var regularPasswordHash = hasher.HashPassword(regularUser, "UserPassword123!");
+        var adminPasswordHash = hasher.HashPassword(adminUser, "AdminPassword123!");
+
         await using var connection = new MySqlConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-             DELETE FROM `Bud`; DELETE FROM `Auktioner`; DELETE FROM `Användare`;
-            INSERT INTO `Användare` (id, email, password_hash) VALUES
-                (1, 'seller@example.test', 'not-a-real-hash'),
-                (2, 'buyer@example.test',  'not-a-real-hash');
+            DELETE FROM `Bud`;
+            DELETE FROM `Auktioner`;
+            DELETE FROM `Användare`;
+
+            INSERT INTO `Användare` (id, email, password_hash, username, is_admin) VALUES
+                (1, 'seller@example.test', 'not-a-real-hash', 'seller', FALSE),
+                (2, 'buyer@example.test', 'not-a-real-hash', 'buyer', FALSE),
+                (3, 'user@example.test', @regularPasswordHash, 'normaluser', FALSE),
+                (4, 'admin@example.test', @adminPasswordHash, 'adminuser', TRUE);
+
             INSERT INTO `Auktioner` (id, name, end_time, seller_id) VALUES
                 (1, 'Testauktion', '2030-01-01 12:00:00', 1);
             """, connection);
+        command.Parameters.AddWithValue("@regularPasswordHash", regularPasswordHash);
+        command.Parameters.AddWithValue("@adminPasswordHash", adminPasswordHash);
         await command.ExecuteNonQueryAsync();
     }
 }

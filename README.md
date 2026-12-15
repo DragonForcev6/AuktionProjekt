@@ -2,6 +2,12 @@
 
 Ett litet auktions-API som vi bygger vidare på i kursen **Test, integration, leverans**. Det är skrivet i C#/.NET 10 som ett Minimal API, med MySQL som databas och vanliga SQL-frågor via MySqlConnector. Upplägget följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursens guider om REST och sessionsinloggning.
 
+## Driftsatt API
+
+API:et är driftsatt på **https://auktioner-api.onrender.com** (Render, med MySQL-databasen på Aiven). Prova till exempel `GET https://auktioner-api.onrender.com/api/auctions`.
+
+Gratisnivån somnar efter cirka 15 minuter utan anrop, så det första anropet kan ta ungefär en minut. Hur driftsättningen går till står i [PIPELINE.md](docs/PIPELINE.md).
+
 ## Kom igång
 
 Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (till exempel MySQL 8.4).
@@ -126,9 +132,11 @@ GitHub Actions kör två workflows vid varje pull request och varje push till `m
 1. **`ci.yml`**
    - **`build-and-test`** bygger API:et, stoppar om något NuGet-paket har en känd säkerhetsbrist av nivå High eller Critical (dependency gate) och kör enhets-, API- och integrationstesterna. Resultaten sparas som artefakten `testresultat`.
    - **`api-postman`** startar MySQL och API:et och kör Postman-samlingen med Newman. Resultatet sparas som artefakten `postman-resultat`.
+   - **`secret-scan`** letar efter lösenord, nycklar och tokens i hela git-historiken med Gitleaks.
+   - **`deploy`** driftsätter till Render, men bara efter en merge till `main` och när de tre jobben ovan är gröna. Deploy-hooken ligger som secret i GitHub-miljön `production`.
 2. **`codeql.yml`** söker efter säkerhetsproblem i koden (statisk kodanalys). Den körs också varje måndag. Fynden syns under *Security → Code scanning*.
 
-En pull request kan inte slås ihop med `main` förrän båda CI-jobben är gröna, CodeQL inte har hittat något av nivå High eller Critical och någon annan har godkänt den.
+En pull request kan inte slås ihop med `main` förrän `build-and-test`, Postman-jobbet och Gitleaks är gröna, CodeQL inte har hittat något av nivå High eller Critical och någon annan har godkänt den.
 
 Mer om pipelinen finns i [PIPELINE.md](docs/PIPELINE.md). Öppna fel finns som [GitHub-issues](https://github.com/DragonForcev6/AuktionProjekt/issues).
 
@@ -137,6 +145,7 @@ Mer om pipelinen finns i [PIPELINE.md](docs/PIPELINE.md). Öppna fel finns som [
 | Fil | Vad du hittar där |
 | --- | --- |
 | `docs/REQUIREMENTS.md` | Auktionsreglerna, gränsfallen och alla beslut vi har tagit |
+| `docs/TESTPLAN.md` | Vad vi testar, vilka risker vi prioriterar, testmetoder, testdata och testmiljöer |
 | `docs/MANUAL_TESTS.md` | Våra manuella tester och vad de gav |
 | `docs/BUGS.md` | Alla fel och avvikelser (`AV-xx`), varför de uppstod och hur de rättades |
 | `docs/PIPELINE.md` | Vad CI/CD-pipelinen kontrollerar och varför |
@@ -148,3 +157,5 @@ Mer om pipelinen finns i [PIPELINE.md](docs/PIPELINE.md). Öppna fel finns som [
 Inloggningen bygger på kursens exempel med `HttpContext.Session`. Lösenorden hashas med ASP.NET Cores `PasswordHasher`, och hashen skickas aldrig tillbaka till klienten.
 
 Sessionerna ligger i serverns minne. De försvinner när appen startas om och delas inte mellan flera servrar. I produktionsläge kräver sessionskakan HTTPS. Lösenord måste ha minst 12 tecken med stor och liten bokstav och siffra, och efter 5 felaktiga inloggningar spärras kontot i 5 minuter (429, se AV-14 i [BUGS.md](docs/BUGS.md)). Innan API:et används på riktigt behövs mer: riktig autentisering, nya sessioner efter inloggning och CSRF-skydd.
+
+I molnet nollställs sessionerna och inloggningsspärren varje gång Render startar om API:et, till exempel när gratisnivån har somnat. Databasen på Aiven körs på provkrediter som tar slut omkring 2027-01-09.
