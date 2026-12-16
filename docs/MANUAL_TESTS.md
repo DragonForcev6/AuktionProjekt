@@ -105,6 +105,22 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 
 Resultaten ovan är manuella Postman-kontroller. De ska inte tolkas som att automatiska testkörningar har körts.
 
+## Session 6: Startpris och beskrivning (2026-12-16)
+
+**Miljö:** API:et lokalt på `http://localhost:5000`, MySQL 8.4 i Docker. Anropen ligger i en egen Postman-samling (`Sandra R-04 manuellt`) och körs inte i CI. En säljare och en köpare registrerades först. Auktionen i TC-30 fick id 2.
+
+| ID | Förutsättning och anrop | Förväntat | Faktiskt | Status |
+| --- | --- | --- | --- | --- |
+| TC-30 | Inloggad som säljare; `POST /api/auctions` med `startPrice` 100.50 och en beskrivning | 201; svaret visar startpris och beskrivning | 201; `startPrice` 100.50 och beskrivningen sparades | ✅ R-04 |
+| TC-31 | Som TC-30 men `startPrice` -1 | 400, `Start price must not be negative.` | 400 med samma meddelande | ✅ |
+| TC-32 | Som TC-30 men `startPrice` 10.555 | 400, `Start price must have at most two decimal places.` | 400 med samma meddelande | ✅ |
+| TC-33 | Som TC-30 men utan `startPrice` och `description` | 201; `startPrice` 0 och `description` null | 201; 0 och null | ✅ |
+| TC-34 | `GET /api/auctions/2` | 200; svaret visar `startPrice` och `description` | 200; båda syns | ✅ |
+| TC-35 | Inloggad som köpare; första budet på auktion 2 är 100.99 | 400, `Amount must be at least 101.00.` | 400 med samma meddelande | ✅ R-06 |
+| TC-36 | Som TC-35 men 101.00 | 201 | 201 | ✅ R-06 |
+
+Resultaten ovan är manuella Postman-kontroller.
+
 ## Vilka tester har vi gjort automatiska?
 
 | Testfall | Testnivå | Varför den nivån | Status |
@@ -129,6 +145,7 @@ Resultaten ovan är manuella Postman-kontroller. De ska inte tolkas som att auto
 | TC-18/AV-04 | Integrationstest av API:t mot MySQL | Kontrollera att säljaren får 403 när hen försöker buda på sin egen auktion och att inget bud sparas | ✅ `AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid`; manuellt omtest i session 5 |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
 | TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |
+| Startpris och beskrivning (R-04, R-06, TC-30–TC-36) | Enhetstest (`AuctionRules`) och integrationstest (`AuctionRepository`, `BidRepository`) | Reglerna för startpriset testas utan databas. Att startpris och beskrivning sparas, och att första budet jämförs med startpriset, kräver riktig MySQL. Endpointen kräver inloggning, och inloggning kräver databas, så den testades manuellt i Postman. | ✅ `ValidateStartPrice` (sex fall), `Create_WithStartPriceAndDescription_IsSavedAndReadBack`, `Create_WithoutStartPrice_DefaultsToZero`, `Create_FirstBidBelowStartPricePlusIncrement_IsRejected`, `Create_FirstBidAtStartPricePlusIncrement_IsSaved`. Tre TDD-varv med röda tester först (2026-12-14–15) |
 
 ## Vad gav de manuella testerna oss?
 

@@ -37,7 +37,7 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 | **Enhetstester** | Testa en regel isolerat, snabbt och med många gränsvärden. Bra för TDD. | `BidRulesTests` (gränser för belopp), `AuctionRulesTests` och `LoginAttemptTrackerTests` med en **fejkad klocka** (testdubbel), så att "exakt vid sluttiden" kan testas utan att vänta. |
 | **Integrationstester** | Visa att koden och en riktig databas fungerar ihop. | `BidRepositoryTests` mot MySQL i Docker: bud på maxbeloppet sparas (TC-23), och för låga bud nekas när högsta budet hämtas ur databasen (AV-05). |
 | **API-tester** (`WebApplicationFactory`) | Testa hela vägen genom API:et: statuskoder, felhantering och inloggning. | AV-01 (trasig JSON ger 400), AV-06 (appen vägrar starta utan anslutningssträng), AV-07 (401 före 400), AV-14 (429). |
-| **Postman/Newman** | Testa API:et som en riktig klient, med riktig databas och sessionskaka. Körs i CI och kan köras mot molnet. | 20 anrop och 30 kontroller: registrering, in- och utloggning, auktioner och bud. |
+| **Postman/Newman** | Testa API:et som en riktig klient, med riktig databas och sessionskaka. Körs i CI och kan köras mot molnet. | 22 anrop och 34 kontroller: registrering, in- och utloggning, auktioner och bud. |
 | **Kodgranskning** | Hitta fel som inga tester letar efter. | AV-10 (språkinställning), AV-11 (CI installerade aldrig .NET), AV-13 (fel jämförelse vid sluttiden). |
 | **Statisk analys och dependency gate** | Hitta kända säkerhetsproblem i koden och i paketen. | CodeQL och kontroll av NuGet-paket. Merge stoppas vid fynd av nivå High eller Critical. |
 | **Avsiktlig feländring** | Visa att ett test faktiskt fångar felet det ska fånga. | `DECIMAL(11,2)` gjorde TC-23 rött. `MinAmount` 0,40 gjorde pipelinen röd. `<` till `<=` gjorde gränstestet för AV-05 rött. |
@@ -65,14 +65,14 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 
 ## 4. Resultat, avvikelser och begränsningar
 
-**Läget 2026-12-10** (på `main`):
+**Läget 2026-12-16** (på `main`):
 
 | Testnivå | Antal | Resultat |
 | --- | --- | --- |
-| Enhetstester | 35 | Alla gröna |
-| API-tester | 7 | Alla gröna |
-| Integrationstester | 3 | Alla gröna |
-| Postman i CI | 20 anrop, 30 kontroller | Alla gröna |
+| Enhetstester | 41 | Alla gröna |
+| API-tester | 8 | Alla gröna |
+| Integrationstester | 25 | Alla gröna |
+| Postman i CI | 22 anrop, 34 kontroller | Alla gröna |
 | CodeQL | – | 0 fynd |
 
 **Avvikelser:** 14 loggade i [BUGS.md](BUGS.md). 12 är åtgärdade, 1 är accepterad (AV-03) och 1 är öppen (AV-04).
@@ -89,9 +89,8 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 
 - **Samtidiga bud** är inte hanterade. Två bud som kommer exakt samtidigt kan båda läsa samma högsta bud och båda godkännas. En lösning är att låsa auktionen medan budet kontrolleras.
 - **AV-04** (säljaren kan buda på sin egen auktion) är inte rättad.
-- **Nya funktioner** som är beslutade men inte byggda, och därför inte testade: eget startpris, starttid, kategorier, listor med filter och sortering, mina auktioner och admin (R-22, R-30 till R-34).
+- **Nya funktioner** som är beslutade men inte byggda, och därför inte testade: starttid, kategorier och mina auktioner (R-30, R-31, R-34).
 - **403** är inte testat för andras profiler eller admin-åtgärder.
-- **AV-05** testas inte i Postman än (bud på 100,49 → 400 och 100,50 → 201).
 - **Exakt vid sluttiden** testas med enhetstester, men att endpointen svarar 409 är bara testat för hand.
 - **Inloggningsspärren** har kända begränsningar, se AV-14.
 - **I molnet** testas bara det som Postman-samlingen täcker. Enhets- och integrationstesterna körs i CI, inte mot molnet.
@@ -102,3 +101,4 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 | --- | --- | --- |
 | 2026-12-10 | Första versionen | Sandra |
 | 2026-12-11 | Rättade testdatan för integrationstesterna och hur lösenorden hanteras i CI. Molnet är nu Render och Aiven. Höjde risken för molnet till Hög och lade till risken för läckta lösenord (efter Veronicas granskning) | Sandra |
+| 2026-12-16 | Nya antal tester, Postman 22 anrop och 34 kontroller, eget startpris och AV-05 i Postman borttagna från begränsningarna | Sandra |
