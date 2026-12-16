@@ -31,12 +31,16 @@ public class BidRepository(IConfiguration configuration)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+         // Finns auktionen? Hämta samtidigt startpriset (R-04).
+        decimal startPrice;
         await using (var command = new MySqlCommand(
-            "SELECT id FROM `Auktioner` WHERE id = @id;", connection))
+            "SELECT start_price FROM `Auktioner` WHERE id = @id;", connection))
         {
             command.Parameters.AddWithValue("@id", auctionId);
-            if (await command.ExecuteScalarAsync() is null)
+            var value = await command.ExecuteScalarAsync();
+            if (value is null)
                 return (null, "Auction not found.", false);
+            startPrice = Convert.ToDecimal(value);
         }
 
         // AV-05, R-06: hämta högsta budet så att regeln kan jämföra med det
@@ -49,7 +53,8 @@ public class BidRepository(IConfiguration configuration)
             highestBid = value is null or DBNull ? null : Convert.ToDecimal(value);
         }
 
-        string? error = BidRules.Validate(amount, highestBid);
+        // R-06: nuvarande pris är högsta budet, eller startpriset om ingen har budat än
+        string? error = BidRules.Validate(amount, highestBid ?? startPrice);
         if (error is not null)
             return (null, error, true);
 

@@ -6,6 +6,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ## Bestämt, ska byggas (med TDD)
 
+- [x] **Visa vinnaren för en avslutad auktion:** svaret visar högsta budgivarens id och användarnamn. `AuctionWinnerEndpointTests` (3/3 godkända, 2026-12-15).
+- [x] **Buda på en auktion som inte finns ger 404:** `AdminAuthorizationTests.PlaceBid_WhenAuctionDoesNotExist_Returns404` (1/1 godkänt, 2026-12-15).
 - [x] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
   - Kodändringen, manuellt Postman-omtest (403) och API-regressionstestet är klara; testet finns i `AdminAuthorizationTests`.
   - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.
@@ -14,7 +16,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 - [ ] **Databasändringarna först, i en gemensam PR:** beskrivning, startpris, starttid, kategori (egen tabell) i `Database/Database.sql`. Kategorierna finns än så länge bara i Peters lokala databas (DBeaver) och måste in i skriptet, annars har varken vi andra eller CI dem.
 - [x] **Inloggning med användarnamn eller e-post** (R-23), med spärren per konto (R-25). Veronica, 2026-12-15.
-- [ ] **Eget startpris** (R-04, R-06). Regeln är förberedd: `BidRules.Validate` tar emot `currentPrice`, så när startpriset finns i databasen behöver `BidRepository.Create` bara skicka högsta budet, eller startpriset om det inte finns några bud (AV-05).
+- [x] **Eget startpris och beskrivning** (R-04, R-06). Första budet måste vara minst 0,50 kr över startpriset. Sandra, 2026-12-16.
 - [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
 - [ ] **Kategori på auktioner** (R-31). Peter.
 - [x] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).

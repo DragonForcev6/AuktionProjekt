@@ -68,6 +68,27 @@ Logg över mitt arbete i projektet, som underlag för individuell rapport och re
 
 **Kvarvarande risk:** samtidiga bud kan båda läsa samma högsta bud och båda godkännas. Dokumenterat i BUGS.md och ska med i testplanen.
 
+## 2026-12-14–16: Startpris och beskrivning (R-04) med TDD i tre varv
+
+**Varv 1, reglerna (enhetstester):** `AuctionRules.ValidateStartPrice` nekar minus, fler än två decimaler och belopp över maxbeloppet. Testerna var röda först (3 av 41), sedan grönt.
+
+**Varv 2, databasen (integrationstester):** Nya `AuctionRepositoryTests`. Startpris och beskrivning sparades inte (`Expected 100.50, Actual 0`). Efter ändringen i `AuctionRepository` gröna.
+
+**Varv 3, första budet:** Med startpris 100 godkändes ett första bud på 100.49 (`Actual: null`). `BidRepository` hämtar nu startpriset och jämför med det om det inte finns några bud (`highestBid ?? startPrice`).
+
+**Endpointen:** `startPrice` och `description` kan skickas med när man skapar en auktion. Testad manuellt i Postman (TC-30–TC-36, session 6 i MANUAL_TESTS), eftersom endpointen kräver inloggning och API-testerna inte har någon databas.
+
+**Merge med Peters PR #51:** Vi hade ändrat `AuctionRepository.cs` båda två, och båda hade skapat `AuctionRepositoryTests.cs`. I den sammanslagna versionen behövde Peters `GetAll` också läsa `start_price` och `description`, annars hade listningen gett 500. Peters integrationstester för `GetAll` hade fångat det.
+
+**Lärt mig:** Postman för manuella tester (egen samling, environment, session via cookie). Felsökning när API:et svarade 500: orsaken står i API:ets terminal och inte i Postman.
+
+## 2026-12-14–16: Granskningar
+
+- **#44 (Gitleaks):** Föreslog att kontrollera nedladdningen mot en kontrollsumma. Genomfört i #47.
+- **#47:** Föreslog att kontrollsumman skulle stå direkt i `ci.yml` i stället för att hämtas från samma release. Genomfört.
+- **#45 (Postman 18/19) och #46 (Render-deploy):** Föreslog att deploy-jobbet skulle bli rött i stället för att hoppas över när deploy-hooken saknas. Genomfört.
+
+
 ## AI-stöd och kontroll
 
 - AI användes för att förstå uppgiften, som stöd vid kodgranskning och för förslag på test och rättning för AV-10.

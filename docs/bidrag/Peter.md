@@ -803,7 +803,7 @@ The seller restriction is implemented in `Endpoints/BidEndpoints.cs`,
 where the authenticated user's ID is compared with the auction's
 `SellerId` before accepting the bid.
 
-AV-04 remains open for automated regression coverage: add a unit-level
+AV-04 automated regression covered;
 test for the seller restriction and an API test that verifies the 403
 response. The manual Postman retest is recorded as TC-18 in
 `docs/MANUAL_TESTS.md`. Admin deletion cases are documented there as
@@ -860,3 +860,52 @@ The normal-user account from the `MySqlFixture` is documented in the
 MySQL container started by integration tests. The Postman Compose
 environment uses a separate database and does not seed this account
 automatically.
+
+-----------------------------------------------------------------------
+
+# December 15, 2026 -- Auction Winner and Missing-Auction Bid Tests
+
+## Purpose
+
+This session covered two API behaviors:
+
+- An ended auction shows the highest bidder as the winner, including the
+  bidder's ID and username.
+- Trying to bid on an auction that does not exist returns **404 Not Found**.
+
+## Ended-auction winner tests
+
+The new integration test class is
+`tests/SimpleAuctions.Tests.Integration/AuctionWinnerEndpointTests.cs`.
+It uses the disposable MySQL database from `MySqlFixture` and reads the
+auction through `GET /api/auctions/{id}`.
+
+| Scenario | Expected result | Automated test | Result |
+| --- | --- | --- | --- |
+| Ended auction with bids of 10.50 and 11.00 | `ended: true`; `currentPrice: 11.00`; winner is user ID 3, username `normaluser` | `GetAuction_WhenEndedWithBids_ReturnsHighestBidderAsWinner` | **PASS** |
+| Active auction with a bid | `ended: false`; `winner: null` | `GetAuction_WhenActiveWithBid_DoesNotReturnWinner` | **PASS** |
+| Ended auction without bids | `ended: true`; `currentPrice: null`; `winner: null` | `GetAuction_WhenEndedWithoutBids_ReturnsNoWinner` | **PASS** |
+
+**Test run:** 3 passed, 0 failed, 0 skipped. Build succeeded.
+
+## Bid on an unknown auction
+
+The test was added to
+`tests/SimpleAuctions.Tests.Integration/AdminAuthorizationTests.cs`,
+which already provides an authenticated API client and the MySQL fixture.
+It sends `POST /api/auctions/999/bids` with an amount of 10 as a logged-in
+user.
+
+**Expected and actual:** `404 Not Found`; no bid was saved. The test
+`PlaceBid_WhenAuctionDoesNotExist_Returns404` passed (1 passed, 0 failed,
+0 skipped; build succeeded).
+
+The endpoint already checked whether the auction exists before processing
+the bid, so this session added regression coverage for the missing error
+case rather than changing that behavior.
+
+## Conclusion
+
+Both requested behaviors are covered by passing API integration tests.
+The winner tests also confirm that active auctions do not show a winner
+and ended auctions without bids return no winner.
