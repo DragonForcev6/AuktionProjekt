@@ -62,10 +62,11 @@ public class MyAuctionsTests : IClassFixture<MySqlFixture>, IAsyncLifetime, IDis
         var kastrull = await auctions.Create("Kastrull", DateTimeOffset.UtcNow.AddDays(1), 1);
         var stekpanna = await auctions.Create("Stekpanna", DateTimeOffset.UtcNow.AddDays(1), 1);
 
-        await bids.Create(kastrull.Id, 100, 3);
-        await bids.Create(kastrull.Id, 200, 3);
-        await bids.Create(stekpanna.Id, 100, 4);
-        await bids.Create(stekpanna.Id, 200, 4);
+        // Kontrollera att varje bud verkligen sparas, annars testar vi inte det vi tror.
+        Assert.Null((await bids.Create(kastrull.Id, 100, 3)).Error);
+        Assert.Null((await bids.Create(kastrull.Id, 200, 3)).Error);
+        Assert.Null((await bids.Create(stekpanna.Id, 100, 4)).Error);
+        Assert.Null((await bids.Create(stekpanna.Id, 200, 4)).Error);
 
         var bidOn = await auctions.GetBidOnBy(3);
         var only = Assert.Single(bidOn);
