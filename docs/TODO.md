@@ -16,7 +16,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 - [ ] **Databasändringarna först, i en gemensam PR:** beskrivning, startpris, starttid, kategori (egen tabell) i `Database/Database.sql`. Kategorierna finns än så länge bara i Peters lokala databas (DBeaver) och måste in i skriptet, annars har varken vi andra eller CI dem.
 - [x] **Inloggning med användarnamn eller e-post** (R-23), med spärren per konto (R-25). Veronica, 2026-12-15.
-- [ ] **Eget startpris** (R-04, R-06). Regeln är förberedd: `BidRules.Validate` tar emot `currentPrice`, så när startpriset finns i databasen behöver `BidRepository.Create` bara skicka högsta budet, eller startpriset om det inte finns några bud (AV-05).
+- [x] **Eget startpris och beskrivning** (R-04, R-06). Första budet måste vara minst 0,50 kr över startpriset. Sandra, 2026-12-16.
 - [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
 - [ ] **Kategori på auktioner** (R-31). Peter.
 - [x] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).

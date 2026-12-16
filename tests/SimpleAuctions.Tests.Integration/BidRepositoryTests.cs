@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
+using MySqlConnector;
 
 
 namespace SimpleAuctions.Tests.Integration;
@@ -56,6 +57,40 @@ public class BidRepositoryTests : IClassFixture<MySqlFixture>, IAsyncLifetime
 
         Assert.Null(result.Error);
         Assert.Equal(2, (await bids.GetByAuction(1)).Count);
+    }
+
+        [Fact] // R-04, R-06: första budet måste vara minst startpriset + 0,50
+    public async Task Create_FirstBidBelowStartPricePlusIncrement_IsRejected()
+    {
+        await SetStartPrice(auctionId: 1, 100m);
+
+        var result = await bids.Create(auctionId: 1, 100.49m, buyerId: 2);
+
+        Assert.Equal("Amount must be at least 100.50.", result.Error);
+        Assert.Empty(await bids.GetByAuction(1)); // inget bud sparades
+    }
+
+    [Fact] // R-04, R-06: precis på gränsen
+    public async Task Create_FirstBidAtStartPricePlusIncrement_IsSaved()
+    {
+        await SetStartPrice(auctionId: 1, 100m);
+
+        var result = await bids.Create(auctionId: 1, 100.50m, buyerId: 2);
+
+        Assert.Null(result.Error);
+        Assert.Single(await bids.GetByAuction(1));
+    }
+
+    // Ger testauktionen ett startpris direkt i databasen
+    private async Task SetStartPrice(int auctionId, decimal startPrice)
+    {
+        await using var connection = new MySqlConnection(db.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE `Auktioner` SET start_price = @price WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@price", startPrice);
+        command.Parameters.AddWithValue("@id", auctionId);
+        await command.ExecuteNonQueryAsync();
     }
 
 }
