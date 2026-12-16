@@ -68,7 +68,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **CI-pipeline, första versionen:** Bygge, enhetstester, API-tester och testresultat som artefakt (2026-11-30).
 - [x] **Integrationstest för TC-23:** `BidRepositoryTests` sparar ett bud på maxbeloppet i en riktig MySQL. Med fel kolumnstorlek (`DECIMAL(11,2)`) blev det rött (2026-12-01).
 - [x] **Integrationstester i CI:** Eget steg i `ci.yml` (2026-12-02).
-- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07) och till 22 anrop och 34 kontroller (2026-12-10).
+- [x] **Postman-samling:** 16 anrop och 24 kontroller, körs i CI med Newman (2026-12-02). Utökad till 20 anrop och 30 kontroller (2026-12-07) , till 22 anrop och 34 kontroller (2026-12-10) och till 24 anrop och 38 kontroller med mina auktioner, R-34 (2026-12-16).
 - [x] **GitHub-issues:** Alla öppna avvikelser upplagda som issues #10–#17 (2026-12-02).
 - [x] **AV-10, felmeddelandet berodde på datorns språk:** Enhetstest med svensk inställning (rött), rättat med `InvariantCulture` (grönt) (2026-12-02).
 - [x] **Grön pipeline krävs för merge:** Båda CI-jobben måste vara gröna (2026-12-03).

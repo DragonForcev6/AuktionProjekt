@@ -127,7 +127,7 @@ Integrationstesterna startar en egen MySQL-container, kör `Database/Database` o
 
 ### Postman
 
-I `postman/` finns en Postman-samling som testar API:et som en riktig användare skulle göra: registrera, logga in och ut, skapa auktion och lägga bud (22 anrop och 34 kontroller). Anropen körs i ordning, eftersom inloggningen (sessionskakan) följer med mellan dem.
+I `postman/` finns en Postman-samling som testar API:et som en riktig användare skulle göra: registrera, logga in och ut, skapa auktion och lägga bud (24 anrop och 38 kontroller). Anropen körs i ordning, eftersom inloggningen (sessionskakan) följer med mellan dem.
 
 - **I Postman:** importera `postman/SimpleAuctions.postman_collection.json` och `postman/local.postman_environment.json`, välj environmentet `local`, starta API:et och klicka *Run collection*.
 - **I terminalen** (kräver Node.js), med API:et igång:
