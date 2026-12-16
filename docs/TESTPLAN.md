@@ -71,7 +71,7 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 | --- | --- | --- |
 | Enhetstester | 41 | Alla gröna |
 | API-tester | 8 | Alla gröna |
-| Integrationstester | 25 | Alla gröna |
+| Integrationstester | 30 | Alla gröna |
 | Postman i CI | 22 anrop, 34 kontroller | Alla gröna |
 | CodeQL | – | 0 fynd |
 
