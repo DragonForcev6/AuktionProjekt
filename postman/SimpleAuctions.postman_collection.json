@@ -591,7 +591,7 @@
       "response": []
     },
     {
-      "name": "11 Logga in köpare",
+      "name": "11 Logga in köpare med användarnamn",
       "event": [
         {
           "listen": "prerequest",
@@ -624,9 +624,10 @@
       "request": {
         "method": "POST",
         "header": [],
+        "description": "R-23: köparen loggar in med användarnamn. Anrop 06 testar inloggning med e-post. Alla bud (12-19) görs sedan som den här användaren.",
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"email\": \"{{buyerEmail}}\",\r\n  \"password\": \"DemoPassword123!\"\r\n}",
+          "raw": "{\r\n  \"username\": \"{{buyerUsername}}\",\r\n  \"password\": \"DemoPassword123!\"\r\n}",
           "options": {
             "raw": {
               "language": "json"

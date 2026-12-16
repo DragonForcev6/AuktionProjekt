@@ -418,10 +418,11 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 **Åtgärd, i två delar (beslut 2026-12-07: byggs före inlämningen):**
 
 **1. Spärr efter 5 felaktiga försök ✅ (2026-12-07, Veronica).** Efter 5 felaktiga inloggningar mot samma konto svarar API:et **429 Too Many Requests** i **5 minuter**, även om lösenordet är rätt. En lyckad inloggning nollställer räknaren.
-- **Hur:** Klassen `LoginAttemptTracker` räknar misslyckade försök per e-postadress i serverns minne. Den tar en `TimeProvider`, så att tiden går att styra i testerna. Inloggningen kontrollerar spärren *innan* databasen används. E-posten görs om till små bokstäver utan mellanslag först, så att `Blocked@Example.test` inte kan användas för att kringgå spärren.
+- **Hur:** Klassen `LoginAttemptTracker` räknar misslyckade försök i serverns minne. Sedan 2026-12-15 räknas de per konto-id, så att försök med e-post och med användarnamn räknas ihop (R-25). Inmatning som inte är ett konto räknas på texten. Den tar en `TimeProvider`, så att tiden går att styra i testerna. Inloggningen kontrollerar spärren *innan* databasen används. E-posten görs om till små bokstäver utan mellanslag först, så att `Blocked@Example.test` inte kan användas för att kringgå spärren.
 - **Regressionstester:**
   - `LoginAttemptTrackerTests` (enhetstester med en fejkad klocka): 4 försök ger ingen spärr, 5 ger spärr, fortfarande spärrat efter 4 min 59 s, släppt efter 5 min, en lyckad inloggning nollställer, och andra konton påverkas inte.
   - `LoginBlockTests.Login_AfterFiveFailures_Returns429` (API-test): ett konto med 5 misslyckade försök får 429. Ingen databas behövs.
+  - `UsernameTests.Login_FailuresWithEmailAndUsername_CountTogether_Returns429` (integrationstest, 2026-12-15): 3 fel med e-post och 2 med användarnamn spärrar kontot, även när sjätte försöket har rätt lösenord.
 - **TDD:** Enhetstesterna var röda först (spärren slog aldrig till). API-testet var rött med "väntat 429, fick 500", eftersom inloggningen gick vidare till databasen. Tester och kod ligger i olika commits.
 - **Feländring:** När gränsen ändrades från `>=` till `>`, så att spärren kom först efter 6 försök, blev 2 enhetstester röda.
 - **Testat igen (TC-26):** Samma Runner-test som förut, 30 felaktiga inloggningar. Nu gav försök 1–5 401 och försök 6–30 **429**. Testet i anrop 05 väntar sig 401, så de 25 sista visas som *Failed* i Runner. Det är just det som visar att spärren fungerar.
