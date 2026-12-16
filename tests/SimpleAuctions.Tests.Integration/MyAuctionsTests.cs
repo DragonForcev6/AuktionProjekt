@@ -10,6 +10,7 @@ public class MyAuctionsTests : IClassFixture<MySqlFixture>, IAsyncLifetime
 {
     private readonly MySqlFixture db;
     private readonly AuctionRepository auctions;
+    private readonly BidRepository bids;
 
     public MyAuctionsTests(MySqlFixture db)
     {
@@ -19,6 +20,7 @@ public class MyAuctionsTests : IClassFixture<MySqlFixture>, IAsyncLifetime
             { ["ConnectionStrings:AuctionDatabase"] = db.ConnectionString })
             .Build();
         auctions = new AuctionRepository(config);
+        bids = new BidRepository(config);
     }
 
     // Databasen töms och fylls med känd testdata före varje test.
@@ -36,5 +38,22 @@ public class MyAuctionsTests : IClassFixture<MySqlFixture>, IAsyncLifetime
         Assert.Equal(2, mine.Count);
         Assert.All(mine, a => Assert.Equal(3, a.SellerId));
 
+    }
+
+    [Fact] // R-34
+    public async Task GetBidOnBy_ReturnsEachAuctionOnce()
+    {
+        var kastrull = await auctions.Create("Kastrull", DateTimeOffset.UtcNow.AddDays(1), 1);
+        var stekpanna = await auctions.Create("Stekpanna", DateTimeOffset.UtcNow.AddDays(1), 1);
+        await bids.Create(kastrull.Id, 100, 3);
+        await bids.Create(kastrull.Id, 200, 3);
+        await bids.Create(stekpanna.Id, 100, 4);
+        await bids.Create(stekpanna.Id, 200, 4);
+
+        var bidOn = await auctions.GetBidOnBy(3);
+
+        var only = Assert.Single(bidOn);
+
+        Assert.Equal(kastrull.Id, only.Id);
     }
 }
