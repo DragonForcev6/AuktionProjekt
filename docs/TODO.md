@@ -6,6 +6,8 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 
 ## Bestämt, ska byggas (med TDD)
 
+- [x] **Visa vinnaren för en avslutad auktion:** svaret visar högsta budgivarens id och användarnamn. `AuctionWinnerEndpointTests` (3/3 godkända, 2026-12-15).
+- [x] **Buda på en auktion som inte finns ger 404:** `AdminAuthorizationTests.PlaceBid_WhenAuctionDoesNotExist_Returns404` (1/1 godkänt, 2026-12-15).
 - [x] **AV-04, säljaren får inte buda på sin egen auktion** (beslut 2026-12-01, R-05). Peter.
   - Kodändringen, manuellt Postman-omtest (403) och API-regressionstestet är klara; testet finns i `AdminAuthorizationTests`.
   - AV-05 är klar: `BidRepository.Create` läser nu högsta budet innan budet sparas. Kontrollen av säljaren kan läggas på samma ställe eller i endpointen.

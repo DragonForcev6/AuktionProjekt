@@ -27,7 +27,7 @@ Här står de tester vi har gjort för hand mot API:et, och vad vi såg. Varje t
 | TC-03 | Inloggad | `POST /api/auctions` `{"name":"Testauktion","endTime":"2026-12-31T12:00:00Z"}` | 201 | 201 | ✅ |
 | TC-04 | TC-03 | `GET /api/auctions` | 200, och auktionen finns med | 200 | ✅ |
 | TC-05 | Inloggad, en auktion finns | `POST /api/auctions/1/bids` `{"amount":100}` | 201 | 201 | ✅ |
-| TC-06 | TC-05 | `GET /api/auctions/1` | 200, `currentPrice` 100, `ended` false, `winnerId` null | Som väntat | ✅ |
+| TC-06 | TC-05 | `GET /api/auctions/1` | 200, `currentPrice` 100, `ended` false, `winner` null | Som väntat | ✅ |
 | TC-07 | Inloggad | `GET /api/users/1` (sitt eget id) | 200 | 200 | ✅ |
 | TC-08 | Inloggad | `GET /api/auth/login` | 200, `authenticated: true` | 200 | ✅ |
 | TC-09 | Inloggad | `DELETE /api/auth/login` | 204 | 204 | ✅ |
@@ -128,6 +128,8 @@ Resultaten ovan är manuella Postman-kontroller. De ska inte tolkas som att auto
 | TC-18/AV-04 | Integrationstest av API:t mot MySQL | Kontrollera att säljaren får 403 när hen försöker buda på sin egen auktion och att inget bud sparas | ✅ `AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid`; manuellt omtest i session 5 |
 | Läsa utan att vara inloggad | API-test i Postman | Att `GET` för auktioner och bud *inte* kräver inloggning. Luckan upptäcktes vid AV-07. | ✅ Anrop 10b och 10c (2026-12-07) |
 | TC-17 (belopp som text, AV-03) | API-test i Postman | Låser beslutet R-09 hela vägen genom API:et. Om någon stänger av inställningen `AllowReadingFromString` blir testet rött. | ✅ Anrop 16 (`"150"` → 201) och 17 (`"200.555"` → 400) (2026-12-07) |
+| Vinnare för avslutad auktion | API-integrationstest mot MySQL | Verifierar vinnare med bud, att aktiva auktioner inte visar vinnare och att avslutade auktioner utan bud saknar vinnare. | ✅ `AuctionWinnerEndpointTests` (3/3 godkända, 2026-12-15) |
+| Bud på auktion som inte finns | API-integrationstest mot MySQL | Verifierar att en inloggad användares budförsök på ett okänt auktions-id ger 404 och inte sparar något bud. | ✅ `AdminAuthorizationTests.PlaceBid_WhenAuctionDoesNotExist_Returns404` (1/1 godkänt, 2026-12-15) |
 
 ## Vad gav de manuella testerna oss?
 

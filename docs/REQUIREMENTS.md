@@ -31,10 +31,12 @@ Det här är de knepiga lägena, och vad som ska hända i dem.
 | Fall | Vad som gäller | Status |
 | --- | --- | --- |
 | **Två lika höga bud** | Det bud som lades **först** (enligt serverns klocka) gäller. Ett senare bud med samma belopp är inte högre än det högsta och nekas enligt R-06. | ✅ (nekas av R-06, `BidRulesTests` och `BidRepositoryTests` med `100.00`) |
-| **Inga bud alls** | Auktionen slutar utan vinnare, och `winnerId` och `currentPrice` är `null`. | ✅ (TC-06 visar `null` innan någon budat) |
-| **Bara ett bud** | Det budet vinner, och slutpriset blir det beloppet. | 🔨 (inte testat än) |
+| **Inga bud alls** | Auktionen slutar utan vinnare, och `winner` och `currentPrice` är `null`. | ✅ `AuctionWinnerEndpointTests.GetAuction_WhenEndedWithoutBids_ReturnsNoWinner` |
+| **Avslutad auktion med bud** | Svaret visar högsta budgivarens id och användarnamn som `winner`; `currentPrice` är det högsta budet. Före sluttiden är `winner` `null`. | ✅ `AuctionWinnerEndpointTests` (tre API-integrationstester, 2026-12-15) |
+| **Bara ett bud** | Det budet vinner, och slutpriset blir det beloppet. | 🔨 Vinnaren testas med flera bud; separat test med exakt ett bud saknas. |
 | **Bud precis på sluttiden** | **Gäller.** Ett bud som kommer exakt på `endTime` är giltigt. Auktionen räknas som slut först när tiden har passerat `endTime`. | ✅ (`AuctionRulesTests`, AV-13) |
 | **Bud efter sluttiden** | Nekas med 409 Conflict. | ✅ (AV-12, verifierat manuellt) |
+| **Bud på auktion som inte finns** | En inloggad användares budförsök svarar 404 Not Found och sparar inget bud. | ✅ `AdminAuthorizationTests.PlaceBid_WhenAuctionDoesNotExist_Returns404` (2026-12-15) |
 | **Två bud samtidigt** | Två bud som kommer nästan samtidigt får inte båda godkännas som "högst" om de inte är högre än varandra. Det kräver att kontrollen och sparandet sker i ett svep i databasen. | ❓ |
 
 **Hur exakt är tiden?** Tider sparas i UTC med mikrosekunder (`DATETIME(6)`). Vem som var "först" avgörs av serverns klocka. Har två bud exakt samma tid vinner det med lägst id.
