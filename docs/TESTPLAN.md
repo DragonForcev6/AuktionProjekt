@@ -89,7 +89,7 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 
 - **Samtidiga bud** är inte hanterade. Två bud som kommer exakt samtidigt kan båda läsa samma högsta bud och båda godkännas. En lösning är att låsa auktionen medan budet kontrolleras.
 - **AV-04** (säljaren kan buda på sin egen auktion) är inte rättad.
-- **Nya funktioner** som är beslutade men inte byggda, och därför inte testade: eget startpris, starttid, kategorier, listor med filter och sortering, mina auktioner och admin (R-22, R-30 till R-34).
+- **Nya funktioner** som är beslutade men inte byggda, och därför inte testade: eget startpris, starttid, kategorier, listor med filter och sortering och admin (R-22, R-30, R-31).
 - **403** är inte testat för andras profiler eller admin-åtgärder.
 - **AV-05** testas inte i Postman än (bud på 100,49 → 400 och 100,50 → 201).
 - **Exakt vid sluttiden** testas med enhetstester, men att endpointen svarar 409 är bara testat för hand.

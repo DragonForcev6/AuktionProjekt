@@ -18,7 +18,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [ ] **Valfri starttid.** Inga bud före starttiden (R-30).
 - [ ] **Kategori på auktioner** (R-31). Peter.
 - [x] **Lista aktiva auktioner**, med filter för avslutade och sortering på namn, nuvarande bud, antal bud och säljare (R-32, R-33).
-- [ ] **Mina auktioner** (även de som inte har startat) och **auktioner jag har budat på** (R-34).
+- [x] **Mina auktioner** och **auktioner jag har budat på** (R-34): `GET /api/auctions/mine` och `GET /api/auctions/bidded`. Veronica, 2026-12-16.
 - [x] **Admin kan ta bort en auktion när som helst**, och buden tas bort samtidigt. Utan session 401, vanlig användare 403, admin 204 och efterföljande GET 404 (R-22; Postman, session 5 i `MANUAL_TESTS.md`).
 - [ ] **401 och 403 testade** på alla skyddade endpoints.
   - [x] `GET /api/users/{id}` utan inloggning → 401 (`UserProfileTests`, 2026-12-08).

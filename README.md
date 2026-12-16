@@ -79,6 +79,8 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 | GET | /api/auctions | Lista auktioner |
 | GET | /api/auctions/{id} | Visa en auktion med bud och resultat |
 | POST | /api/auctions | Skapa en auktion (kräver inloggning) |
+| GET | /api/auctions/mine | Dina egna auktioner, även avslutade (kräver inloggning) |
+| GET | /api/auctions/bidded | Auktioner du har budat på, varje auktion en gång (kräver inloggning) |
 | GET | /api/auctions/{id}/bids | Visa buden på en auktion |
 | POST | /api/auctions/{id}/bids | Lägg ett bud (kräver inloggning). Ger 409 om auktionen har slutat |
 
