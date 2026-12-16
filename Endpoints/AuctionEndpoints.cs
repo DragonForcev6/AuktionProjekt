@@ -49,6 +49,39 @@ public static class AuctionEndpoints
             });
         });
        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
+        group.MapGet("/{id:int}", async (
+    int id,
+    AuctionRepository auctions,
+    BidRepository bids,
+    UserRepository users,
+    TimeProvider timeProvider) =>
+{
+    var auction = await auctions.GetById(id);
+    if (auction is null) return Results.NotFound();
+
+    var history = await bids.GetByAuction(id);
+    bool ended = AuctionRules.IsEnded(auction.EndTime, timeProvider);
+    var highest = history.FirstOrDefault();
+
+    var winner = ended && highest is not null
+        ? await users.GetById(highest.BuyerId)
+        : null;
+
+    return Results.Ok(new
+    {
+        auction.Id,
+        auction.Name,
+        auction.EndTime,
+        auction.SellerId,
+        ended,
+        currentPrice = highest?.Amount,
+        winner = winner is null
+            ? null
+            : new { winner.Id, winner.Username },
+        bids = history
+    });
+}   );
+        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
