@@ -115,6 +115,15 @@ public class AuctionWinnerEndpointTests
         Assert.Equal(JsonValueKind.Null, auction.GetProperty("winner").ValueKind);
     }
 
+    [Fact]
+    public async Task GetAuction_WhenAuctionDoesNotExist_ReturnsNotFound()
+    {
+        using var client = app.CreateClient();
+        using var response = await client.GetAsync("/api/auctions/999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private async Task SetEndTimeAsync(int auctionId, DateTime endTimeUtc)
     {
         await using var connection = new MySqlConnection(db.ConnectionString);
