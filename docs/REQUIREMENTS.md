@@ -71,7 +71,7 @@ R-24 och R-25 kom från säkerhetsfyndet [AV-14](BUGS.md#av-14) och beslutades 2
 | R-31 | Varje auktion har en **kategori**. Kategorierna ligger i en egen tabell i databasen. | 🔨 |
 | R-32 | Som standard visar listan aktiva auktioner. Med `includeEnded=true` visas även avslutade auktioner. | ✅ |
 | R-33 | Listan kan sorteras på namn, effektivt aktuellt pris, antal bud och säljarens användarnamn. Standardordningen är sluttid stigande; lika värden sorteras efter id stigande. | ✅ |
-| R-34 | En inloggad användare kan se **sina egna auktioner**, även de som inte har startat än, och **auktioner man har budat på**. | 🔨 |
+| R-34 | En inloggad användare kan se **sina egna auktioner**, även de som inte har startat än, och **auktioner man har budat på**. | ✅ `GET /api/auctions/mine` och `GET /api/auctions/bidded`, båda kräver inloggning. Egna auktioner visas även när de har slutat. `MyAuctionsTests`, `MyAuctionsEndpointTests` (Veronica, 2026-12-16). |
 
 ## Öppna frågor
 

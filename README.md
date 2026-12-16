@@ -79,6 +79,8 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 | GET | /api/auctions | Lista auktioner |
 | GET | /api/auctions/{id} | Visa en auktion med bud och resultat |
 | POST | /api/auctions | Skapa en auktion (kräver inloggning) |
+| GET | /api/auctions/mine | Dina egna auktioner, även avslutade (kräver inloggning) |
+| GET | /api/auctions/bidded | Auktioner du har budat på, varje auktion en gång (kräver inloggning) |
 | GET | /api/auctions/{id}/bids | Visa buden på en auktion |
 | POST | /api/auctions/{id}/bids | Lägg ett bud (kräver inloggning). Ger 409 om auktionen har slutat |
 
@@ -110,8 +112,8 @@ Skapa auktion:
 | Projekt | Vad som testas | Behövs databas? |
 | --- | --- | --- |
 | `tests/SimpleAuctions.Tests.Unit` | Reglerna, t.ex. `BidRules`, `AuctionRules`, registreringsreglerna och spärren mot lösenordsgissning | Nej |
-| `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering, inloggningsordning, spärren (429) och profil utan inloggning (401) | Nej |
-| `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers), och hela API:et mot samma databas, t.ex. inloggning med användarnamn och spärren per konto (`UsernameTests`) | Ja, Docker Desktop måste vara igång |
+| `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering, inloggningsordning, spärren (429) samt profil och mina auktioner utan inloggning (401) | Nej |
+| `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers), och hela API:et mot samma databas, t.ex. inloggning med användarnamn och spärren per konto (`UsernameTests`) och mina auktioner (`MyAuctionsTests`) | Ja, Docker Desktop måste vara igång |
 
 Kör dem från projektmappen. Testprojekten anges med sökväg, eftersom `SimpleAuctions.csproj` ligger i roten:
 
@@ -125,7 +127,7 @@ Integrationstesterna startar en egen MySQL-container, kör `Database/Database` o
 
 ### Postman
 
-I `postman/` finns en Postman-samling som testar API:et som en riktig användare skulle göra: registrera, logga in och ut, skapa auktion och lägga bud (22 anrop och 34 kontroller). Anropen körs i ordning, eftersom inloggningen (sessionskakan) följer med mellan dem.
+I `postman/` finns en Postman-samling som testar API:et som en riktig användare skulle göra: registrera, logga in och ut, skapa auktion och lägga bud (24 anrop och 38 kontroller). Anropen körs i ordning, eftersom inloggningen (sessionskakan) följer med mellan dem.
 
 - **I Postman:** importera `postman/SimpleAuctions.postman_collection.json` och `postman/local.postman_environment.json`, välj environmentet `local`, starta API:et och klicka *Run collection*.
 - **I terminalen** (kräver Node.js), med API:et igång:

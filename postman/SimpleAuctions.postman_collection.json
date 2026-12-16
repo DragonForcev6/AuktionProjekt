@@ -1018,6 +1018,84 @@
         }
       },
       "response": []
+    },
+    {
+      "name": "20 Auktioner jag har budat på",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200 OK\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Auktionen finns med exakt en gång, trots flera bud\", function () {\r",
+              "    const list = pm.response.json();\r",
+              "    const id = Number(pm.environment.get(\"auctionId\"));\r",
+              "    pm.expect(list.filter(a => a.id === id).length).to.eql(1);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "R-34. Köparen är inloggad sedan anrop 11 och har budat flera gånger på auktionen (anrop 12, 16 och 19). Auktionen ska ändå bara komma med en gång.",
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions/bidded",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions",
+            "bidded"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "21 Mina auktioner som köpare",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200 OK\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Köparen har inga egna auktioner\", function () {\r",
+              "    pm.expect(pm.response.json()).to.eql([]);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "R-34. Köparen registrerades i den här körningen (anrop 02) och har inte skapat någon auktion, så listan ska vara tom. Auktionen från anrop 07 tillhör säljaren.",
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions/mine",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions",
+            "mine"
+          ]
+        }
+      },
+      "response": []
     }
   ]
 }

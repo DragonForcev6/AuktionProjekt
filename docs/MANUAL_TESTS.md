@@ -129,7 +129,7 @@ Resultaten ovan är manuella Postman-kontroller.
 | TC-21 | API-test | Att appen vägrar starta syns först när hela appen byggs upp | ✅ `InvalidRequestTests.App_WithoutConnectionString_FailsAtStartup` (2026-12-03) |
 | TC-11, TC-13, TC-14 (inloggad) | API-test (regression för AV-01) | Samma orsak som TC-10 men andra indata, passar som `[Theory]` | Inte påbörjat |
 | TC-13, TC-14 (inte inloggad) | API-test | Kontrollerar att inloggningen kollas innan bodyn (AV-07) | ✅ `LoginOrderTests.Post_NotLoggedIn_WithInvalidBody_Returns401` (tre fall, 2026-12-03) |
-| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (22 anrop, 34 kontroller), körs i CI (2026-12-02, utökad 2026-12-07 och 2026-12-10) |
+| TC-01 till TC-09, TC-20 | API-test i Postman | Statuskoder, session, in- och utloggning | ✅ Postman-samlingen (24 anrop, 38 kontroller), körs i CI (2026-12-02, utökad 2026-12-07, 2026-12-10 och 2026-12-16) |
 | TC-15, TC-16 via API:et | API-test i Postman | Tre decimaler och för stort belopp ger 400 hela vägen | ✅ Anrop 13 och 14 i Postman-samlingen |
 | TC-16, TC-22, TC-23 | Enhetstest (`BidRules`) | Ren regellogik med gränsvärden, snabbt och utan databas | ✅ `BidRulesTests` |
 | TC-24, TC-25 | Enhetstest (`BidRules`) | Undre gränsen för bud (R-04) | ✅ `Validate_AmountBelowMinimum_ReturnsError` (`0.49`, `0`, `-1`) |
@@ -148,6 +148,7 @@ Resultaten ovan är manuella Postman-kontroller.
 | Startpris och beskrivning (R-04, R-06, TC-30–TC-36) | Enhetstest (`AuctionRules`) och integrationstest (`AuctionRepository`, `BidRepository`) | Reglerna för startpriset testas utan databas. Att startpris och beskrivning sparas, och att första budet jämförs med startpriset, kräver riktig MySQL. Endpointen kräver inloggning, och inloggning kräver databas, så den testades manuellt i Postman. | ✅ `ValidateStartPrice` (sex fall), `Create_WithStartPriceAndDescription_IsSavedAndReadBack`, `Create_WithoutStartPrice_DefaultsToZero`, `Create_FirstBidBelowStartPricePlusIncrement_IsRejected`, `Create_FirstBidAtStartPricePlusIncrement_IsSaved`. Tre TDD-varv med röda tester först (2026-12-14–15) |
 | Vinnare för avslutad auktion | API-integrationstest mot MySQL | Verifierar vinnare med bud, att aktiva auktioner inte visar vinnare och att avslutade auktioner utan bud saknar vinnare. | ✅ `AuctionWinnerEndpointTests` (3/3 godkända, 2026-12-15) |
 | Bud på auktion som inte finns | API-integrationstest mot MySQL | Verifierar att en inloggad användares budförsök på ett okänt auktions-id ger 404 och inte sparar något bud. | ✅ `AdminAuthorizationTests.PlaceBid_WhenAuctionDoesNotExist_Returns404` (1/1 godkänt, 2026-12-15) |
+| Mina auktioner och auktioner jag har budat på (R-34) | Integrationstest (`AuctionRepository` och hela API:et) och API-test | Att rätt auktioner hämtas, och att en auktion med flera bud bara kommer med en gång, kräver riktig MySQL. Att adresserna kräver inloggning syns utan databas. | ✅ `MyAuctionsTests` (tre fall) , `MyAuctionsEndpointTests.Get_NotLoggedIn_Returns401` (två fall) och Postman-anrop 20 och 21, 2026-12-16. Med fel nyckel i sessionen (`"GetBidOnBy"` i stället för `"UserId"`) var API-testet fortfarande grönt, men integrationstestet blev rött (401). |
 
 ## Vad gav de manuella testerna oss?
 

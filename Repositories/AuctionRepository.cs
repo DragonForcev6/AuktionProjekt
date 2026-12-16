@@ -125,6 +125,43 @@ public class AuctionRepository(IConfiguration configuration)
             sellerId, startPrice, description);
     }
 
+    // R-34: alla auktioner som en säljare har lagt upp, både pågående och avslutade.
+    public async Task<List<Auction>> GetBySeller(int sellerId)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "SELECT id, name, end_time, seller_id, start_price, description FROM `Auktioner` WHERE seller_id = @sellerId ORDER BY end_time;", connection);
+        command.Parameters.AddWithValue("@sellerId", sellerId);
+        await using var reader = await command.ExecuteReaderAsync();
+
+        List<Auction> auctions = [];
+        while (await reader.ReadAsync())
+            auctions.Add(ReadAuction(reader));
+
+        return auctions;
+    }
+
+    // R-34: auktioner som användaren har budat på, varje auktion bara en gång.
+    public async Task<List<Auction>> GetBidOnBy(int buyerId)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "SELECT DISTINCT a.id, a.name, a.end_time, a.seller_id, a.start_price, a.description " +
+            "FROM `Auktioner` " +
+            "AS a JOIN `Bud` AS b ON b.auction_id = a.id WHERE b.buyer_id = @buyerId " +
+            "ORDER BY a.end_time;", connection);
+        command.Parameters.AddWithValue("@buyerId", buyerId);
+        await using var reader = await command.ExecuteReaderAsync();
+
+        List<Auction> auctions = [];
+        while (await reader.ReadAsync())
+            auctions.Add(ReadAuction(reader));
+
+        return auctions;
+    }
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"), reader.GetString("name"),
         new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc)),
