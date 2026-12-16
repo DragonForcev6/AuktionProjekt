@@ -112,8 +112,8 @@ Skapa auktion:
 | Projekt | Vad som testas | Behövs databas? |
 | --- | --- | --- |
 | `tests/SimpleAuctions.Tests.Unit` | Reglerna, t.ex. `BidRules`, `AuctionRules`, registreringsreglerna och spärren mot lösenordsgissning | Nej |
-| `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering, inloggningsordning, spärren (429) och profil utan inloggning (401) | Nej |
-| `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers), och hela API:et mot samma databas, t.ex. inloggning med användarnamn och spärren per konto (`UsernameTests`) | Ja, Docker Desktop måste vara igång |
+| `tests/SimpleAuctions.Tests.Api` | Hela API:et via `WebApplicationFactory`: statuskoder, felhantering, inloggningsordning, spärren (429) samt profil och mina auktioner utan inloggning (401) | Nej |
+| `tests/SimpleAuctions.Tests.Integration` | Repositories mot en riktig MySQL 8.4 i Docker (Testcontainers), och hela API:et mot samma databas, t.ex. inloggning med användarnamn och spärren per konto (`UsernameTests`) och mina auktioner (`MyAuctionsTests`) | Ja, Docker Desktop måste vara igång |
 
 Kör dem från projektmappen. Testprojekten anges med sökväg, eftersom `SimpleAuctions.csproj` ligger i roten:
 
