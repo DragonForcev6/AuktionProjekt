@@ -65,7 +65,7 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 - Om en auktion är avslutad räknas ut från tiden, den sparas inte.
 - Det finns inga reservationspriser, dolda bud, adminroller eller funktioner för att ändra eller ta bort.
 
-`GET /api/auctions/{id}` visar också `ended`, `currentPrice`, `winnerId` och `bids`. Priset är `null` tills någon har budat, och vinnaren är `null` tills auktionen är slut (eller om ingen budade).
+`GET /api/auctions/{id}` visar också `ended`, `currentPrice`, `winner` och `bids`. Priset är `null` tills någon har budat, och vinnaren är `null` tills auktionen är slut (eller om ingen budade).
 
 ## Endpoints
 

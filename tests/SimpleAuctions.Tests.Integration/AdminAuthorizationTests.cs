@@ -152,4 +152,18 @@ public async Task SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid()
         Assert.Null(await auctions.GetById(1));
         Assert.Empty(await bids.GetByAuction(1));
     }
+    [Fact]
+    public async Task PlaceBid_WhenAuctionDoesNotExist_Returns404()
+    {
+    using var client = await LoginAsync(
+        "user@example.test",
+        "UserPassword123!");
+
+    var response = await client.PostAsJsonAsync(
+        "/api/auctions/999/bids",
+        new { amount = 10m });
+
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    Assert.Empty(await bids.GetByAuction(999));
+    }
 }
