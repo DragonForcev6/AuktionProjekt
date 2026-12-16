@@ -128,7 +128,26 @@ public class AuctionRepository(IConfiguration configuration)
             "SELECT id, name, end_time, seller_id FROM `Auktioner` WHERE seller_id = @sellerId ORDER BY end_time;", connection);
         command.Parameters.AddWithValue("@sellerId", sellerId);
         await using var reader = await command.ExecuteReaderAsync();
-        
+
+        List<Auction> auctions = [];
+        while (await reader.ReadAsync())
+            auctions.Add(ReadAuction(reader));
+
+        return auctions;
+    }
+
+    // R-34: auktioner som användaren har budat på, varje auktion bara en gång.
+    public async Task<List<Auction>> GetBidOnBy(int buyerId)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "SELECT DISTINCT a.id, a.name, a.end_time, a.seller_id FROM `Auktioner` " +
+            "AS a JOIN `Bud` AS b ON b.auction_id = a.id WHERE b.buyer_id = @buyerId " +
+            "ORDER BY a.end_time;", connection);
+        command.Parameters.AddWithValue("@buyerId", buyerId);
+        await using var reader = await command.ExecuteReaderAsync();
+
         List<Auction> auctions = [];
         while (await reader.ReadAsync())
             auctions.Add(ReadAuction(reader));
