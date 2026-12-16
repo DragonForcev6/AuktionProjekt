@@ -77,16 +77,30 @@ Jobbet letar efter lösenord, nycklar och tokens i **hela git-historiken**, inte
 | Steg | Vad det gör | Stoppar vid fel? |
 | --- | --- | --- |
 | Checkout med `fetch-depth: 0` | Hämtar hela historiken. Annars ser Gitleaks bara den senaste commiten | – |
-| Installera Gitleaks | Laddar ner en låst version (8.21.2), så att resultatet inte ändras av sig självt | Ja |
+| Installera Gitleaks | Laddar ner en låst version (8.21.2), så att resultatet inte ändras av sig självt, och kontrollerar filen mot kontrollsumman innan den packas upp | Ja |
 | Sök efter hemligheter | `gitleaks git . --redact`. Hittar den något blir jobbet rött | Ja |
 
 **Varför, när GitHub redan har secret scanning?** GitHubs egen skanning är påslagen, men den letar främst efter nycklar från kända tjänster (till exempel AWS och Stripe). Vanliga lösenord i en anslutningssträng, alltså den sortens misstag vi nästan gjorde i början, hittar den sällan.
 
 **`--redact`:** Hittar Gitleaks något skrivs bara filen, raden och commiten ut, aldrig själva hemligheten. Annars skulle loggen i Actions sprida lösenordet vidare.
 
+**Kontrollsumma (förslag från Sandra i #44):** Gitleaks laddas ner från internet varje gång jobbet körs. Därför jämför `sha256sum --check` filens SHA-256 med en kontrollsumma som står direkt i `ci.yml`. Stämmer den inte, till exempel om filen blivit trasig eller ändrats på vägen, blir jobbet rött innan programmet körs.
+
+Först hämtades kontrollsumman från `gitleaks_8.21.2_checksums.txt` i samma release som filen. Då skyddade den inte om någon tog över själva releasen, eftersom båda filerna kunde bytas ut. Sandra föreslog i granskningen av #47 att skriva in den i `ci.yml` i stället. Nu ligger den i vårt repo och kan bara ändras via en granskad PR. Byts Gitleaks-versionen måste kontrollsumman bytas samtidigt.
+
 **Kontroll för hand innan jobbet lades till (2026-12-10):** Jag sökte igenom hela historiken efter `Password=`, `PASSWORD:` och `IDENTIFIED BY`. Alla träffar var påhittade exempelvärden: `ci-test-only`, `local-ci-only`, `byt-till-eget-losenord`, `change_this_...` och `${MYSQL_PASSWORD}`, som läses från en lokal `.env` som inte checkas in.
 
 **Begränsning:** Gitleaks känner igen mönster och slumpmässiga strängar. Ett enkelt lösenord som `Sommar2026` kan se ut som vanlig text och missas. Verktyget ersätter alltså inte regeln att riktiga lösenord bara ska ligga i user-secrets, `.env` eller GitHub Secrets.
+
+**Avsiktlig feländring (2026-12-13, PR #48):** En demo-PR lade till filen `demo-gitleaks.txt` med en påhittad GitHub-token. Gitleaks gick igenom 147 commits, hittade token (`RuleID: github-pat`, fil och rad) och blev rött. Själva värdet visas bara som `REDACTED` i loggen. Gitleaks är ett krav i rulesetet, så merge blockerades. PR:en stängdes utan merge och grenen togs bort.
+
+**Lärdom: Gitleaks söker i alla grenar.** Med `fetch-depth: 0` hämtas alla grenar, och Gitleaks går igenom hela historiken i dem. Så länge demo-grenen fanns kvar blev Gitleaks rött även i #47, som inte hade något med den att göra. När grenen var borttagen och jobbet kördes om blev det grönt. Hamnar ett riktigt lösenord i en gren stoppas alltså alla PR:ar tills det är borta, och det är rätt: lösenordet ligger då i repot, oavsett gren.
+
+![Demo-PR: Gitleaks rött, bygget och Postman gröna](bidrag/Images/veronica/18-gitleaks-rod.png)
+
+![Loggen från Gitleaks: fil, rad och commit, men värdet som REDACTED](bidrag/Images/veronica/18b-gitleaks-rod-details.png)
+
+![PR #48: Gitleaks är ett krav (Required), rött, och merge är blockerad](bidrag/Images/veronica/18c-gitleaks-merging-blocked.png)
 
 ## Statisk kodanalys med CodeQL
 
