@@ -32,6 +32,23 @@ public static class AuctionEndpoints
 
     return Results.Ok(auctions);
 });
+
+        // R-34: den inloggades egna auktioner, även avslutade.
+        group.MapGet("/mine", async (HttpContext context, AuctionRepository repository) =>
+        {
+            int? userId = context.Session.GetInt32("UserId");
+            if (userId is null) return Results.Unauthorized();
+            return Results.Ok(await repository.GetBySeller(userId.Value));
+        }).WithMetadata(new RequiresLogin());
+
+        // R-34: auktioner som den inloggade har budat på.
+        group.MapGet("/bidded", async (HttpContext context, AuctionRepository repository) =>
+        {
+            int? userId = context.Session.GetInt32("UserId");
+            if (userId is null) return Results.Unauthorized();
+            return Results.Ok(await repository.GetBidOnBy(userId.Value));
+        }).WithMetadata(new RequiresLogin());
+
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids,TimeProvider timeProvider) =>
         {
             var auction = await auctions.GetById(id);
