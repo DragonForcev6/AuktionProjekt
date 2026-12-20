@@ -17,7 +17,7 @@ Vi har inte tid att testa allt lika noga. Därför har vi gått igenom vad som k
 
 | Risk | Varför den är viktig | Sannolikhet | Konsekvens | Prioritet | Hur vi testar | Läge |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Fel vinnare eller fel pris** (bud efter sluttiden, för låga bud, lika bud, säljaren budar på egen auktion) | Det är kärnan i tjänsten. Ett fel här gör hela auktionen orättvis. | Hög | Hög | **Hög** | Enhetstester med gränsvärden, integrationstester mot MySQL, Postman | AV-05, AV-09, AV-12, AV-13 klara. AV-04 öppen. |
+| **Fel vinnare eller fel pris** (bud efter sluttiden, för låga bud, lika bud, säljaren budar på egen auktion) | Det är kärnan i tjänsten. Ett fel här gör hela auktionen orättvis. | Hög | Hög | **Hög** | Enhetstester med gränsvärden, integrationstester mot MySQL, Postman |AV-04, AV-05, AV-09, AV-12, AV-13 klara. |
 | **Obehörig åtkomst** (bud utan inloggning, andras profiler, admin-åtgärder) | Någon kan göra saker i någon annans namn. | Medel | Hög | **Hög** | API-tester för 401 och 403, Postman | 401 testat. 403 för andras profil och admin saknas. |
 | **Lösenordsgissning** | Ett konto kan tas över. | Medel | Hög | **Hög** | Enhetstester med fejkad klocka, API-test för 429, manuellt test med 30 försök | AV-14 klar. |
 | **Ogiltig indata** ger 500 eller sparas (trasig JSON, för stora belopp, för många decimaler, minusbelopp) | Ger krascher eller felaktig data i databasen. | Hög | Medel | **Medel** | Ekvivalensklasser och gränsvärden i enhetstester, API-tester, Postman | AV-01, AV-02, AV-09 klara. |
@@ -75,7 +75,7 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 | Postman i CI | 24 anrop, 38 kontroller | Alla gröna |
 | CodeQL | – | 0 fynd |
 
-**Avvikelser:** 14 loggade i [BUGS.md](BUGS.md). 12 är åtgärdade, 1 är accepterad (AV-03) och 1 är öppen (AV-04).
+**Avvikelser:** 14 logga:de i BUGS.md. 13 är åtgärdade och 1 är accepterad (AV-03).
 
 | Felet låg i | Antal | Avvikelser |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 **Kvarvarande begränsningar och risker:**
 
 - **Samtidiga bud** är inte hanterade. Två bud som kommer exakt samtidigt kan båda läsa samma högsta bud och båda godkännas. En lösning är att låsa auktionen medan budet kontrolleras.
-- **AV-04** (säljaren kan buda på sin egen auktion) är inte rättad.
+- **AV-04** säljaren kan inte längre buda på sin egen auktion
 - **Nya funktioner** som är beslutade men inte byggda, och därför inte testade: starttid och kategorier (R-30, R-31).
 - **403** är inte testat för andras profiler eller admin-åtgärder.
 - **Exakt vid sluttiden** testas med enhetstester, men att endpointen svarar 409 är bara testat för hand.

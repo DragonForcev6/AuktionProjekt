@@ -21,7 +21,7 @@ Fel som inte är rättade finns också som [GitHub-issues](https://github.com/Dr
 | [AV-01](#av-01) | Trasig JSON eller fel datumformat ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-02](#av-02) | Ett för stort bud ger 500 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-03](#av-03) | Belopp som text (`"100"`) godkänns | Låg | Krav saknas | ⚪ Accepterad (R-09) |
-| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Krav saknas | 🔴 Öppen (regeln bestämd) |
+| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Säljaren kan inte buda på sin egna auktion | 🟢 Åtgärdad |
 | [AV-05](#av-05) | Ett bud behöver inte vara högre än det högsta budet | Hög | Krav saknas | 🟢 Åtgärdad |
 | [AV-06](#av-06) | Appen startar utan anslutningssträng och ger 500 först när någon anropar den | Låg | Kod | 🟢 Åtgärdad |
 | [AV-07](#av-07) | Den som inte är inloggad får 400 i stället för 401 vid en felaktig body | Låg | Kod | 🟢 Åtgärdad |
@@ -104,7 +104,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 
 | | |
 | --- | --- |
-| Status | ⚪ Accepterad 2026-12-02 (gruppbeslut, regel R-09). Issue #10 stängd |
+| Status | 🟢 Accepterad 2026-12-02 (gruppbeslut, regel R-09). Issue #10 stängd |
 | Hittad | 2026-11-29, utforskande testning (TC-17) |
 | Allvarlighet | Låg |
 | Felanalys | **Krav saknas** |
@@ -122,7 +122,7 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 
 | | |
 | --- | --- |
-| Status | 🔴 Öppen för automatiska regressionstester. Kodändringen och manuellt Postman-omtest (403) är gjorda. Regeln bestämd 2026-12-01: 403 Forbidden (R-05). Issue #11 |
+| Status |  🟢 Åtgärdad Kodändringen och manuellt Postman-omtest (403) är gjorda. Regeln bestämd 2026-12-01: 403 Forbidden (R-05). Issue #11 |
 | Hittad | 2026-11-29, utforskande testning (TC-18). Syntes igen 2026-12-02 i Postman, där säljarens bud gav 201 |
 | Allvarlighet | Hög: säljaren kan driva upp priset på sin egen vara |
 | Felanalys | **Krav saknas**: det fanns varken regel eller kontroll |
@@ -130,7 +130,8 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Beslut:** Säljaren får inte buda på sin egen auktion, och svaret ska vara 403.
 **Genomförd ändring:** `Endpoints/BidEndpoints.cs` kontrollerar auktionens `SellerId` mot den inloggade användaren och svarar 403 när säljaren försöker buda på sin egen auktion. Manuell Postman-omtestning gav 403 (TC-18, session 5 i [MANUAL_TESTS.md](MANUAL_TESTS.md)).
 
-**Kvar:** Lägg till automatiskt enhets-/regressionstest och API-test som låser beteendet. AV-04 förblir öppen tills dessa tester finns.
+**Reggressiontester:**
+*AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid(integrationstest) kontrollerar att säljarens bud ger 403 och inte sparas.
 
 ---
 
@@ -453,3 +454,14 @@ public static bool IsEnded(DateTimeOffset endTime, TimeProvider timeProvider)
 - **Vem som helst kan låsa ute någon annan i 5 minuter** genom att skriva fel lösenord med flit. Därför är spärren tillfällig och låser inte kontot för gott.
 - **Bara en server:** Räkningen sparas i serverns minne, precis som sessionerna. Den nollställs när appen startas om. Det räcker för oss.
 - **Nästa steg:** neka lösenord som finns på listor över vanliga lösenord.
+
+
+**Database correction – Foreign key constraint**
+
+- Under utvecklingen uppstod ett problem med en foreign key-relation i databasschemat.
+Vi undersökte den tidigare databasschemakonfigurationen och 
+genomförde en korrigering för att säkerställa att relationerna mellan tabellerna fungerade korrekt.
+För att bevara ändringshistoriken sparades:
+- docker-schema-before-fk-fix.sql – tidigare schema före korrigeringen.
+- docker-rollback-fk-fix.sql – SQL-script för att återställa korrigeringen.
+- Dessa filer är dokumentation och felsökningsunderlag. De ska inte köras som en del av den vanliga databasinstallationen.

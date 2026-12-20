@@ -63,7 +63,8 @@ Ett bud går den här vägen: endpointen kollar att du är inloggad och att aukt
 - Alla tider sparas i UTC. Skicka `endTime` i ISO 8601-format med `Z` eller en tidszon, t.ex. `2030-01-01T12:00:00Z`.
 - Säljare och köpare tas från sessionen, och budets tid sätts av servern.
 - Om en auktion är avslutad räknas ut från tiden, den sparas inte.
-- Det finns inga reservationspriser, dolda bud, adminroller eller funktioner för att ändra eller ta bort.
+- Det finns inga reservationspriser, dolda bud.
+- Administratörer kan kontrollera sin behörighet via /api/admin och ta bort auktioner via /api/admin/auctions/{id}. Det finns ingen publik endpoint för att tilldela administratörsbehörighet; detta hanteras direkt i databasen.
 
 `GET /api/auctions/{id}` visar också `ended`, `currentPrice`, `winner` och `bids`. Priset är `null` tills någon har budat, och vinnaren är `null` tills auktionen är slut (eller om ingen budade).
 
