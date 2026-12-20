@@ -21,7 +21,7 @@ Fel som inte är rättade finns också som [GitHub-issues](https://github.com/Dr
 | [AV-01](#av-01) | Trasig JSON eller fel datumformat ger 500 i stället för 400 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-02](#av-02) | Ett för stort bud ger 500 | Medel | Kod | 🟢 Åtgärdad |
 | [AV-03](#av-03) | Belopp som text (`"100"`) godkänns | Låg | Krav saknas | ⚪ Accepterad (R-09) |
-| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Säljaren kan inte buda på sin egna auktion | 🟢 Åtgärad |
+| [AV-04](#av-04) | Säljaren kan buda på sin egen auktion | Hög | Säljaren kan inte buda på sin egna auktion | 🟢 Åtgärdad |
 | [AV-05](#av-05) | Ett bud behöver inte vara högre än det högsta budet | Hög | Krav saknas | 🟢 Åtgärdad |
 | [AV-06](#av-06) | Appen startar utan anslutningssträng och ger 500 först när någon anropar den | Låg | Kod | 🟢 Åtgärdad |
 | [AV-07](#av-07) | Den som inte är inloggad får 400 i stället för 401 vid en felaktig body | Låg | Kod | 🟢 Åtgärdad |
