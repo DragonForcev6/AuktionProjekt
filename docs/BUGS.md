@@ -130,7 +130,8 @@ Alla undantag fångas fortfarande, och svaret innehåller ingen stacktrace. Det 
 **Beslut:** Säljaren får inte buda på sin egen auktion, och svaret ska vara 403.
 **Genomförd ändring:** `Endpoints/BidEndpoints.cs` kontrollerar auktionens `SellerId` mot den inloggade användaren och svarar 403 när säljaren försöker buda på sin egen auktion. Manuell Postman-omtestning gav 403 (TC-18, session 5 i [MANUAL_TESTS.md](MANUAL_TESTS.md)).
 
-**Kvar:** API-test som låser beteendet i AV-04 är löst. 
+**Reggressiontester:**
+*AdminAuthorizationTests.SellerBiddingOnOwnAuction_Returns403AndDoesNotSaveBid(integrationstest) kontrollerar att säljarens bud ger 403 och inte sparas.
 
 ---
 
