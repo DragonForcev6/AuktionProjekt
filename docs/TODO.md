@@ -39,7 +39,7 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
 - [x] **Molntjänst:** Beslut 2026-12-10: **Render** (läraren), i stället för Azure som vi valde 2026-12-07. Azure-kontot gick inte att skapa. Se beslutsloggen i [REQUIREMENTS.md](REQUIREMENTS.md).
   - [x] MySQL-databasen ligger på Aiven (MySQL 8.4, Frankfurt), eftersom Render inte har MySQL. Veronica satte upp Render och Aiven (2026-12-10).
 - [x] **Funktioner och regler:** Beslut 2026-12-07 om inloggning, startpris, kategori, starttid, sortering, filter och admin. Se "Nya funktioner" ovan.
-  - [x] Kvar att bestämma: hur man blir admin?; Direkt i databaen kan du ge admmin behörighet
+  - [x] Kvar att bestämma: hur man blir admin?; Direkt i databaen kan du ge admin behörighet
 - [x] **Gemensamt repo:** https://github.com/DragonForcev6/AuktionProjekt (2026-11-30). Alla är inbjudna.
 - [x] **Regler för `main`:** Ingen pushar direkt till `main`, allt går via pull request. Det krävs minst ett godkännande från någon annan, och nya ändringar efter ett godkännande kräver ett nytt. Pipelinen måste vara grön.
 
