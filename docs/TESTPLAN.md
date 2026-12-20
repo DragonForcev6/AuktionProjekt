@@ -75,7 +75,7 @@ Ingen metod hittar alla fel. Vi använder flera, och varje metod har en egen upp
 | Postman i CI | 24 anrop, 38 kontroller | Alla gröna |
 | CodeQL | – | 0 fynd |
 
-**Avvikelser:** 14 logga:de i BUGS.md. 13 är åtgärdade och 1 är accepterad (AV-03). AV-04 öppen
+**Avvikelser:** 14 logga:de i BUGS.md. 13 är åtgärdade och 1 är accepterad (AV-03).
 
 | Felet låg i | Antal | Avvikelser |
 | --- | --- | --- |
