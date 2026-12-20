@@ -17,7 +17,7 @@ Vi har inte tid att testa allt lika noga. Därför har vi gått igenom vad som k
 
 | Risk | Varför den är viktig | Sannolikhet | Konsekvens | Prioritet | Hur vi testar | Läge |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Fel vinnare eller fel pris** (bud efter sluttiden, för låga bud, lika bud, säljaren budar på egen auktion) | Det är kärnan i tjänsten. Ett fel här gör hela auktionen orättvis. | Hög | Hög | **Hög** | Enhetstester med gränsvärden, integrationstester mot MySQL, Postman |AV-04, AV-05, AV-09, AV-12, AV-13. |
+| **Fel vinnare eller fel pris** (bud efter sluttiden, för låga bud, lika bud, säljaren budar på egen auktion) | Det är kärnan i tjänsten. Ett fel här gör hela auktionen orättvis. | Hög | Hög | **Hög** | Enhetstester med gränsvärden, integrationstester mot MySQL, Postman |AV-04, AV-05, AV-09, AV-12, AV-13 klara. |
 | **Obehörig åtkomst** (bud utan inloggning, andras profiler, admin-åtgärder) | Någon kan göra saker i någon annans namn. | Medel | Hög | **Hög** | API-tester för 401 och 403, Postman | 401 testat. 403 för andras profil och admin saknas. |
 | **Lösenordsgissning** | Ett konto kan tas över. | Medel | Hög | **Hög** | Enhetstester med fejkad klocka, API-test för 429, manuellt test med 30 försök | AV-14 klar. |
 | **Ogiltig indata** ger 500 eller sparas (trasig JSON, för stora belopp, för många decimaler, minusbelopp) | Ger krascher eller felaktig data i databasen. | Hög | Medel | **Medel** | Ekvivalensklasser och gränsvärden i enhetstester, API-tester, Postman | AV-01, AV-02, AV-09 klara. |
