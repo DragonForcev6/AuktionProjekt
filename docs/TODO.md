@@ -50,7 +50,6 @@ Här samlar vi det som är kvar att göra och det som väntar på beslut. Bocka 
   - [x] **Lösenordskrav:** minst 12 tecken, stor och liten bokstav och siffra, annars 400. `UserRegistrationRulesTests` (2026-12-07).
   - [x] **Spärr:** 429 i 5 minuter efter 5 felaktiga inloggningar, per konto. `LoginAttemptTrackerTests` och `LoginBlockTests` (2026-12-07).
   - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` på Azure och en högre gräns. Se kända begränsningar i AV-14.
--// [ ] **Driftsättning:** Till Azure, se [PIPELINE.md](PIPELINE.md). Den ska bara ske när tester, CodeQL och dependency gate är godkända, och lösenorden ska ligga i GitHub Secrets.
 - [ ] **Postman efter driftsättning:** Kör samma samling mot molnadressen för att se att allt fungerar där (`--env-var baseUrl=...`).
 - [x] **Postman, AV-04:** Säljaren försökte buda på sin egen auktion → 403 (2026-12-13; `MANUAL_TESTS.md`, session 5).
   - [ ] Spärr per IP-adress (förslag, inte bestämt): kräver `ForwardedHeaders` i molnet och en högre gräns. Se kända begränsningar i AV-14.
